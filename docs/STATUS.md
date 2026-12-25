@@ -119,6 +119,21 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 25: gold from 53 into raiding (thread "Plan gold from 53 through raiding")
+- Owner, Dec 25: spend the night on the project's goals; tonight's new work may merge without waiting for him; at 60
+  he wants regular raiding, and PvP as updates firm it up; 3 to 9 hours a day; dungeons beside his questing zones.
+- `research/studies/2026-12-25-gold-to-raiding.md` (script `gold_to_raiding.py`): no farming needed to raid. A
+  Mooncloth nets 37g 60s (four casts before Jan 12), a raid night's core kit is 10g 46s and fell by half in nine days
+  (buy it the week he raids), Tailoring and Enchanting past 231 and 225 wait for 60. New: Malleable Essence of Nature
+  comes from disenchanting raid drops (about 70g each; he is an enchanter), and two Tailoring 295 boots sell 30g to
+  50g over their reagents on a thin market.
+- **Settings**: `tailoring230` and `dualspec40` marked done (Dec 24). The War Chest stays paused: it now waits for
+  `goal done warchest_go`, his word (the project's coordinator chose this over reopening it at 6g; he can reopen it
+  whenever he likes). The raid shopping list waits for `goal done level60`. The finished Tailoring shopping list is
+  gone; the coach page no longer dates a Tailoring switch that is done.
+- Waiting on him, in game: his trainer's bill at 54, what his raid does with disenchants, whether a 52-56 dungeon
+  boss gives an Undermine Real, the first "In Demand" satchel, Mishta's pattern requirement, a raid night's repairs.
+
 ### Dec 25: the priest reference (thread "Optimize Holy and Shadow setups for Forever")
 - Owner: "ingest endgame minmaxing guide content ... dont rely on classic ... an efficient buy list for both specs ...
   trust your knowledge of the details going forward". Ten research passes (about 300 guide pages) and about 290 Forever

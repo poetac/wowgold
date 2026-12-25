@@ -103,7 +103,9 @@ capital:
       name: Dual specialization (level 40)
       gold: 50
       reserve: false
-      done: false
+      # Bought Dec 24, 2026 (his gold log: -50g at the Pools of Vision, Thunder Bluff; he said so the same day).
+      done: true
+      done_on: 2026-12-24
     - id: riding60
       name: Journeyman riding + epic mount (level 60)
       # Forever: Journeyman Riding is 1,000g with the first epic mount included (a follow-up quest gives it), 10% off
@@ -128,6 +130,27 @@ capital:
       gold: 45
       first_trip_gold: 21       # the first batch of materials (BUYING.md trip 1): the coach dates it at his rates
       level: 48
+      reserve: false
+      # Done Dec 24, 2026: his sync of 7:20 am Phoenix shows Tailoring 230 and the Mooncloth pattern learned, and his
+      # first Mooncloth sold that morning (40g 94s after the cut). The War Chest does NOT reopen on this: it now
+      # waits for `warchest_go` below (Dec 25: he held 6g; research/studies/2026-12-25-gold-to-raiding.md).
+      done: true
+      done_on: 2026-12-24
+    - id: level60
+      # Not a purchase: the gate of the raid shopping list (config/shopping.yaml `after: level60`), so the page does
+      # not say "buy now" for raid potions to a character who cannot raid yet (it did on Dec 19 at level 47).
+      # Mark it done at 60: `goal done level60` on Discord, or done: true here.
+      name: level 60
+      gold: 0
+      level: 60
+      reserve: false
+      done: false
+    - id: warchest_go
+      # Not a purchase: the War Chest's own switch. Dec 25, 2026: the Tailoring switch was done with 6g in his bags and
+      # class training, the raid kit and 60 ahead, so the 25g pot is not set aside again until he says so. Every card
+      # is still paper-traded. To reopen: `goal done warchest_go` on Discord, or done: true here (with done_on).
+      name: your word (say `goal done warchest_go`)
+      gold: 0
       reserve: false
       done: false
   # The goals after riding (owner, Dec 13): level fast to 60 for the first raid week, and make gold overall. The plan,
@@ -200,7 +223,7 @@ capital:
           - id: training
             name: class training
             levels: {48: 1.62, 50: 5.4, 52: 2.16, 54: 2.25, 56: 4.68, 58: 2.43, 60: 5.04}
-          - {id: enchanting, name: Enchanting to 225, gold: 3.05}
+          - {id: enchanting, name: Enchanting to 225, gold: 3.05, done: true}   # 225 on Dec 24 (his sync)
           - {id: raid-core, name: the raid kit's core, shopping: raid-week-1, groups: [core], from_level: 58}
     # The profession switch: drop Skinning for Tailoring and train it to 230 for the Mooncloth cooldown once this
     # much gold is in hand. 40g (owner approved, Dec 14, PR 87): the 1-230 route buys about 70g of materials but in
@@ -234,7 +257,8 @@ capital:
     # wager pot and push for tailoring faster": paused again until the Tailoring switch. Every card is still
     # paper-traded on the training dummy, so the record keeps building; the War Chest reopens when tailoring230 is
     # marked done (`goal done tailoring230` on Discord), with the budget and limits below unchanged.
-    paused_until: tailoring230
+    # Dec 25: the Tailoring switch is done; the pot now waits for his word (`warchest_go` above), not for a goal.
+    paused_until: warchest_go
     # Owner, Dec 14 ("I want to lean into the play of wagers"; his card: 15g / 3g, then "comfortable wagering even
     # more", "a fun way to play stock market trader without real consequences"): a 25g pot, up to 5g a wager, up to
     # 20 open, with the Dec 11 reset's guards as stake rules (arena audit P2). Was 5g / 1g / 10, no guards.

@@ -1606,3 +1606,16 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   is the game ... ensure future conversations have the true real picture"): priest advice now starts from one checked
   page, `research/priest/README.md`; a fact not on it is unknown in Forever until a Forever tooltip or his client shows
   it. The leveling kit was rebuilt from it for both specs, ranked by effect per silver at house 114 prices.
+
+## Dec 25, 2026: the Tailoring switch is done; the War Chest waits for his word, the raid list for level 60
+- **Context**: his sync of Dec 24 shows Tailoring 230 and Mooncloth learned (the first one sold for 40g 94s), and his
+  gold log the 50g second talent spec. `tailoring230` was still open in settings, so the coach page dated a "First
+  Tailoring trip" for a tailor at 231, and by rule 2 as written, marking it done would have set the 25g War Chest
+  aside again while he held 6g.
+- **Decided** (owner, Dec 25: tonight's new work may merge; the choice between reopening and staying paused was made
+  by the project's coordinator, not by him, as the one that stakes no gold and is undone in one line):
+  `tailoring230` and `dualspec40` are done on Dec 24; `play_money.paused_until` names `warchest_go`, which only his
+  `goal done warchest_go` (or `done: true`) closes; the raid shopping list waits for `level60` in the same way, so it
+  never says "buy now" below 60 (the kit halved Dec 16-25; `research/studies/2026-12-25-gold-to-raiding.md`).
+- **Alternatives**: reopening the War Chest as rule 2 read (25g set aside from 6g); leaving the goal open (the plan
+  keeps listing a buy he has made).

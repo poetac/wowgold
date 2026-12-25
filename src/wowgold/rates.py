@@ -469,12 +469,15 @@ def forecasts(r: dict | None, today: date, gold_c: float | None, settings, goals
         hw, hw_from = (float(pw["hours_week"]), float(pw["hours_week"])), "played"     # Dec 18: measured, not stated
     out: dict[str, Any] = {"hours_week": hw, "hours_from": hw_from, "played": pw or None}
     rate = q.get("gold_hour_c")
+    # a Tailoring switch that is done has no date left to forecast (Dec 25: the page still dated "First Tailoring
+    # trip (21g): Dec 26" for a tailor at 231)
+    behind = bool(goals.get("tailoring_done"))
     trip = goals.get("trip_gold")
-    if trip:
+    if trip and not behind:
         out["trip"] = {"what": f"{trip:g}g", **(gold_dates(today, gold_c, trip * C, rate, hw) or {}),
                        "done": gold_c is not None and gold_c >= trip * C}
     sw = goals.get("trigger_gold")
-    if sw:
+    if sw and not behind:
         out["switch"] = {"what": f"{sw:g}g", **(gold_dates(today, gold_c, sw * C, rate, hw) or {}),
                          "done": gold_c is not None and gold_c >= sw * C}
     level = r.get("level")
