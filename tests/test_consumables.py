@@ -120,7 +120,9 @@ def test_the_repository_kits_pass_the_check_and_follow_the_levels():
     assert "Major Mana Potion" not in at[47] and "Major Mana Potion" in at[49]
     # Dec 25 rework (owner: the best he can use, fewer kinds): the Greater elixirs replace the Lesser ones at 55
     assert at[55][0] == "Superior Healing Potion" and "Lesser Mageblood Elixir" in at[49]
-    assert "Lesser Mageblood Elixir" not in at[55] and "Lesser Cleric's Elixir" not in at[55]
+    assert "Lesser Mageblood Elixir" not in at[55] and "Cleric's Elixir" not in at[55]
+    # owner, Dec 25: only the strongest Cleric's elixir he can drink, never the Lesser as a cheaper stand-in
+    assert "Cleric's Elixir" in at[49] and all("Lesser Cleric's Elixir" not in at[lvl] for lvl in at)
     assert "Major Healing Potion" in at[55] and "Major Healing Potion" not in at[47]
     assert "Greater Mageblood Elixir" in at[55] and "Greater Cleric's Elixir" in at[55]
     assert "Sweetpaw Jam" in at[55] and "Bat Hachee" not in at[55] and "Wicked Smoothie" not in at[55]

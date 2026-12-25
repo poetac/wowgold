@@ -1674,6 +1674,17 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
 - **Alternatives**: a Runecloth Reagent Bag (2.25g) and the gear buys are not kit lines: the addon counts bags, bank
   and mail, not what is equipped, so a bought bag or robe would show as missing for good.
 
+## Dec 25, 2026 (afternoon): only the strongest Cleric's elixir on the priest's buy list
+- **Context**: owner, Dec 25, 3:14 pm: "for the priest i only want the highest clerics elixer in my buy list - if im
+  healing i want the best items not something thats a half measure". The kit carried Lesser Cleric's Elixir (+20, 8s)
+  to 54 because Cleric's (+30, about 60s) cost eight times as much. He had already bought 8 Cleric's by the 3 pm sync.
+- **Decided** (his word): `config/consumables.yaml` carries Cleric's Elixir (level 45) for 45-54 and Greater Cleric's
+  (level 55, +40) from 55; the Lesser is off. Levels are the item table's and the tooltips of README section 3.
+- **Told him, not changed**: two other healing lines are a cheaper stand-in for something he can already use:
+  Superior Mana Potion (900-1,500, 27s) for Major Mana Potion (1,350-2,250, level 49, 75s) and Superior Healing
+  Potion (875-1,125, 3s) for Major Healing Potion (1,313-2,188, level 45, 22-36s). Mageblood, the mana oil and
+  Sage's Tea have nothing stronger he can use at 53.
+
 ## Dec 25, 2026: camp objects are also advice, not only goods
 - **Context**: owner, Dec 25: "the camping is a big part of the game and you managed not to know about it?" The camp
   objects were in `config/universe.yaml` since Nov 29 with their buffs, but no advice for the priest ever read them.

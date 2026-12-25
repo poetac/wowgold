@@ -33,7 +33,9 @@ kits:
   # Forever tooltips (research/priest/README.md section 3); prices are house 114 at Dec 25 07:15 UTC; what each line is
   # worth is the two models in research/priest/notes-2026-12-25-minmax/model/ (README section 9).
   #   - Holy is where consumables pay: Sage's Tea, Lesser Mana Oil, Mageblood, Cleric's. Greater Mageblood and Greater
-  #     Cleric's take over at 55. Cleric's Elixir (+30, 64s) is skipped: the Greater (+40) is 27s two levels later.
+  #     Cleric's take over at 55. Cleric's Elixir (+30, about 60s) is the line to 54 and the Lesser (+20, 8s) is off
+  #     (owner, Dec 25: "i only want the highest clerics elixer in my buy list - if im healing i want the best items
+  #     not something thats a half measure").
   #   - Shadow questing needs only the food: Well Fed's +5% kill XP is +4.8% XP an hour. Lobster Stew is the best food
   #     he can eat (+28; 0.3% over Spotted Yellowtail for about 17s an hour, his choice). Wizard Oil, Greater Arcane and
   #     Shadow Power are about 1% each for 18s to 82s an hour: optional, for elites and dense camps.
@@ -65,7 +67,7 @@ kits:
       - {item: Lesser Mana Oil, qty: 2, from: 40, tier: 2, note: "Holy. 10 mana per 5 sec and +20 healing, 30 min a charge, 5 charges a bottle. The best mana oil there is"}
       - {item: Lesser Mageblood Elixir, qty: 5, to: 54, tier: 2, note: "Holy. 6 mana per 5 sec for an hour, about 4s. The Greater takes over at 55"}
       - {item: Greater Mageblood Elixir, qty: 5, from: 55, tier: 2, note: "Holy. 20 mana per 5 sec for an hour, about 56s: worth about 60 healing power on a long fight"}
-      - {item: Lesser Cleric's Elixir, qty: 5, from: 25, to: 54, tier: 2, note: "Holy. +20 healing for an hour, about 8s. Cleric's (+30) is 64s; the Greater at 55 is cheaper and better"}
+      - {item: Cleric's Elixir, qty: 5, from: 45, to: 54, tier: 2, note: "Holy. +30 healing for an hour, about 60s: the strongest you can drink before 55. The Greater takes over there"}
       - {item: Greater Cleric's Elixir, qty: 5, from: 55, tier: 2, note: "Holy. +40 healing for an hour, about 27s"}
       - {item: Elixir of Greater Intellect, qty: 5, from: 37, to: 59, tier: 2, note: "Both specs. +25 Intellect for an hour, about 25s. Nothing under Arcane Intellect; no other Int elixir or scroll adds"}
       - {item: Superior Mana Potion, qty: 10, from: 41, tier: 2, note: "Holy bosses. 900-1,500 mana, about 26s. Major Mana takes over for raids"}
