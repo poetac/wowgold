@@ -388,7 +388,7 @@ class Search:
                 continue
             if r.makes and r.name in self.tool_names:   # extra copies of a tool are sold
                 c -= self.market.sell_to_vendor(r.makes) * r.makes_qty
-            ch = np.array([r.chance(s) for s in range(S)])
+            ch = np.array([self.points(r, s) for s in range(S)])
             with np.errstate(divide="ignore"):
                 per = np.where(ch > 0, c / np.maximum(ch, 1e-9), INF)
             rows.append(per)
@@ -415,6 +415,25 @@ class Search:
                 and r.stop not in st.vendor_stops:
             return False
         return True
+
+    def points(self, r: Recipe, s: int) -> float:
+        """Expected skill points one craft of r gives at skill s, counting the reagents the plan crafts for it.
+
+        A Linen Bag takes 3 Bolts of Linen Cloth; when the plan makes those bolts (the reagent's cheapest source is
+        the profession's own recipe), each bolt is a craft that can raise the skill too. Dec 23: leaving them out
+        made the 1-65 step about 175 bags and 1,850 Linen, while the owner reached the wool recipes with most of
+        his Linen left. Only one level deep, like unit_costs.
+        """
+        pts = r.chance(s)
+        for m, q in r.reagents.items():
+            p = self.costs.get(m)
+            if p is None or p.src != "craft" or not p.how:
+                continue
+            sub = self.prof.recipe(p.how)
+            if sub is None or sub.on_cooldown:
+                continue
+            pts += q / max(sub.makes_qty, 1) * sub.chance(s)
+        return pts
 
     def recipe_cost(self, r: Recipe) -> float | None:
         """Copper per craft: reagents less what the made item sells to a merchant (tools are kept, not sold)."""
@@ -522,7 +541,7 @@ class Search:
             guard += 1
             kind, j = choice[(s, k)]
             r = self.usable[j]
-            p = r.chance(s)
+            p = r.chance(s) if kind == "tool" else self.points(r, s)
             if kind == "tool":
                 path.append({"skill": s, "recipe": r.name, "chance": p, "crafts": 1.0, "var": 0.0,
                              "cost": tool_cost[k], "tool": True})
@@ -530,7 +549,8 @@ class Search:
                 if p >= 0.5:
                     s += 1
                 continue
-            path.append({"skill": s, "recipe": r.name, "chance": p, "crafts": 1 / p, "var": (1 - p) / p ** 2,
+            path.append({"skill": s, "recipe": r.name, "chance": min(p, 1.0), "crafts": 1 / p,
+                         "var": max(1 - p, 0.0) / p ** 2,
                          "cost": float(self.per_point[j, s]), "tool": False})
             s += 1
         return {"expected": float(E[st.start, k0]), "path": path, "visits": visits}

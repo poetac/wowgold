@@ -29,6 +29,7 @@ Read this block first; the Dec 20 block below keeps the rules and history.
 | 158 | Addon 0.9.2: Legacy points, achievements, explored zones | his in-game test (combined build) |
 | 161 | Addon 0.10.0: trainer bill, reward pick, `/gl xp`, town check | his in-game test (combined build) |
 | 170 | Goblin Scout 0.3.1, a slice per frame | his in-game test (combined build) |
+| 176 | `wowgold profession`: bolts made for a craft give skill points too | 24-hour veto window, ends Dec 25 9:30 pm Phoenix |
 | 153 | Post-hour advice | conflicts with main; needs a merge by its thread |
 | 166 | Freeze the leather and raid-herb cards | conflicts with main; a frozen card, so his word |
 | 175 | Gold budget: class training at its Forever cost (87.5g) | his word (a gold-budget number) |
@@ -133,6 +134,27 @@ hour once the addon update syncs.
   gone; the coach page no longer dates a Tailoring switch that is done.
 - Waiting on him, in game: his trainer's bill at 54, what his raid does with disenchants, whether a 52-56 dungeon
   boss gives an Undermine Real, the first "In Demand" satchel, Mishta's pattern requirement, a raid night's repairs.
+### Dec 25: the route from 53 to 60 (thread "Build the 53 to 60 quest route")
+Owner: when to run Blackrock Depths "so i can get the quest xp but also so they don't derail my efficient questing";
+3 to 9 hours a day, and he will group for dungeons near his questing zones. `research/priest/route-53-60.md` holds the
+checked numbers (62 quest tooltips, ForeverDB's player-recorded XP and minimum levels, 21 reward tooltips); the plan
+he reads is the project document "Priest route 53 to 60: quests and dungeons in order".
+- One clear of each dungeon with every quest: Sunken Temple at 54 (87k), Blackrock Depths in two or three trips from
+  54 (235k over 25 quests), Blackmaw Hold and Dire Maul East at 55 to 57, Lower Blackrock Spire at 57+. Dungeon quests
+  are about 614k of the 1,299k left, kills inside about 265k, outdoor questing (Un'Goro, half of Felwood) about 420k.
+- Not settled, asked of him: what Galamav offers after Disharmony of Flame, whether Blood of Morphaz gives all three
+  rewards, whether RestedXP has a Forever route for 50 to 60.
+- Nothing in the toolkit reads this page yet; the plan's leveling step still names zones from `config/`.
+
+### Dec 25: where his logged-in time goes (thread "Find lost leveling time")
+- Every minute online since Dec 14 (41.0 hours on the priest, Accountant Classic) put in one bin from his own logs:
+  `research/studies/lost_time.py`, write-up `research/studies/2026-12-25-lost-time.md`. A study: no screen, setting
+  or assumption changed.
+- Outside the Tailoring switch (7.1 hours, once): play 52% (field 40%, dungeons 12%), flights 17%, town 14%, quiet
+  16%; 25.1k XP an hour online, 1.30M XP left to 60 at the Dec 25, 12:35 am sync (level 53), so 52 hours online at
+  this mix and about 43 with half of town and quiet turned into play.
+- Not done: the level date on the screens still uses the older weekly rate; a line of this on the coach page would
+  be a screen change, for a later session.
 
 ### Dec 25: the priest reference (thread "Optimize Holy and Shadow setups for Forever")
 - Owner: "ingest endgame minmaxing guide content ... dont rely on classic ... an efficient buy list for both specs ...
@@ -193,6 +215,21 @@ Owner: "a full refresh of the project... catch errors... improve the plan". The 
   fix the Dec 20 research update named is still open); the "Level 48: train your healing ranks" callout at 49 (no
   trainer reading syncs until addon 0.10.0, PR 161); open PRs 153, 164 and 166 from other threads.
 
+### Dec 21: Goblin Scout 0.3.1, light enough for the game's addon meter
+- **Ask** (owner, Dec 21): make sure the addons do nothing that gets them blocked or disabled; he keeps getting
+  warnings and Goblin Scout keeps being turned off.
+- **Found** (his Mac's WoW folder, read only): Scout was `disabled` in `AddOns.txt` on both characters and its saved
+  file stopped changing on Dec 20 at 17:57; Goblin Ledger stayed on. The Forever client carries retail's AddOn
+  Profiler and its performance warnings (`C_AddOnProfiler`, `addonPerformanceMsgWarning`/`Error` in the binary), and
+  his logs show no blocked or forbidden action. Scout 0.3.0 did three things in one frame: it re-read the whole
+  browse list at every page of it (his browse snapshots hold about 2,600 items), it read 2,000 Full Scan rows a
+  frame, and the first tooltip hover parsed the whole saved file (800 KB on his Mac).
+- **Done** (PR for his in-game test, addon code): browse lists read once, half a second after they stop changing, a
+  slice per frame; Full Scan and the price index a slice per frame (at most 500 rows or about 3 ms); the index is built
+  10 s after login instead of on a hover; `/scout` shows the game's own meter for Scout. Nothing in Scout or the
+  Ledger calls a protected action except "Sell flips" (one click of his at a merchant, out of combat), as before.
+- **Waits on**: his test: re-enable Scout on the character screen (AddOns), browse and run a Full Scan, then `/scout`.
+
 ### Dec 20: weekly research update (Hardcore dated Feb 4; event studies of Dec 10-15; C2 and LC3 read)
 - Research update `research/updates/20261220-1942.yaml`, 13 findings for the owner: Hardcore opens Feb 4, 2027 at
   23:00 UTC (Blizzard's post; the calendar held Jan 20 +-45 days); Winter Veil items running 42% under the bump the
@@ -248,6 +285,12 @@ buyouts that fall back. `wowgold profession` now lists the crafts that sell on t
 materials (Enchanting's wands: 60s to 1g 26s a craft); its path still counts merchant prices. Study:
 `research/studies/2026-12-19-market-read.md`. Open in game: disenchant 20 Greater Magic Wands and count.
 
+### Dec 19: two cards frozen, leather and the raid herbs to early February
+- P2026-12-leather-q1 (Thick and Rugged Leather, median -30%, band -59% to +35%) and P2026-12-raid-herbs-q1 (six
+  level 50-60 raid herbs, median -18%, band -55% to +57%), base Dec 14-18 on all seven houses, target Feb 1-7, scored
+  Feb 11. From the Dec 14 drafts: the 12-hour / 8-listing valid day he accepted, and bands widened on the Dec 14
+  width studies (said in each card). Under v3 they join the one hand-card cluster.
+
 ### Dec 19: patch watch, no Blizzard change to the plans
 - Read the Dec 18 hotfixes (forum 2403040/29) and Kaivax's "A Letter From the WoW Forever Team" (2455660/1, Dec 19
   01:26 UTC). No fact in `config/patch_watch.yaml` changes: raid bug fixes (Sonya Darkhallow's cache, stuck combat),
@@ -273,6 +316,16 @@ on the priest (9.6 since Dec 14), not the 30-40 he expected: **Feb 13**, was Jan
 (about 21.7 logged-in hours a week from Dec 18) and is behind. `capital.goals.leveling.hours_from: stated` brings the
 old hours back. Note: the Onyxia amulet (three UBRS runs and the drakes after 60) cannot fit before Jan 12 at this
 pace; the first raid week is Barrow Deeps or Hyjal, which need no attunement.
+
+### Dec 18: when to post, measured on house 114; a gold plan to 60
+Owner asked for the best times to post from when his auctions sold, and a gold plan for level 60. His mail times can't
+rank hours (206 of 236 sale mails "arrived" within 30 minutes of his opening the mailbox), so `post_timing.py` ran on
+house 114's hourly rows of Dec 3-17: list 24 h, post at most ~2 hours of sales at once, and if he can choose, post 8 am
+to 4 pm Phoenix (the lowest listing runs +1 to +3% from 6 am to 2 pm and -3 to -4% from 8 pm to midnight). The plan's
+2 h sentence now says "between 8 am and 4 pm" (was "4 and 8 pm", from published studies). Write-up
+`research/studies/2026-12-18-post-hours.md`. The gold plan (a Claude Doc in the project thread "Plan gold for 60 and
+auction timing") puts the Tailoring switch first, the raid kit Jan 2-8, and needs ~156g by Jan 12; class training
+48-60 is the big unknown (40-110g estimated).
 
 ### Dec 18: consumables ranked by tier; a kit for the mage alt
 Owner asked to tune the addon's consumable picks and add his mage alt, ranked "from need this to probably dont need

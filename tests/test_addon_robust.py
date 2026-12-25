@@ -262,7 +262,7 @@ def test_scout_keeps_the_errors_it_catches_and_says_so(scout):  # noqa: F811
     g.FIRE("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
     g.FIRE("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
     errs = _list(scout.eval("WowGoldScoutDB.errs"))
-    assert len(errs) == 2 and errs[0]["where"] == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" and "changed" in errs[0]["err"]
+    assert len(errs) == 2 and errs[0]["where"] == "browse" and "changed" in errs[0]["err"]
     assert (g.PRINTED or "").count("caught an error") == 1
     g.PRINTED = ""
     g.SlashCmdList["GOBLINSCOUT"]("")

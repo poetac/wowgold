@@ -30,7 +30,7 @@ toast), `Minimap.lua` (minimap button, addon compartment, key bindings), `Option
 | `/gl ah` | also open the whole ledger at the auction house (off by default) |
 | `/gl options` | the settings page |
 | `/gl list` | rebuild Auctionator's "Goblin Ledger buys" shopping list |
-| `/gl kit` | the consumables you're short of for your level, best value first, in chat (at the auction house it also rebuilds their Auctionator list); `/gl kit budget 5` sets the restock budget in gold (0: no limit) |
+| `/gl kit` | the consumables you're short of for your level, from need to nice to have, in chat (at the auction house it also rebuilds their Auctionator list); `/gl kit budget 5` sets the restock budget in gold (0: no limit) |
 | `/gl minimap` | show or hide the minimap coin |
 | `/gl scale 1.1`, `/gl reset` | window scale (0.6-1.5); put the windows back |
 | `/gl debug` | write a report of every screen into `WowGoldDB.uiReport` (below); `/reload` sends it |
@@ -123,7 +123,9 @@ opened (it waits there). A line ends and its upgrade starts at a level (Lesser M
 55), so the list follows you as you level; at 60 the raid list joins as its own kit. Auctionator's **"Goblin Ledger
 consumables"** list is rebuilt on every visit with what is missing (optional lines left out; an item in two kits
 counts once, the larger shortfall), each capped 25% over its usual price; **Search all** looks those up too. The item
-tooltip adds "Consumables: carry 10, you have 4".
+tooltip adds "Consumables: carry 10, you have 4". Each line says its rank (owner, Dec 18: "always rank by value from
+need this to probably dont need this"): **Need**, **Worth it**, **Nice to have** or **Probably don't need** (the
+file's `tier`; the last is optional), and `/gl kit` prefixes each line with it. The mage alt has its own kit.
 
 **Restock (0.6.0; owner, Dec 14: "an easier experience purchasing the highest value consumables ... when I stop back in
 a city").** A tall **Restock** button sits above Search flips whenever a kit applies: it names the next thing to buy
@@ -265,7 +267,9 @@ A second, separate addon that remembers the auction house prices you see (browsi
 Scan) with the time you saw them, in its own SavedVariables (`WowGoldScoutDB`), so its file carries nothing else.
 It only listens to what the game already sent: it never searches, scans or clicks, and never reads a seller's name.
 The owner's Mac sync uploads it; friends use the uploader in `friends/` (docs/FRIENDS.md). `/scout` says what it
-holds, `/scout off`/`on` pauses it, `/scout bug <text>` reports a problem.
+holds (and, from 0.3.1, what the game's addon meter reads for it), `/scout off`/`on` pauses it, `/scout bug <text>`
+reports a problem. From 0.3.1 every piece of work (a browse list, a Full Scan, the price index) runs a slice per frame
+(at most 500 rows or about 3 ms), to stay under the game's addon performance warning.
 
 ## The debug report (`/gl debug`)
 Nobody can see the game from the toolkit, so `/gl debug` writes `WowGoldDB.uiReport = {at, version, lines}`: the
@@ -426,7 +430,7 @@ everywhere; older files' 00:00 UTC days read the same):
 | `scout` | pending findings `{id, t = title, s = summary}` |
 | `arena` | `{season, murloc, top = {{n, d, f = steadiness, r = return}}, glad = {{id, n, d}}}` |
 | `flips` | `{i, n, v = merchant price, b = buy under, u = units seen, p = profit, c = cheapest, l = listings, at = seen}` |
-| `cons` | consumables kits (`consumables.addon`): `{k id, n name, c class, p per, w note, l = [{i, n, q carry (none: as needed), a from level, b to level, o optional, w note, u usual price}]}` |
+| `cons` | consumables kits (`consumables.addon`): `{k id, n name, c class, p per, w note, l = [{i, n, q carry (none: as needed), a from level, b to level, o optional, t tier 1-4, w note, u usual price}]}` |
 | `vc` | item ids whose merchant price the addon asks the client for after login, most needed first (`site.addon_vendor_check`) |
 | `fw` | the flip watch list `{i, n, v = merchant price, r = share of looks under the floor, g = usual profit, k = times seen, c = usual cheapest}` |
 | `fwc`, `fwr` | the watch list's settings `{mp = min profit, m = margin}`; the trial so far `{b = bought, s = sold, p = profit, d = since}` |

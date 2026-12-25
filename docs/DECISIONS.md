@@ -1607,6 +1607,24 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   page, `research/priest/README.md`; a fact not on it is unknown in Forever until a Forever tooltip or his client shows
   it. The leveling kit was rebuilt from it for both specs, ranked by effect per silver at house 114 prices.
 
+## 2026-12-21: Goblin Scout works a slice per frame (0.3.1)
+- **Ask**: the owner, Dec 21: the addons must do nothing that gets them blocked or disabled; Scout kept being
+  disabled and warnings kept coming.
+- **Decided in code** (addon, waits on his in-game test): no Scout handler does unbounded work in one frame; work is
+  cut by a clock (`debugprofilestop`, `FRAME_MS` 3) and a row cap (`CHUNK` 500), and browse events only ask for one
+  read. The client's own addon meter is the measure (`/scout` prints it).
+- **Alternatives**: a smaller saved-file cap (it would lose sightings and the cost was the parsing in one frame, not
+  the size); dropping tooltip lines (they cost a table lookup once the index exists).
+
+## 2026-12-25: the 53 to 60 route is dungeon-led and its numbers are ForeverDB's
+- **Ask**: the owner, Dec 25: the best level for Blackrock Depths and the other dungeons, without derailing questing.
+- **Decided** (research page only, no code): one clear of each dungeon with all its quests, in the order the zones
+  beside them come up; quest XP and minimum levels are taken from ForeverDB's player records, names and rewards from
+  Forever tooltips, and prerequisite links stay "unchecked" because every source for them is Classic's.
+- **Alternatives**: questing only (his measured 20k to 36k an hour against 46k to 61k for a first clear with quests);
+  guide totals for dungeon XP (ConquestCapped's were within a few percent but name no source).
+
+
 ## Dec 25, 2026: the Tailoring switch is done; the War Chest waits for his word, the raid list for level 60
 - **Context**: his sync of Dec 24 shows Tailoring 230 and Mooncloth learned (the first one sold for 40g 94s), and his
   gold log the 50g second talent spec. `tailoring230` was still open in settings, so the coach page dated a "First
