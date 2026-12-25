@@ -1760,3 +1760,17 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   dungeon bosses): his talents are still not synced, so if his Holy spec has no Mending, the old order is nearer.
 - **Not decided here**: the other raid-list suggestions (Sacred Candles, Greater Arcane Protection, Fire Protection
   2 a kill) and the addon's `levelLog` fix wait for him.
+
+### Dec 25, 2026 (night): the level log is repaired, and one Arcane potion joins the raid list
+- **Why**: the two items the last alignment pass left for him; the coordinator passed on that both are easy to undo,
+  and his word for that night covers addon changes made that night.
+- **Level log**: RestedXP is the source, and it had lost the boundaries of his levels 50 to 52 (no end for 50, neither
+  for 51, no start for 52). `sessions._level_spans` now reads a run of levels with lost inner boundaries as one span
+  (its hours and XP are whole; a run with a dungeon in it is still left out). No addon change is needed for that.
+- **The hour**: RestedXP's dates are the realm's clock, an hour ahead of Phoenix, and the addon read them as local
+  time. Goblin Ledger 0.11.1 takes the realm's lead off each stamp (`C_DateAndTime.GetCurrentCalendarTime` against
+  the computer's clock, to the half hour; nothing changes where that call is missing). Not tried in his client: it
+  joins the in-game check of 0.10.0 and 0.11.0. Check: level 48's start in the sync reads Dec 19 23:16 Phoenix.
+- **Raid list**: Greater Arcane Protection Potion, 1, among the extras (Amethrax; boss guides, unchecked in a raid).
+  Sacred Candles and a second Fire potion a kill stay off: he asked for a short list (Dec 14).
+- **Undo**: the line in `config/shopping.yaml`; `ahead` in `WG:CopyLevelLog`.

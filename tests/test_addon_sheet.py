@@ -177,7 +177,7 @@ def test_the_sheet_survives_the_sync_into_the_inventory(wow, tmp_path):
     ledger.ingest_sync(store)
     inv = store.read_json("ledger/inventory.json")
     ch = inv["chars"]["Ada-Normal"]
-    assert inv["addon_version"] == "0.11.0"
+    assert inv["addon_version"] == "0.11.1"
     assert ch["gear"]["1"] == {"item": 9999, "name": "Cassandra's Grace", "healing": 44, "quality": 2}
     assert ch["gear"]["5"]["enchant"] == 1883
     assert [(t["name"], t["points"]) for t in ch["talents"]["trees"]] == [("Discipline", 2), ("Holy", 15), ("Shadow", 0)]

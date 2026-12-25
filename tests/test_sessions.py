@@ -85,6 +85,21 @@ def test_dungeon_quests_reach_the_merged_character():
     assert "runs" in ledger.INCOME
 
 
+def test_levels_whose_boundaries_restedxp_lost_count_as_one_span():
+    """His levels 50 to 52 (Dec 22-24): 50 has no end, 51 neither end, 52 no start. Their hours and XP are whole."""
+    def lv(s, f, xp):
+        return {"s": s, "f": f, "mob": {"Felwood": xp // 2}, "quest": {"Felwood": xp - xp // 2}}
+    log = {"48": lv(1000, 37000, 80000), "49": lv(37001, 73000, 90000),
+           "50": lv(73001, None, 100000), "51": lv(2, 0, 96000), "52": lv(1, 181000, 110000),
+           "53": lv(181001, None, 17000)}                          # the level he is on: no end, left out
+    h = sessions.history_questing({"levelLog": log})
+    assert [(r.get("from_level"), r["level"]) for r in h["levels"]] == [(None, 48), (None, 49), (50, 52)]
+    assert h["levels"][-1]["hours"] == 30.0 and h["levels"][-1]["xp"] == 306000
+    # a lost run with a dungeon level in it is left out whole
+    log["51"]["mob"] = {"Sunken Temple": 5000}
+    assert [r["level"] for r in sessions.history_questing({"levelLog": log})["levels"]] == [48, 49]
+
+
 def test_restedxp_history_is_a_floor_and_a_focused_pace_without_dungeon_levels():
     def lv(s, hours, xp, zone="Stranglethorn Vale", ws=None):
         return {"s": s, "f": s + hours * 3600, "ws": ws, "wf": ws + hours * 3600 if ws else None,

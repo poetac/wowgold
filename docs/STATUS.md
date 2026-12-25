@@ -64,7 +64,7 @@ Dec 25: every PR open before that night is merged (152, 153, 158, 161, 166, 170,
 that night's own work (181 to 191).
 | PR | What | Waits on |
 |----|------|----------|
-| 192 | The last alignment pass and the min-max pass's config corrections | its thread, CI |
+| 193 | Level log repair (addon 0.11.1) and one Arcane potion on the raid list | its thread, CI |
 
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
@@ -104,7 +104,7 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] **The wager odds correction in settings** (R20261214-1827-03: cap 90%, fill haircut 8%, already on by the
       code's default): a bet setting, so it waits for his word. The other six older findings were decided Dec 20
       under the 24-hour veto (Log, Dec 19).
-- [ ] **Install and check Goblin Ledger 0.11.0 (it carries 0.10.0; PR 186 added the quest log and the rest of the
+- [ ] **Install and check Goblin Ledger 0.11.1 (it carries 0.10.0 and 0.11.0; PR 186 added the quest log and the rest of the
       character, untested in game: after one login and `/reload`, a session runs `wowgold quests` and reads
       `sheetApi`) and Goblin Scout 0.3.1 in game** (merged Dec 25 before the in-game
       test, on his word): `git pull` in his clone, quit the game, `./mac/install.sh`, start the game, tick Goblin
@@ -168,7 +168,8 @@ The min-max pass (DECISIONS, Dec 25 night) left six config corrections "for a la
   (guides, unchecked in game); his own Honored is only for a Brooch of his own.
 - `config/shopping.yaml`: Sage's Tea 12 for two nights (was 4); the unsupported "Hyjal's Snow Giants are frost" is
   gone. `config/trade_factions.yaml`: Enchant Weapon - Insight (45 Favor) added; Gloves - Holy Power is damage.
-- Not applied: the addon's `levelLog` (wrong for levels 50-52; an in-game code change, his word), the suffix greens
+- Applied later that night (addon 0.11.1): the `levelLog` repair and one Arcane potion on the raid list (DECISIONS,
+  Dec 25 night). Still not applied: the suffix greens
   and Blackrock Depths pieces for `gear.yaml` (stats not all read from tooltips yet), and the other shopping-list
   suggestions (Sacred Candles, Arcane Protection, 2 Fire Protection a kill): his list, his call.
 

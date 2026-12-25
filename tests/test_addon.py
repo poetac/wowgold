@@ -727,6 +727,18 @@ def test_restedxp_levels_are_copied_as_numbers(wow):
     assert row["wf"] - row["ws"] == (24 + 6) * 3600 + 34 * 60
     assert ll[45]["s"] == 620823 and ll[45].get("f") is None
     assert "Someone" not in repr(_to_py(wow.eval("WowGoldDB")))
+    # RestedXP's dates are the realm's clock: a realm an hour ahead of this computer has that hour taken off
+    before = row["ws"]
+    wow.execute("""
+    C_DateAndTime = C_DateAndTime or {}
+    C_DateAndTime.GetCurrentCalendarTime = function()
+        local d = os.date("*t", time() + 3600)
+        return { year = d.year, month = d.month, monthDay = d.day, hour = d.hour, minute = d.min }
+    end
+    WowGold:CopyLevelLog()
+    """)
+    after = _to_py(wow.eval("WowGoldDB.chars['Ada-Normal'].levelLog"))[44]["ws"]
+    assert before - after == 3600
 
 
 def test_level_xp_and_reputation_reach_the_character_record(wow):
@@ -2155,7 +2167,7 @@ def test_debug_report_describes_every_screen_for_the_sync(wow):
     g.SlashCmdList["GOBLINLEDGER"]("debug")
     rep = _to_py(wow.eval("WowGoldDB.uiReport"))
     lines = rep["lines"]
-    assert lines[0] == "Goblin Ledger 0.11.0 on client 1.60.1 (build 70399, interface 16001)"
+    assert lines[0] == "Goblin Ledger 0.11.1 on client 1.60.1 (build 70399, interface 16001)"
     assert any(l.startswith("templates used: ") and "ButtonFrameTemplate" not in l for l in lines)  # the ledger isn't open yet
     for section in ("== login summary", "== quests: ", "== wagers: ", "== flips: ", "== bags: ", "== arena: ", "== scout: ", "== auction house panel"):
         assert any(l.startswith(section) for l in lines), section

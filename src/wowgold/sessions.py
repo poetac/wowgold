@@ -97,6 +97,44 @@ def _level_at(t: float, samples: list[tuple], level_points: list) -> int | None:
     return lv[-1] if lv else None
 
 
+def _level_spans(log: dict) -> list[tuple[int, int, float, float, list[dict]]]:
+    """RestedXP's levels as spans of /played seconds: (first level, last level, start, end, the levels' rows).
+
+    RestedXP loses a level's boundary now and then (a level-up while it was not loaded leaves `s` at 1 or 2, `f` at 0
+    or missing: his levels 50 to 52, Dec 22-24). A level with both ends is its own span. A run of levels whose inner
+    boundaries are lost, between a good start and a good end, is one span over all of them: the hours and the XP of
+    the run are both whole, only the split between its levels is unknown. A run with no good end (the level he is on)
+    is left out."""
+    levels = {}
+    for k, v in log.items():
+        try:
+            levels[int(k)] = v if isinstance(v, dict) else {}
+        except (TypeError, ValueError):
+            continue
+
+    def start(lv):
+        x = _num(levels[lv].get("s"))
+        return x if x is not None and x > 2 else None
+
+    def end(lv):
+        x = _num(levels[lv].get("f"))
+        return x if x is not None and x > 2 else None
+    out, order, i = [], sorted(levels), 0
+    while i < len(order):
+        st, j = start(order[i]), i
+        if st is None:
+            i += 1
+            continue
+        # walk on while the end is lost and the next level follows directly with its start lost too
+        while end(order[j]) is None and j + 1 < len(order) and order[j + 1] == order[j] + 1 and start(order[j + 1]) is None:
+            j += 1
+        fin = end(order[j])
+        if fin is not None and fin > st:
+            out.append((order[i], order[j], st, fin, [levels[lv] for lv in order[i:j + 1]]))
+        i = j + 1
+    return out
+
+
 def history_questing(char: dict | None, run_names: set[str] | None = None, levels: int = HISTORY_LEVELS,
                      run_spans: list[tuple[float, float]] | None = None) -> dict | None:
     """His questing pace from RestedXP's per-level record (`levelLog` on the character: /played seconds at each
@@ -118,24 +156,25 @@ def history_questing(char: dict | None, run_names: set[str] | None = None, level
     def dungeon(zone: str) -> bool:
         return any(zone == d or d.startswith(zone + ":") or zone.startswith(d + ":") for d in dz)
     rows = []
-    for k, v in log.items():
-        try:
-            lvl = int(k)
-        except (TypeError, ValueError):
-            continue
-        st, fin = _num((v or {}).get("s")), _num((v or {}).get("f"))
-        if st is None or fin is None or st <= 2 or fin <= st:          # RestedXP's broken boundaries
-            continue
-        mob, quest = (v.get("mob") or {}), (v.get("quest") or {})
+    for first, last, st, fin, parts in _level_spans(log):
+        mob, quest = {}, {}
+        for v in parts:
+            for z, x in (v.get("mob") or {}).items():
+                mob[z] = mob.get(z, 0) + (_num(x) or 0)
+            for z, x in (v.get("quest") or {}).items():
+                quest[z] = quest.get(z, 0) + (_num(x) or 0)
         if any(dungeon(z) for z in mob):
             continue
-        ws, wf = _num(v.get("ws")), _num(v.get("wf"))
+        ws, wf = _num(parts[0].get("ws")), _num(parts[-1].get("wf"))
         if ws is not None and wf is not None and any(a < wf + 60 and b > ws - 60 for a, b in run_spans or []):
             continue
-        xp = sum(_num(x) or 0 for x in mob.values()) + sum(_num(x) or 0 for z, x in quest.items() if not dungeon(z))
+        xp = sum(mob.values()) + sum(x for z, x in quest.items() if not dungeon(z))
         hours = (fin - st) / 3600
         if xp > 0 and hours > 0:
-            rows.append({"level": lvl, "hours": round(hours, 2), "xp": int(xp), "xp_hour": int(round(xp / hours))})
+            row = {"level": last, "hours": round(hours, 2), "xp": int(xp), "xp_hour": int(round(xp / hours))}
+            if first != last:
+                row["from_level"] = first
+            rows.append(row)
     top = max((int(k) for k in log if str(k).isdigit()), default=0)
     rows = sorted((r for r in rows if r["level"] > top - levels), key=lambda r: r["level"])
     if len(rows) < 2:

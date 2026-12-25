@@ -10,7 +10,7 @@ local WG = {}
 ns.WG = WG
 _G.WowGold = WG
 
-WG.version = "0.11.0"
+WG.version = "0.11.1"
 WG.brand = "Goblin Ledger"
 local LOG_CAP = 6000
 local MAIL_SEEN_CAP = 3000
@@ -1360,6 +1360,16 @@ function WG:CopyLevelLog()
 	end
 	local levels = prof and type(prof.levels) == "table" and prof.levels or nil
 	if not levels then return end
+	-- RestedXP's dates are the realm's clock, not this computer's: how far the realm runs ahead (to the half hour;
+	-- his realm is an hour ahead of Phoenix), taken off each stamp so it lines up with the XP samples and the runs
+	local ahead = 0
+	local cal = _G.C_DateAndTime and _G.C_DateAndTime.GetCurrentCalendarTime
+	local okc, c = pcall(function() return cal and cal() end)
+	if okc and type(c) == "table" and runNumber(c.year) and runNumber(c.month) and runNumber(c.monthDay) then
+		local okt, t = pcall(time, { year = c.year, month = c.month, day = c.monthDay, hour = c.hour or 0, min = c.minute or 0 })
+		local d = okt and runNumber(t) and (t - time()) or 0
+		if math.abs(d) < 15 * 3600 then ahead = math.floor(d / 1800 + 0.5) * 1800 end
+	end
 	local out = {}
 	for lvl = 1, 60 do
 		local v = levels[lvl]
@@ -1370,7 +1380,7 @@ function WG:CopyLevelLog()
 			local function epoch(d)
 				if type(d) ~= "table" or not runNumber(d.year) or not runNumber(d.month) or not runNumber(d.monthDay) then return nil end
 				local ok, t = pcall(time, { year = d.year, month = d.month, day = d.monthDay, hour = d.hour or 0, min = d.minute or 0 })
-				return ok and runNumber(t) or nil
+				return ok and runNumber(t) and t - ahead or nil
 			end
 			local row = { s = runNumber(ts.started), f = runNumber(ts.finished), ws = epoch(ts.dateStarted),
 				wf = epoch(ts.dateFinished), mob = {}, quest = {} }
