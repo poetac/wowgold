@@ -699,6 +699,9 @@ def _merge_char(merged: dict, ch: dict, written: float | None = None) -> None:
         merged["repsAt"] = ch["repsAt"]
     _merge_sheet(merged, ch)
     questlog_mod.merge(merged, ch)      # the quest log and the rest of the character (addon 0.11.0)
+    # the trainers' windows he opened (addon 0.10.0, Trainer.lua): the newer reading of each trainer wins
+    from .training import merge as merge_trainers
+    merge_trainers(merged, ch.get("trainers"))
     for k in ("professions", "recipes"):
         if ch.get(k) and fresh:
             merged[k] = ch[k]

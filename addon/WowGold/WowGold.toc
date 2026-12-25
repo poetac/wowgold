@@ -29,3 +29,7 @@ Traits.lua
 QuestSync.lua
 Extras.lua
 Loot.lua
+Trainer.lua
+Rewards.lua
+Pace.lua
+Town.lua
