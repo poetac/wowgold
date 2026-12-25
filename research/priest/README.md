@@ -274,8 +274,10 @@ worn and buffed, Spirit 245, Intellect 253, mana 4,753).**
 - Stat weights at 60 with Mending (healing = 1), 2 / 5 / 8 min: Spirit 1.04 / 1.34 / 1.37, Intellect 1.52 / 0.84 /
   0.58, mp5 2.05 / 2.70 / 2.79, 1% crit 5.4; when mana lasts: Spirit 0.25, Intellect 0.14. The older 2.0 / 1.6 / 5.7
   hold only without Mending on a 5-minute fight. At 55 on his synced Holy build (13/32/0 with Mending, Holy
-  Specialization 1, no Inner Focus; one point unspent, which goes to Inner Focus): Spirit 1.16 / 1.51 / 1.58,
-  Intellect 1.71 / 0.90 / 0.61, mp5 2.39 / 3.04 / 3.17, 1% crit 3.4 to 3.6. `gear.py`'s two profiles are not yet changed to these.
+  Specialization 1, no Inner Focus; one point unspent, which goes to Inner Focus): Spirit 1.2 / 1.6 / 1.6,
+  Intellect 1.8 / 0.95 / 0.6, mp5 2.5 / 3.2 / 3.3, 1% crit 3.5 (sheet of Dec 25 11:25 am: bonus healing 400 before
+  Spiritual Guidance, Intellect 242, Spirit 245, mana 4,588, crit 16%). Sage's Tea (+44 healing) adds 3.5% healing,
+  Wicked Smoothie (+20 Spirit) 1.9% to 2.7%: the Tea wins at every fight length. `gear.py`'s two profiles are not yet changed to these.
 - Rules: Spirit regeneration 6.25 + Spirit/8 mana a second above 50 Spirit; mana at 60 = 1,096 + 15 x Intellect;
   Stamina 15 health; heals crit x1.5; Spiritual Healing 10%; Twin Disciplines covers Renew, Mending, Penance, Pain,
   Flay, Plague, Death, not Shield or Mind Blast; Inner Focus and Power Infusion 3 min.
