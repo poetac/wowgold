@@ -523,6 +523,17 @@ def cmd_favor(a) -> int:
     return favor_main(a.out, a.as_of, a.rows)
 
 
+def cmd_quests(a) -> int:
+    """The quests he is carrying and the readings beside them (questlog.py), from the synced character record."""
+    from . import questlog
+    from .config import Paths
+    from .store import Store
+
+    p = Paths()
+    print(questlog.main(Store(p.data, p.cache), a.char, a.json))
+    return 0
+
+
 def cmd_coach(a) -> int:
     """The coach page (coach.py): goals, raid kit, profession signals, prediction cards, calendar, callouts."""
     from .coach import main as coach_main
@@ -783,6 +794,11 @@ def main(argv: list[str] | None = None) -> int:
     fv.add_argument("--as-of", dest="as_of", help="price as of this day (YYYY-MM-DD), default today")
     fv.add_argument("--rows", type=int, default=25, help="writs to list (default 25)")
     fv.set_defaults(fn=cmd_favor)
+
+    qs = sub.add_parser("quests", help="his active quest log, where he is, hearthstone, guide step, talents, lockouts")
+    qs.add_argument("--char", help="main (default), alt or a character's name")
+    qs.add_argument("--json", action="store_true", help="the cleaned readings as JSON")
+    qs.set_defaults(fn=cmd_quests)
 
     rp = sub.add_parser("replay", help="replay the Discord callouts over past weeks and score each in hindsight")
     rp.add_argument("--from", dest="start", help="first hour, UTC (YYYY-MM-DD[THH:MM]; default 14 days before --to)")

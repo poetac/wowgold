@@ -25,4 +25,7 @@ Minimap.lua
 Options.lua
 BugReport.lua
 Character.lua
+Traits.lua
+QuestSync.lua
+Extras.lua
 Loot.lua

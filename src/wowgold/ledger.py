@@ -30,6 +30,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
+from . import questlog as questlog_mod
 from .config import load_yaml
 from .luaparse import LuaParseError, parse_savedvariables
 from .money import exact as exact_money
@@ -136,6 +137,7 @@ def ingest_sync(store: Store) -> dict:
                 (_finite(db.get("writtenAt")) or 0) >= (_finite(inv.get("addon_written")) or 0):
             # the version of the addon that wrote the newest upload: the coach says when it is behind
             inv["addon_version"], inv["addon_written"] = ver, _finite(db.get("writtenAt")) or 0
+        questlog_mod.merge_flight_times(inv, db)
         # characters merge into a copy, kept only when the whole file went in: a file that fails half way must not
         # leave half of its characters in the inventory
         chars = copy.deepcopy(inv["chars"])
@@ -536,7 +538,15 @@ def _sheet_talents(raw) -> dict | None:
                       "ranks": {str(k)[:60]: _count(v) for k, v in ranks.items() if _count(v)}})
     if not trees:
         return None
-    return {"trees": trees, "free": _count(raw.get("free")), "spent": sum(t["points"] for t in trees)}
+    out = {"trees": trees, "free": _count(raw.get("free")), "spent": sum(t["points"] for t in trees)}
+    if isinstance(raw.get("specs"), (dict, list)):
+        # Forever's two talent groups (addon 0.11.0, Traits.lua): each with its own trees and export string
+        from .questlog import clean_specs
+
+        specs = clean_specs(raw["specs"], lambda spec: _sheet_talents({k: v for k, v in spec.items() if k != "specs"}))
+        if specs:
+            out["specs"], out["active"] = specs, _count(raw.get("g"))
+    return out
 
 
 def _sheet_currency(raw) -> dict:
@@ -614,6 +624,7 @@ def _merge_char(merged: dict, ch: dict, written: float | None = None) -> None:
                           if isinstance(r, dict) and isinstance(r.get("s"), (int, float)) and isinstance(r.get("v"), (int, float))}
         merged["repsAt"] = ch["repsAt"]
     _merge_sheet(merged, ch)
+    questlog_mod.merge(merged, ch)      # the quest log and the rest of the character (addon 0.11.0)
     for k in ("professions", "recipes"):
         if ch.get(k) and fresh:
             merged[k] = ch[k]

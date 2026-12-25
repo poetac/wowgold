@@ -111,11 +111,13 @@ end
 
 -------------------------------------------------------------------------------- talents
 -- Classic trees: GetNumTalentTabs / GetTalentTabInfo / GetNumTalents / GetTalentInfo(tab, i). A client with only
--- the newer trait trees (C_ClassTalents) is named in sheetApi and left for a later version.
+-- the trait trees (Forever's) is read by Traits.lua.
 function S.ScanTalents()
 	local c = WG.Char and WG.Char()
 	if not c then return end
 	if not (GetNumTalentTabs and GetNumTalents and GetTalentInfo) then
+		-- Forever: the trait trees (Traits.lua reads both talent groups from them)
+		if WG.Traits then return WG.Traits.ScanTalents() end
 		api("talents", (C_ClassTalents and "C_ClassTalents only") or "missing")
 		return
 	end

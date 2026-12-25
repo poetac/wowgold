@@ -64,8 +64,8 @@ def test_gear_talents_and_merchants_favor_reach_the_character_record(wow):
     assert [x["p"] for x in t["tabs"]] == [2, 15, 0] and t["free"] == 1 and t["spent"] == 17
     assert t["tabs"][1]["r"]["Spiritual Healing"] == 5 and "Unbreakable Will" not in t["tabs"][0]["r"]
     assert ch["currency"][3402] == {"n": "Merchant's Favor", "q": 340, "m": 0}
-    assert ch["sheetApi"] == {"gear": "GetInventoryItemLink+C_TooltipInfo", "talents": "GetTalentInfo",
-                              "currency": "C_CurrencyInfo"}
+    api = {k: ch["sheetApi"][k] for k in ("gear", "talents", "currency")}
+    assert api == {"gear": "GetInventoryItemLink+C_TooltipInfo", "talents": "GetTalentInfo", "currency": "C_CurrencyInfo"}
     assert ch["gearAt"] and ch["talentsAt"] and ch["currencyAt"]
 
 
@@ -96,7 +96,10 @@ def test_a_client_without_the_calls_says_so_and_keeps_going(wow):
                 "C_CurrencyInfo = nil; GetCurrencyInfo = nil; GetCurrencyListSize = nil")
     login(wow)
     ch = char(wow)
-    assert ch["sheetApi"] == {"gear": "missing", "talents": "missing", "currency": "missing"}
+    assert {k: ch["sheetApi"][k] for k in ("gear", "talents", "currency")} == {
+        "gear": "missing", "talents": "missing", "currency": "missing"}
+    # the readings added since (quest log, trait trees, the rest of the sheet) say the same, each for itself
+    assert set(ch["sheetApi"].values()) == {"missing"}
     assert "gear" not in ch and "talents" not in ch and "currency" not in ch
     assert not _to_py(wow.eval("WowGoldDB.uiErrors"))
 
