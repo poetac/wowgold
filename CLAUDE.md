@@ -17,10 +17,8 @@ the priest Dec 14-21, 40.9 Dec 19-25 (Accountant Classic), and 3 to 9 hours a da
 (`hours_from: played` in settings). He fishes on stroller walks. Bought Apprentice Riding on Dec 12, 2026 at level 44. Now (owner, Dec 13): level to 60 fast for the
 raid week of Jan 12 and make gold overall (`capital.goals`). The Tailoring switch to 230 was done Dec 24 (Mooncloth
 every 95 hours); at 60 he wants regular raiding, and PvP as updates firm it up (owner, Dec 25). The gold plan from 53
-into raiding is `research/studies/2026-12-25-gold-to-raiding.md`. He is taking Tailoring to 300 on
-the priest and to Mooncloth on the mage (owner, Dec 25; section 7 there). The plan leads with a leveling step and a weekly
-gold scoreboard.
-into raiding is `research/studies/2026-12-25-gold-to-raiding.md`; the route from 53 to 60 is
+into raiding is `research/studies/2026-12-25-gold-to-raiding.md` (he is taking Tailoring to 300 on the priest and to
+Mooncloth on the mage: owner, Dec 25, section 7 there); the route from 53 to 60 is
 `research/priest/route-53-60.md`. The plan leads with a leveling step and a weekly gold scoreboard.
 
 Goal: a market edge that compounds over years: collect everything, forecast from an event calendar + priors, keep
