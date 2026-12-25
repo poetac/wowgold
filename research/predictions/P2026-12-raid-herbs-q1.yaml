@@ -1,0 +1,98 @@
+id: P2026-12-raid-herbs-q1
+stated: 2026-12-14
+freeze_deadline: 2026-12-22T10:00Z
+event: none (after the Dec 9 unlock and the Dec 11 hotfix; between tiers, spring raids guessed for early April)
+question: Do the level 50-60 raid herbs fade from their post-unlock level by early February?
+target:
+  goods: ["Dreamfoil", "Gromsblood", "Golden Sansam", "Mountain Silversage", "Plaguebloom", "Icecap"]
+  houses: [111, 113, 114, 116, 117, 120, 124]
+  column: min_med
+  base_window: [2026-12-14, 2026-12-18]
+  target_window: [2027-02-01, 2027-02-07]
+  window_stat: median
+  measure: log_change
+  against: absolute
+  valid_day: {hours_min: 12, item_obs_min: 8}
+  min_valid_days: {base: 4, target: 4}
+  extend_days: 3
+horizon_days: 48
+forecast: {q10: -0.80, q50: -0.20, q90: 0.45}
+baseline_spread: 0.5
+reasoning: >
+  Dreamfoil, Gromsblood and Golden Sansam rose 24-63% a week into the unlock on 114, rose on all seven houses from
+  Nov 28-30 to Dec 10-12, and stayed up after the hotfix (Dreamfoil 56s on Dec 12, more than double Nov 28-30). Outside view (phases.md, patterns 3 and 4): consumables and their herbs
+  peak in a raid's first weeks and fade once bosses are on farm; supply builds faster than demand; every Forever
+  economy hotfix so far cut herb demand (Dec 11: a third fewer herbs in flasks). Listed units grow 40-50% a week.
+  Against: more raiders reach 60 through January, and Classic 2019's scarce herbs rose through months 2-4. Median
+  -20%, wide band.
+  Frozen Dec 19 (written Dec 14, before the base window opened). Two changes, both decided from studies dated Dec 14 and not from the Dec 14-18 prices: the valid day is 12 hours and 8 listings (the owner accepted R20261214-1454-06, research/studies/2026-12-14-collection-gaps.md), and the band is widened on both sides (draft q10 -0.60 / q90 +0.25), because the lifecycle and interval-width studies found the cards 2-3 times too narrow (2026-12-14-lifecycle-curves.md, 2026-12-14-interval-widths.md). The median is the draft's. He dropped Herbalism for Enchanting on Dec 14, so the decision below is no longer his as a gatherer; the card stays a test of the raid-unlock fade, which the priors he accepted on Dec 14 (raid_unlock decay 3 days) and the phase-unlock study now predict.
+baselines: [no_change, no_change_spread]
+decision: >
+  Sell herbs within the week (the call of 2026-12-14-hold-or-sell.md) or stockpile them for later. At the median,
+  herbs held seven weeks lose a fifth; above q90 (+28%) stockpiling would have paid. Herbs are most of his gathering
+  gold at level 50-60.
+worth_10g: yes (a herbalist's flask herbs over seven weeks run to tens of gold)
+score_on: 2027-02-11
+
+frozen:
+  at: '2026-12-19T19:01:51Z'
+  commit: 61995a89c394efa88736c6056dccdbe55bdc2601
+  grader_sha256: e13b229b32747ef66367152379ce57c8b6eb793b30dc7051ffa92013c541fcdc
+  lead_days: 43.62
+  ids:
+    Dreamfoil: 13463
+    Gromsblood: 8846
+    Golden Sansam: 13464
+    Mountain Silversage: 13465
+    Plaguebloom: 13466
+    Icecap: 13467
+  base:
+    Dreamfoil:
+      111: 7172.0
+      113: 8292.0
+      114: 7355.0
+      116: 8099.0
+      117: 7049.0
+      120: 3749.0
+      124: 7020.0
+    Gromsblood:
+      111: 5931.0
+      113: 7004.0
+      114: 6811.0
+      116: 6783.0
+      117: 6799.0
+      120: 3332.0
+      124: 6324.0
+    Golden Sansam:
+      111: 1774.0
+      113: 2210.0
+      114: 2216.0
+      116: 2112.0
+      117: 2325.0
+      120: 2098.0
+      124: 2000.0
+    Mountain Silversage:
+      111: 1259.0
+      113: 1700.0
+      114: 1440.0
+      116: 1650.0
+      117: 1451.0
+      120: 1250.0
+      124: 1822.0
+    Plaguebloom:
+      111: 2364.0
+      113: 2598.0
+      114: 2274.0
+      116: 2898.0
+      117: 2648.0
+      120: 1343.0
+      124: 1802.0
+    Icecap:
+      111: 1352.0
+      113: 1988.0
+      114: 1618.0
+      116: 1878.0
+      117: 1684.0
+      120: 1401.0
+      124: 2335.0
+  baseline_spread: 0.5

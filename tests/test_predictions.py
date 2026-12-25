@@ -568,6 +568,12 @@ CARDS = Path(__file__).resolve().parents[1] / "research" / "predictions"
 FROZEN_GRADES = "fc5e42f42f0b7f22a03001004f54725d578a1ce49fe510f259ef6175b9c73e2a"   # grader 80878d1's, same draws
 
 
+def _dec14_cards() -> list[dict]:
+    """The 15 cards frozen on Dec 14, 2026, the set these pinned draws were made for (later cards join other tests)."""
+    cards = [pr.load_card(p) for p in sorted(CARDS.glob("P2026-12-*.yaml"))]
+    return [c for c in cards if str(c["frozen"]["at"]).startswith("2026-12-14")]
+
+
 def _rounded(x):
     if isinstance(x, float):
         return round(x, 9)
@@ -599,7 +605,7 @@ def test_record_rules_default_to_v3_and_name_a_known_set():
 def test_no_frozen_card_grade_changes_under_either_rule_set(monkeypatch):
     """The 15 frozen cards, 200 simulated outcome sets each: grade() is the committed grader's (80878d1) under v1 and
     under v2, and the grade inside the record's row is grade() itself."""
-    cards = [pr.load_card(p) for p in sorted(CARDS.glob("P2026-12-*.yaml"))]
+    cards = _dec14_cards()
     assert len(cards) == 15
     for rules in pr.RECORD_RULE_SETS:
         monkeypatch.setattr(pr, "RECORD_RULES", rules)
@@ -744,7 +750,7 @@ def test_v3_keeps_the_factory_a_record_of_its_own_and_v1_v2_ignore_it():
 
 
 def test_v3_reads_the_15_frozen_cards_as_one_cluster_and_votes_as_v2():
-    cards = [pr.load_card(p) for p in sorted(CARDS.glob("P2026-12-*.yaml"))]
+    cards = _dec14_cards()
     rng = np.random.default_rng(1215)
     rows = []
     for c in cards:
