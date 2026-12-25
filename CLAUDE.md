@@ -17,7 +17,8 @@ assumes, and plans use the measured hours, `hours_from: played` in settings), an
 stroller walks. Bought Apprentice Riding on Dec 12, 2026 at level 44. Now (owner, Dec 13): level to 60 fast for the
 raid week of Jan 12 and make gold overall (`capital.goals`). The Tailoring switch to 230 was done Dec 24 (Mooncloth
 every 95 hours); at 60 he wants regular raiding, and PvP as updates firm it up (owner, Dec 25). The gold plan from 53
-into raiding is `research/studies/2026-12-25-gold-to-raiding.md`. The plan leads with a leveling step and a weekly
+into raiding is `research/studies/2026-12-25-gold-to-raiding.md`. He is taking Tailoring to 300 on
+the priest and to Mooncloth on the mage (owner, Dec 25; section 7 there). The plan leads with a leveling step and a weekly
 gold scoreboard.
 
 Goal: a market edge that compounds over years: collect everything, forecast from an event calendar + priors, keep

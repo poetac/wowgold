@@ -9,7 +9,8 @@ The model, per skill point s:
   0 at grey (the community formula used by every Classic leveling calculator; it reproduces timesaver.gg's craft
   counts to within a craft). Expected crafts for a point = 1 / chance; for a band of points, the sum.
 - A point's cost = the recipe's reagent cost (each reagent at the cheaper of the auction house, a merchant, or a
-  craft from the profession's own recipes) less what the made item sells to a merchant, divided by the chance.
+  craft from the profession's own recipes) less what the made item sells to a merchant (or, with `--disenchant`, what it
+  disenchants into when that is more), divided by the chance.
 - Tools (Enchanting's rods) are crafted once, in order, and a recipe that needs one is closed until it is made. The
   dynamic program carries the number of tools made as its state, so a rod is made at the skill that pays best.
 - Trainer trips: the home city's trainers can be visited any time; a far trainer (Sun Rock Retreat, Uldaman) teaches
@@ -59,6 +60,8 @@ MAX_COOLDOWN_H = 2    # a recipe on a longer cooldown (Mooncloth 95 h, the trans
 AH_CUT = 0.05         # the auction house keeps this share of a sale
 SELLS_MIN_A_DAY = 2.0  # a craft is listed as selling only when the whole market moves at least this many a day
 SELLS_MIN_GAIN = 0.10  # ... and it clears its materials by at least this share after the cut
+DE_TABLE = "research/tailoring-2026-12-14/data/forever_disenchant_observed.json"
+DE_MIN_SAMPLE = 30     # disenchants seen before a craft's disenchant value is trusted
 SELLS_DAYS = 3         # full market days the sales and the untracked product's price are read over
 STAY_CRAFTS = 40      # two visits to one trainer with at most this many crafts between are one trip: he crafts there
 #                       (an enchant casts in about 5 s, so 40 crafts is a few minutes beside the trainer)
@@ -170,6 +173,8 @@ class Market:
                  now: datetime, window_h: int = 24):
         self.meta, self.vendor, self.now = meta, {str(k): float(v) for k, v in (vendor or {}).items()}, now
         self.ids = name_index(meta)
+        # item id -> [[material id, chance, average count, sample], ...]: set by `--disenchant` for an enchanter
+        self.disenchant: dict[int, list] = {}
         self.latest: dict[int, dict] = {}
         self.data_ts: datetime | None = None
         if hourly is not None and not hourly.empty:
@@ -261,6 +266,32 @@ class Market:
         item = self._pick(name)
         return float(((self.meta.get(item) or {}).get("sell") or 0)) if item is not None else 0.0
 
+    def _ah_by_id(self, item: int) -> float | None:
+        if item in self.latest:
+            return self.latest[item]["min"]
+        s = self._day_px.get(item)
+        return float(s.tail(SELLS_DAYS).median()) if s is not None and len(s) else None
+
+    def disenchant_value(self, name: str) -> float | None:
+        """What one of a craft disenchants into, at the auction house after the cut, from the observed counts.
+        None when the table has no row for it, the sample is thin or a material has no price."""
+        item = self._pick(name)
+        rows = self.disenchant.get(item) if item is not None else None
+        if not rows or min(int(r[3]) for r in rows) < DE_MIN_SAMPLE:
+            return None
+        total = 0.0
+        for mat, chance, count, _ in rows:
+            px = self._ah_by_id(int(mat))
+            if px is None:
+                return None
+            total += float(chance) * float(count) * px * (1 - AH_CUT)
+        return total
+
+    def craft_value(self, name: str) -> tuple[float, str]:
+        """What a finished craft is worth to him and how: a merchant, or disenchanted when that pays more."""
+        vend, de = self.sell_to_vendor(name), self.disenchant_value(name)
+        return (de, "disenchant") if de is not None and de > vend else (vend, "merchant")
+
     def merchant_cost(self, name: str) -> float | None:
         """A pattern's merchant price (the Formula item's `buy`)."""
         item = self._pick(name)
@@ -326,7 +357,7 @@ class Setup:
     target: int
     faction: str = "horde"
     level: int | None = None
-    sources: tuple[str, ...] = ("trainer", "vendor")
+    sources: tuple[str, ...] = ("trainer", "vendor", "auction")
     known: frozenset[str] = frozenset()     # recipes he already knows (any source counts)
     tools_have: int = 0                     # tools already made, in order
     exclude: frozenset[str] = frozenset()
@@ -387,7 +418,7 @@ class Search:
             if c is None:
                 continue
             if r.makes and r.name in self.tool_names:   # extra copies of a tool are sold
-                c -= self.market.sell_to_vendor(r.makes) * r.makes_qty
+                c -= self.market.craft_value(r.makes)[0] * r.makes_qty
             ch = np.array([self.points(r, s) for s in range(S)])
             with np.errstate(divide="ignore"):
                 per = np.where(ch > 0, c / np.maximum(ch, 1e-9), INF)
@@ -444,7 +475,7 @@ class Search:
                 return None
             total += p.copper * q
         if r.makes and r.name not in self.tool_names:
-            total -= self.market.sell_to_vendor(r.makes) * r.makes_qty
+            total -= self.market.craft_value(r.makes)[0] * r.makes_qty
         return total
 
     def learn_from(self, r: Recipe, visits: dict[str, list[int]]) -> int | None:
@@ -567,6 +598,9 @@ def fees_of(prof: Profession, market: Market, setup: Setup, used: set[str]) -> t
         if r.source == "vendor" and r.pattern:
             mp = market.merchant_cost(r.pattern)
             fee = int(mp) if mp else fee
+        if r.source == "auction" and r.pattern:   # a traded world drop: today's listing is the fee
+            _, px = market.ah_price(r.pattern)
+            fee = int(px) if px else None
         if fee is None or (r.source == "vendor" and not fee):
             unknown += 1
             rows.append({"recipe": name, "fee": None, "source": r.source})
@@ -794,20 +828,21 @@ def build_plan(prof: Profession, market: Market, setup: Setup, held: dict[str, i
             for m2, k in parts:
                 st["mats"][m2] = st["mats"].get(m2, 0) + w90 * k
                 exp[m2] = exp.get(m2, 0) + wx * k
-        st["sells"] = 0.0
+        st["sells"], st["sells_how"] = 0.0, "merchant"
         if r.makes and r.name not in srch.tool_names:
             made = st["crafts"] * r.makes_qty
             if r.makes in reagent_names:
                 pool[r.makes] = pool.get(r.makes, 0.0) + made
             else:
-                st["sells"] = market.sell_to_vendor(r.makes) * made
+                each, how = market.craft_value(r.makes)
+                st["sells"], st["sells_how"] = each * made, how
         st["cost"] = sum(unit(m2) * a for m2, a in exp.items())
         for m2, amt in st["mats"].items():
             row = need.setdefault(m2, {"name": m2, "qty": 0.0, "exp": 0.0, "first_leg": leg, "first_skill": st["from"]})
             row["qty"] += amt
             row["exp"] += exp.get(m2, 0.0)
     surplus = {m: left for m, left in pool.items() if left > 0.5}
-    surplus_sells = sum(market.sell_to_vendor(m) * left for m, left in surplus.items())
+    surplus_sells = sum(market.craft_value(m)[0] * left for m, left in surplus.items())
     shopping = []
     for m, row in need.items():
         p = market.price(m) if costs[m].src == "craft" else costs[m]
@@ -845,7 +880,8 @@ def build_plan(prof: Profession, market: Market, setup: Setup, held: dict[str, i
         "ok": True, "profession": prof.name, "setup": setup, "steps": steps, "shopping": shopping,
         "visits": visits, "trips": trips, "fees": fee_rows, "fee_total": fee, "fee_unknown": fee_unknown,
         "ranks": ranks, "rank_total": rank_total, "mats_expected": mats, "surplus": surplus,
-        "sell_back": sell_back, "net_mats": net, "dp_expected": res["expected"],
+        "sell_back": sell_back, "net_mats": net,
+        "sold_how": "disenchanted or sold to a merchant" if market.disenchant else "sold to a merchant", "dp_expected": res["expected"],
         "total": net + fee + rank_total, "crafts": sum(st["crafts"] for st in steps),
         "crafts90": sum(st["crafts90"] for st in steps), "buy_total": sum(r["cost"] for r in shopping),
         "detours": detours, "data_ts": market.data_ts, "auction_crafts": auction_crafts(prof, costs, market, setup),
@@ -927,7 +963,7 @@ def render(plan: dict, title: str | None = None) -> str:
     L.append(f"# {title or plan['profession']} {st.start} to {st.target}, priced {when}")
     L.append("")
     L.append(f"**Total: {g(plan['total'])}** = materials {g(plan['net_mats'])} (after "
-             f"{g(plan['sell_back'])} of crafts sold to a merchant) + recipes {g(plan['fee_total'])}"
+             f"{g(plan['sell_back'])} of crafts {plan.get('sold_how') or 'sold to a merchant'}) + recipes {g(plan['fee_total'])}"
              + (f" ({plan['fee_unknown']} fees not listed)" if plan['fee_unknown'] else "")
              + f" + ranks {g(plan['rank_total'])}. About {round(plan['crafts'])} crafts "
              f"({round(plan['crafts90'])} with bad luck). Cash to buy everything on the list: {g(plan['buy_total'])}.")
@@ -962,7 +998,8 @@ def render(plan: dict, title: str | None = None) -> str:
         if s["min_chance"] < 1 and not s["tool"]:
             note.append(f"turns yellow; last point {round(s['min_chance'] * 100)}% a craft")
         if s["sells"]:
-            note.append(f"sell the crafts to a merchant: {g(s['sells'])}")
+            note.append(f"disenchant the crafts and sell the dust and shards: {g(s['sells'])}"
+                        if s.get("sells_how") == "disenchant" else f"sell the crafts to a merchant: {g(s['sells'])}")
         L.append(f"| {s['from']}-{s['to']} | {s['recipe']} | {math.ceil(s['crafts'] - 1e-9)} "
                  f"({math.ceil(s['crafts90'] - 1e-9)}) | {g(s['cost'])} | {'; '.join(note)} |")
     if plan.get("surplus"):
@@ -1065,7 +1102,7 @@ def _held(ch: dict, meta: dict[int, dict]) -> dict[str, int]:
 def main(name: str, start: int | None = None, target: int | None = None, level: int | None = None,
          house: int | None = None, faction: str | None = None, out: str | None = None, json_out: str | None = None,
          sources: str | None = None, max_visits: int = 3, trip_g: float = DEFAULT_TRIP_G,
-         detours: list[str] | None = None, char: str | None = None) -> int:
+         detours: list[str] | None = None, char: str | None = None, disenchant: bool = False) -> int:
     from .config import Paths, Settings
     from .store import Store
     paths = Paths()
@@ -1095,10 +1132,13 @@ def main(name: str, start: int | None = None, target: int | None = None, level: 
     hourly = store.load_hourly(house, days=2, columns=["min", "qty", "d25"])
     daily = store.load_daily(house, months=2)
     market = Market(hourly, daily, meta, store.read_json("static/vendor_prices.json", {}) or {}, now)
+    if disenchant:   # an enchanter's crafts: the observed Forever disenchant counts, kept with the Dec 14 study
+        table = json.loads((paths.repo / DE_TABLE).read_text(encoding="utf-8"))
+        market.disenchant = {int(k): v for k, v in table.items()}
     setup = Setup(start=start or skill or 1, target=target or prof.cap,
                   faction=(faction or str(ch.get("faction") or "horde")).lower(),
                   level=level if level is not None else (int(ch["level"]) if ch.get("level") else None),
-                  sources=tuple((sources or "trainer,vendor").split(",")), known=known, tools_have=tools_have,
+                  sources=tuple((sources or "trainer,vendor,auction").split(",")), known=known, tools_have=tools_have,
                   vendor_stops=frozenset(detours or []),
                   cap_now=_skill(ch, prof.name, "max") if skill is not None and not start else None)
     plan = build_plan(prof, market, setup, held, max_visits, trip_g)

@@ -84,6 +84,45 @@ does with unwanted drops is worth more than every other line here. Not counted i
 - The Blackwater house (117): Mooncloth within 4% of 114, with a quarter of the certain sales.
 - Cooking: no recipe he knows sells more than 3s over its ingredients.
 
+## 7. Added later on Dec 25: Tailoring to 300 on the priest, a second Mooncloth from the mage
+
+Owner, Dec 25 (1:44 am Phoenix): "ill go to 300 on the priest and just to mooncloth on the mage". This replaces
+section 4's "wait" for Tailoring. Priced with `wowgold profession tailoring --from 231 --to 300` at Dec 25 08:15 UTC.
+
+| route | cost | needs |
+|---|---|---|
+| every craft to a merchant | 280g 9s | two traded patterns |
+| `--disenchant`: Runecloth Belt to 254, Earthenweave Cuffs to 296, Earthenweave Crown to 300 | 252g 4s | the same |
+| the same with `--detour "Mount Hyjal"` (Runecloth Cuffs 253-288) | 237g 64s | a 10g pattern from Pexmit |
+| the same with `--detour Silithus` too (Venomspew Cord and Footpads from 290) | 191g 39s | Cenarion Circle Honored |
+
+- By stage on the stay-home route: 231-254 costs 9g 41s net (98g 20s of materials, 88g 79s of dust and essence
+  back; a Runecloth Belt disenchants into about 1g 5s against 51s at a merchant, 969 disenchants in the Dec 14
+  table); 254-296 about 160g; 296-300 about 79g.
+- The Earthenweave pieces are not in the disenchant table and are counted at a merchant. Runecloth Cuffs (level 57,
+  305 disenchants) come to about 1g 33s; if a level 60 Earthenweave Cuff does the same, the route is near 215g.
+  Unmeasured: one disenchant by him settles it.
+- The Earthenweave, Ghostweave Hood and Runed Stygian Belt patterns are world drops traded on house 114 every day
+  (Cuffs 1g 10s to 2g, Hood about 22g, Belt 24g to 39g, Dec 19-23); the profession file had them as "unknown".
+  Wowhead's Forever tooltip for the Cuffs pattern: a 1.15% drop. The Silithus patterns checked (Swarmtender's Cord
+  and Footpads, and the leather and plate ones beside them) read "Requires Cenarion Circle - Honored" at 290 and 295
+  and Friendly at 285; he is Neutral.
+- Essence of Earth (1g 37s) is most of the Cuffs' cost and fell 44% in 14 days; Runecloth is 159g of the list at
+  4s 90c, and what he loots comes off it.
+- **When**: the Belt stage any time in batches of ten (about 12g tied up a batch). The rest after the first raid
+  week is paid for: the four Mooncloths before Jan 12 are about 150g against training and the first kit, and nothing
+  at 300 is usable before he has raid essences.
+- **What 300 gives a healer** (Forever tooltips, Dec 25): the Vestments of Conviction pieces from a Mount Hyjal
+  vendor (Leggings 33 healing, 20 Spirit; Pauldrons 32; Boots 24; Handguards 20 and 5 mana per 5 s; "Unique-Equipped:
+  Artisan's Tier (1)", so one at a time; 3 to 5 Malleable Essence of Nature and 2 to 3 Mooncloth each, 300g to 475g
+  of materials against listings of 400g to 700g with no certain sale); Truefaith Vestments (73 healing, binds when
+  made, 8 Mooncloth, pattern 8.77% from Grand Crusader Dathrohan); Mooncloth Circlet (51 healing) and Shoulders (37).
+  The Hyjal vendor's requirement is unchecked.
+- **The mage**: level 19, Tailoring 126; Artisan needs level 35. 126 to 230 is 29g 68s, plus the 2g pattern he buys
+  himself. A cast nets 37g 60s today, so the first one repays it. About 480 Mooncloth leave the bottom of the book a
+  day (8 to 32 of them certain sales), so one more every four days is not a price effect. The price's own slope
+  (0.64% to 1.03% a day) puts a cast at 30g to 32g net in mid-January and 21g to 26g in mid-February: a projection.
+
 ## What changed (this PR)
 - `config/settings.yaml`: `tailoring230` and `dualspec40` marked done on Dec 24 (his sync and his gold log). The War
   Chest does not reopen on that: `paused_until` now names `warchest_go`, a switch that waits for his word (he held 6g).
