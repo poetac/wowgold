@@ -14,7 +14,8 @@
 
 # What a week at 60 looks like for him, before his own hours are measured. Owner, Dec 14: "im expecting to play
 # about 30-40 hours this week", with plenty of free time in the weeks after. The mid case is 30 hours at 60; the grid
-# also shows a quieter 15 and the top of his range, 40.
+# also shows a quieter 15 and the top of his range, 40. Measured since: 15 logged-in hours in the busy week of
+# Dec 14-21, 40.9 on the priest Dec 19-25 (Accountant Classic); his hours swing with work (owner, Dec 21).
 week:
   hours: [15, 30, 40]          # low / mid / high case
   raid_nights: 2               # Holy, two nights a week (config/shopping.yaml prices the kit for two nights)
@@ -158,7 +159,7 @@ sources:
     unit: hour
     minutes: [60, 60, 60]
     gold: [20, 35, 45]         # C: conquestcapped's 45 g/h from drop math (9g a run, 5 runs an hour); needs a
-                               # Shadow respec (dual spec on Forever: not confirmed)
+                               # Shadow spec: he has dual spec since Dec 24 (Holy and Shadow), so no respec fee
     grade: C
     sources:
       - https://conquestcapped.com/guides/wow-forever/priest-gold-farm/
@@ -187,7 +188,7 @@ sources:
 # One-time costs the plan pays when it can (the profession plan of Dec 14).
 setup:
   - id: tailoring
-    name: Drop Skinning, Tailoring to 230 and the Mooncloth pattern
+    name: Tailoring to 230 and the Mooncloth pattern   # done Dec 24, 2026 (Skinning dropped Dec 23); `done_when` sees it
     # The gold to have saved first is config/settings.yaml capital.goals.tailoring_switch.gold (one source, Dec 14
     # consistency review); `gold` here is only the fallback. What it costs once its crafts are sold back: about 32g
     # (`wowgold profession tailoring --to 230`, Dec 14: materials net, recipes, ranks) plus the 2g pattern.

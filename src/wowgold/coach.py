@@ -465,7 +465,7 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
     except Exception:  # noqa: BLE001  a damaged log only loses this section, never the page
         r["sessions"] = None
     r["chars"] = professions(inv)
-    r["character"] = character.build(inv, Path(config_dir).parent, Path(config_dir))
+    r["character"] = character.build(inv, Path(config_dir).parent, Path(config_dir), settings)
     # the day the game last saved his character (logout or /reload), not the day it was uploaded: the upload of an
     # old save is still an old save (datahealth.save_time; Dec 14, Enchanting 120 on the page at 150 in game)
     saved = datahealth.save_time(inv) if isinstance(inv, dict) else None
@@ -616,6 +616,9 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
 
     # 5. sell or hold (after the calendar: the study's exception reads its raid openings) ---------------------------
     profs = [n for c in r.get("chars") or [] for n, *_ in c["profs"]] or None
+    if profs:       # a profession he is dropping (settings owner.leaving) gathers nothing to sell or hold
+        from .farming import leaving
+        profs = [n for n in profs if n not in leaving(settings)]
     r["hold_sell"] = sell_or_hold(store, Path(config_dir), primary, as_of, cal.events if cal else [], profs)
     # 5b. how these calls have done (call_record.py): replayed from the archive; an unreliable call type is not made
     r["call_record"] = call_record.build(store, Path(config_dir), primary, as_of, cal.events if cal else [],
