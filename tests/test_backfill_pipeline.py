@@ -67,7 +67,8 @@ def test_pipeline_runs_on_backfill_alone(datastore):
     assert (ctx.view["data_quality"] == "backfill").all()
     farm = ctx.plan["farm"]
     assert farm["professions"]["source"] == "settings"
-    assert "Icecap" in {r["name"] for r in farm["gather"]["Herbalism"]}
+    # his settings name no Herbalism since Dec 25 (dropped Dec 14), so no herb list; fishing is what he still gathers
+    assert "Herbalism" not in farm["gather"] and "Skinning" not in farm["gather"]
     assert farm["gather"]["Fishing"] and farm["gather"]["Fishing"][0]["name"] == "Darkclaw Lobster"
     assert any(c["name"] == "Darkclaw Lobster" for c in farm["cook_or_sell"])
     # the dashboard and the addon file are built

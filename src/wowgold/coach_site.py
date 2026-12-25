@@ -62,7 +62,7 @@ def todo(r: dict, store, meta: dict, settings) -> list[dict]:
     """The coach's callouts true now, plus the next Enchanting stage while it is not yet affordable (a step with its
     gap), most useful first: training, professions, selling, then the rest."""
     items = [{**c, "kind": _kind(c["key"])} for c in coach_discord.callouts(r, store, meta, settings)]
-    if not any(c["kind"] == "enchant" for c in items):
+    if not any(c["kind"] == "enchant" for c in items) and not coach_discord.waits(settings, "Enchanting", r.get("level")):
         st = coach_discord.next_stage(coach_discord.skill_of(r, "Enchanting"), r.get("level"))
         px = r.get("_px")
         if st and px is not None:
