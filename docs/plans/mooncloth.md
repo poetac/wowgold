@@ -1,5 +1,11 @@
 # Your Mage's road to Mooncloth
 
+> **Superseded (Dec 25, 2026).** The priest took Tailoring instead and reached 230 on Dec 24 (the first Mooncloth
+> sold that day for 40g 94s after the cut; a cast nets about 37g 60s on Dec 25, not the 52g below). The plan now:
+> Tailoring goes to 300 on the priest after 60; the mage takes Tailoring only to Mooncloth (230, not 250), at level
+> 35, for a second cooldown, and waits until the priest is 60 (owner, Dec 25). Current numbers:
+> `research/studies/2026-12-25-gold-to-raiding.md`. The route table below is still how the mage would get there.
+
 _Written 2026-11-28. The live version (costs, payback, steps left from the Mage's synced skill) is the "Road to
 Mooncloth" section on the dashboard's Crafting page, priced every run from `config/routes/tailoring.yaml`._
 

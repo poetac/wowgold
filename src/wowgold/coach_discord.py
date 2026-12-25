@@ -154,6 +154,14 @@ def next_stage(skill: int | None, level: int | None) -> dict | None:
     return None
 
 
+def waits(settings, name: str, level: int | None) -> bool:
+    """Whether the plan holds this profession until a level (settings capital.goals.professions_wait: `names` wait
+    for `until_level`). Dec 25: the to-do list said "train Artisan Enchanting" and "Enchanting 200 to 250" at 53
+    with 7g, the day the gold study found neither pays before 60."""
+    from .farming import holding
+    return name in holding(settings, level)
+
+
 def held_goods(inv: dict, meta: dict, hs: dict, min_copper: float) -> list[dict]:
     """Goods he holds (bags, bank, mail; soulbound left out) whose call is to sell, worth min_copper or more there."""
     try:
@@ -213,7 +221,7 @@ def callouts(r: dict, store, meta: dict, settings) -> list[dict]:
                     "text": f"**Do:** train {', '.join(t['heal'])} ({g(t['heal_cost'])}).{afford}\n"
                             f"Can wait: {', '.join(t['skip'])} ({g(t['skip_cost'])}).",
                     "claim": {"rule": "train", "kind": "step", "cost": t["heal_cost"], "saves": t["skip_cost"]}})
-    st = next_stage(skill_of(r, "Enchanting"), level)
+    st = None if waits(settings, "Enchanting", level) else next_stage(skill_of(r, "Enchanting"), level)
     px = r.get("_px")
     if st and px is not None and gold is not None:
         cost, missing = stage_cost(store, meta, px, r["house"], r.get("price_day"), st)
@@ -247,7 +255,7 @@ def callouts(r: dict, store, meta: dict, settings) -> list[dict]:
             rank, mx = int(rank), int(mx)
         except (TypeError, ValueError):
             continue
-        nx = rank_up(r.get("_config"), str(name), rank, mx, level)
+        nx = None if waits(settings, str(name), level) else rank_up(r.get("_config"), str(name), rank, mx, level)
         if nx:
             where = f" from {nx['who']}" if nx.get("who") else ""
             out.append({"key": f"coach:rank:{name}:{nx['name']}", "title": f"{name} {rank}/{mx}: train {nx['name']}",

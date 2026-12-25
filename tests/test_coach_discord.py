@@ -222,3 +222,15 @@ def test_rank_up_from_the_profession_files():
     assert not any(x.startswith("coach:trade_honored") for x in k) and "coach:favor_buy:Recipe: Wicked Smoothie" in k
     poor = {**fa, "me": {"trade": {"standing": 6}, "favor": 50}}
     assert not any(x.startswith("coach:favor_buy") for x in keys(r_of(favor=poor)))
+
+
+def test_professions_the_plan_holds_until_a_level_get_no_to_do():
+    """Dec 25: the gold study found Enchanting past 225 does not pay before 60, and the to-do list still said to
+    train Artisan and buy 200 to 250. settings capital.goals.professions_wait holds the named professions."""
+    s = Settings({"capital": {"goals": {"professions_wait": {"until_level": 60, "names": ["Enchanting"]}}}})
+    assert cd.waits(s, "Enchanting", 53) and not cd.waits(s, "Enchanting", 60)
+    assert not cd.waits(s, "First Aid", 53) and not cd.waits(Settings({}), "Enchanting", 53)
+    r = r_of(gold=10**7)
+    before = keys(r)
+    assert any(k.startswith("coach:enchant:") for k in before)
+    assert not any(k.startswith("coach:enchant:") for k in keys(r, s))
