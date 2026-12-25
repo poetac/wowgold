@@ -3,7 +3,7 @@
 #
 # Sources (Dec 16, 2026):
 # - Blizzard, Dec 3 (config/calendar.yaml, raids-open): all three open Dec 9, level 60; Onyxia needs the Drakefire
-#   Amulet; the last three Barrow Deeps bosses need the Brooch of the Wardens.
+#   Amulet; the last Barrow Deeps bosses need the Brooch of the Wardens (four of them behind the door, per guides).
 # - Onyxia attunement, Horde, Forever: warcrafttavern.com/forever/guides/onyxias-lair-attunement-horde/ (14 quests,
 #   ids from its links, "the minimum level to pick up any of the quests as Horde is level 55"; Classic's chain).
 # - The Watchers: method.gg/wow-forever/the-watchers-reputation-guide-and-all-reputation-rewards-in-wow-forever
@@ -24,7 +24,11 @@ raids:
   - id: barrow
     name: The Barrow Deeps
     size: 10
-    gate: level 60; the last three bosses need the Brooch of the Wardens and The Watchers at Honored
+    # Dec 25 (research/priest/notes-2026-12-25-minmax/07-raids.md, from guides, grade B, unchecked in game): the door
+    # hides four bosses (Songwood, Ravus and Darlissa, Sonya, Umbrinoth), one player's Brooch opens it for the whole
+    # group, and Honored is needed only to buy the 200g Filigree for a Brooch of his own. Blizzard (Dec 3) said only
+    # that the last bosses need the Brooch. So his own standing below does not keep him out of a group that has one.
+    gate: level 60; the door to the last four bosses opens with one player's Brooch of the Wardens (guides, unchecked); The Watchers at Honored is needed only for a Brooch of his own
     faction: The Watchers
     need: 6                    # Honored
     boss_rep: 770              # each of the first five bosses, once a lockout

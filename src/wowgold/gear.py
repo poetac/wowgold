@@ -40,8 +40,11 @@ SOON_MAX = 8           # at most this many "soon" items on the page, the biggest
 C = 10_000
 RAID_FROM = 55         # from this level the raid weights rank the picks
 WEIGHTS = {            # healing-power equivalents per point (doc "Holy priest item math", Dec 21, 2026)
-    "dungeon": {"spi": 0.25, "int": 0.07, "mp5": 0.0},
-    "raid": {"spi": 2.0, "int": 1.6, "mp5": 5.7},
+    # Dec 25 (research/priest/README.md section 9, the healing model on the Forever simulator's spell data): with
+    # Prayer of Mending on cooldown a 5-minute fight weighs Spirit 1.34, Intellect 0.84, mp5 2.70; when mana lasts,
+    # Spirit 0.25 and Intellect 0.14. The Dec 21 raid weights (2.0 / 1.6 / 5.7) held only without Mending.
+    "dungeon": {"spi": 0.25, "int": 0.14, "mp5": 0.0},
+    "raid": {"spi": 1.34, "int": 0.84, "mp5": 2.7},
 }
 
 

@@ -65,6 +65,7 @@ that night's own work (182 to 191, except the one below).
 | PR | What | Waits on |
 |----|------|----------|
 | 181 | Priest reference: raid debuff types a priest can remove | its thread |
+| 192 | The last alignment pass and the min-max pass's config corrections | its thread, CI |
 
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
@@ -155,6 +156,22 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 25: the corrections the min-max pass listed, applied (thread "Align all plans and project data")
+The min-max pass (DECISIONS, Dec 25 night) left six config corrections "for a later session". Applied:
+- `gear.py` weights: with Prayer of Mending, a 5-minute fight weighs Spirit 1.34, Intellect 0.84, mp5 2.70 (were
+  2.0 / 1.6 / 5.7); when mana lasts, Intellect 0.14 (was 0.07). The healing gear list ranks by these from 55.
+- `config/gear.yaml`: Necklace - Healing Power takes 5 Large Radiant Shards (it said 2); Stormcloth Vest (+58
+  healing at 40) is on the list; the Royal Seal's Spirit is "cavernous or underground".
+- `config/professions/enchanting.yaml`: Lesser Mana Oil, Wizard Oil and Runed Arcanite Rod are vendor formulas, so
+  `wowgold profession enchanting` counts their fees and trips.
+- `config/raid_ready.yaml`: the Barrow Deeps door hides four bosses and one player's Brooch opens it for the group
+  (guides, unchecked in game); his own Honored is only for a Brooch of his own.
+- `config/shopping.yaml`: Sage's Tea 12 for two nights (was 4); the unsupported "Hyjal's Snow Giants are frost" is
+  gone. `config/trade_factions.yaml`: Enchant Weapon - Insight (45 Favor) added; Gloves - Holy Power is damage.
+- Not applied: the addon's `levelLog` (wrong for levels 50-52; an in-game code change, his word), the suffix greens
+  and Blackrock Depths pieces for `gear.yaml` (stats not all read from tooltips yet), and the other shopping-list
+  suggestions (Sacred Candles, Arcane Protection, 2 Fire Protection a kill): his list, his call.
 
 ### Dec 25: screens, settings and docs brought in line with the Dec 25 plan (thread "Align all plans and project data")
 Owner: "review and update any out of date data within the project so we stay aligned with our current assumptions
