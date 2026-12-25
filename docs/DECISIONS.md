@@ -1673,3 +1673,13 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
 - **Alternatives**: copying RestedXP's quest cache (partial); a flight master scan with `C_TaxiMap` (two addons he
   runs already keep the list).
 
+## Dec 25, 2026: a systems checklist, so a Forever feature is never filed only as goods again
+- **Context**: owner, Dec 25: "the camping is a big part of the game and you managed not to know about it?" Camping was
+  in the research update of Nov 29 as auction items, and the Dec 25 leveling notes listed its guide as not fetched;
+  neither reached him as advice. A pass over Forever's systems that night found eight more of the same kind (library
+  books unturned in his bags, First Aid potions, ready-made camp objects, the reagent bag slot, battleground rank).
+- **Decided**: `docs/FOREVER-SYSTEMS.md` holds one row per system (what it does for his characters, told or not, what
+  is unchecked), and CLAUDE.md's "How to work" sends every session there before it advises. A row is `told` only with
+  a date and a place.
+- **Alternatives**: a memory note only (the Dec 25 one exists, but a scheduled session reads the repository first);
+  a check in code (nothing to compute: the gap was a question nobody asked).

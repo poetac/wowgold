@@ -109,6 +109,10 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   claim from a guide, video, forum or comment names its source and reads "unchecked" until it is checked against a
   primary source (the game's own tooltip, Wowhead's Forever pages, Blizzard's posts) or our own data. Item and
   spending choices are decided by math on checked numbers (`/mnt/project-files/analysis/priest-stat-weights.py`).
+- **Every Forever system gets the question "what does this do for his characters?"** (owner, Dec 25, after camping sat
+  in our notes for a month as auction goods): `docs/FOREVER-SYSTEMS.md` lists each system Forever added or changed, what
+  it does for the priest and the mage, and whether he was told. Read it before advising; add a row when a new system, an
+  unread guide or an item in his bags with no advice turns up, and tell him, even if all you can say is "unchecked".
 - **Advice about the priest starts from `research/priest/README.md`** (owner, Dec 25: "dont rely on classic - forever is
   the game"): the checked reference for both specs (stacking rules, every consumable and gear tooltip, his racial and
   talent spells, corrections to earlier advice). A fact that is not there is unknown in Forever until a Forever tooltip
