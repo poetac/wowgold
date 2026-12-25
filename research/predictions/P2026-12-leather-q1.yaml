@@ -1,0 +1,60 @@
+id: P2026-12-leather-q1
+stated: 2026-12-14
+freeze_deadline: 2026-12-22T10:00Z
+event: none (the leveling wave passing level 50-60; Hardcore's estimated Jan 20 launch falls inside)
+question: Will Thick and Rugged Leather keep falling on the seven Normal houses into early February?
+target:
+  goods: ["Thick Leather", "Rugged Leather"]
+  houses: [111, 113, 114, 116, 117, 120, 124]
+  column: min_med
+  base_window: [2026-12-14, 2026-12-18]
+  target_window: [2027-02-01, 2027-02-07]
+  window_stat: median
+  measure: log_change
+  against: absolute
+  valid_day: {hours_min: 12, item_obs_min: 8}
+  min_valid_days: {base: 4, target: 4}
+  extend_days: 3
+horizon_days: 48
+forecast: {q10: -0.90, q50: -0.30, q90: 0.30}
+baseline_spread: 0.5
+reasoning: >
+  Measured Nov 28-30 to Dec 10-12: Thick Leather -13% a week on 114 (5 of 7 houses fell), Rugged Leather -16% (7 of
+  7), listed units +31% a week, launch drift on 114 -4% and +4% (Nov 8-13 scans). Pattern 1 (patterns.md): a band's
+  materials fall fastest in the first weeks after the crowd passes, then slowly, so the -14% a week is not carried
+  for seven weeks (that would be -0.9); half of it, -0.30. Up side: crafted Tier 1 (36 Leatherworking pieces) might
+  use Rugged Leather in bulk, and Hardcore may draw sellers away from Normal; q90 +10%.
+  Frozen Dec 19 (written Dec 14, before the base window opened). Two changes, both decided from studies dated Dec 14 and not from the Dec 14-18 prices: the valid day is 12 hours and 8 listings (the owner accepted R20261214-1454-06, research/studies/2026-12-14-collection-gaps.md: an 18-hour rule drops more truth than it saves), and the band is widened on both sides (draft q10 -0.75 / q90 +0.10), because the lifecycle and interval-width studies found the cards 2-3 times too narrow for seven weeks of a post-launch market (2026-12-14-lifecycle-curves.md, 2026-12-14-interval-widths.md). The median is the draft's. The lifecycle study reads low and mid materials as creeping up 1-3% a week, against this card's fall; that disagreement is what the card tests.
+baselines: [no_change, no_change_spread]
+decision: >
+  Sell leather each day he logs in (the call of 2026-12-14-hold-or-sell.md) or hold it for later demand. At the
+  median, a skin held seven weeks loses a quarter of its price; above q90 holding would have paid.
+worth_10g: yes (a few hundred Thick and Rugged Leather over seven weeks at 5s-14s, a quarter of it lost at the median)
+score_on: 2027-02-11
+
+frozen:
+  at: '2026-12-19T19:01:47Z'
+  commit: 61995a89c394efa88736c6056dccdbe55bdc2601
+  grader_sha256: e13b229b32747ef66367152379ce57c8b6eb793b30dc7051ffa92013c541fcdc
+  lead_days: 43.62
+  ids:
+    Thick Leather: 4304
+    Rugged Leather: 8170
+  base:
+    Thick Leather:
+      111: 490.0
+      113: 470.0
+      114: 499.0
+      116: 459.0
+      117: 492.0
+      120: 590.0
+      124: 573.0
+    Rugged Leather:
+      111: 1200.0
+      113: 1198.0
+      114: 1200.0
+      116: 1145.0
+      117: 1150.0
+      120: 1484.0
+      124: 1730.0
+  baseline_spread: 0.5
