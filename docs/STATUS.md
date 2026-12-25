@@ -30,6 +30,7 @@ Read this block first; the Dec 20 block below keeps the rules and history.
 | 161 | Addon 0.10.0: trainer bill, reward pick, `/gl xp`, town check | his in-game test (combined build) |
 | 170 | Goblin Scout 0.3.1, a slice per frame | his in-game test (combined build) |
 | 176 | `wowgold profession`: bolts made for a craft give skill points too | 24-hour veto window, ends Dec 25 9:30 pm Phoenix |
+| 185 | `docs/FOREVER-SYSTEMS.md`: every Forever system, what it does for his characters, told or not (docs only) | 24-hour veto window, ends Dec 26 2:30 am Phoenix |
 | 153 | Post-hour advice | conflicts with main; needs a merge by its thread |
 | 166 | Freeze the leather and raid-herb cards | conflicts with main; a frozen card, so his word |
 | 175 | Gold budget: class training at its Forever cost (87.5g) | his word (a gold-budget number) |
