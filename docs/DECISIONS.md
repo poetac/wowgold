@@ -1655,3 +1655,19 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   chat lines only, nothing acts in the game); 152 the consumable ranks; 170 Goblin Scout 0.3.1 (a slice per frame).
 - **Alternatives**: keep waiting for the test (the four had waited 4 to 7 days and kept colliding with main); a combined
   test build first (built Dec 21, not tried).
+
+## Dec 25, 2026: the screens follow the Dec 25 plan; two settings say what he dropped and what waits for 60
+- **Ask**: the owner, Dec 25: "review and update any out of date data within the project so we stay aligned with our
+  current assumptions and goals".
+- **Decided** (a session's fix under his Dec 25 permission for that night's work):
+  `owner.leaving: [Skinning]` takes a profession he is dropping out of the farm lists, the rank prompts and
+  sell-or-hold, even while a character still has it in the sync (the mage's Skinning 75). His words: Skinning dropped
+  on the priest (Dec 23), the mage drops it for Engineering once the priest is 60 (Dec 25).
+  `capital.goals.professions_wait: {until_level: 60, names: [Enchanting, Tailoring]}` holds the coach's Enchanting
+  stage and the rank prompts for those two until 60, as the gold study of Dec 25 found (section 4) and as his plan
+  for Tailoring 300 after 60 has it. `owner.professions` now names what he has. No bet, War Chest or addon change.
+- **Undo**: empty `owner.leaving`, or delete `professions_wait`: the screens read as before.
+- **Alternatives**: change nothing in code and only fix the documents (the plan page would keep telling him to skin
+  and to train Artisan Enchanting); gate by gold instead of level (his gold swings by 40g with each Mooncloth).
+- **Not changed**: the frozen prediction cards whose questions he has since answered (Skinning, Herbalism, Tailoring
+  before 60); they are scored as written.

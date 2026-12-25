@@ -4,8 +4,31 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 `docs/notes/status-log-2026-11-27-to-12-02.md`, word for word; why things are the way they are is in
 `docs/DECISIONS.md`. A session adds its dated entry under "Log" and keeps the three sections above it true._
 
-## Where things stand (Dec 21, 2026: the review)
-Read this block first; the Dec 20 block below keeps the rules and history.
+## Where things stand (Dec 25, 2026)
+Read this block first. The Dec 21 and Dec 20 blocks below are kept for their measurements and rules; where they
+differ from this one (the level-60 date, the professions, the War Chest), this one is current.
+- **The character** (synced Dec 25, 12:35 am Phoenix): Edgarr 53, 1.30M XP to 60, 7g 31s. Holy and Shadow on dual
+  spec (bought Dec 24). Tailoring 231, Enchanting 225, First Aid 210, Fishing 300, Cooking 289; Herbalism (Dec 14)
+  and Skinning (Dec 23) are dropped. The mage, Glas, is 19 (Tailoring 126, Skinning 75). He plays on the Mac laptop;
+  the PC is parked (owner, Dec 25).
+- **Level 60: about Jan 3** at the 40.9 hours a week he logged in on the priest Dec 19-25 (23k XP a logged-in hour);
+  the raid week of Jan 12 needs 20.5. He plans 3 to 9 hours a day for the week from Dec 25 (owner). The route is
+  dungeon-led: `research/priest/route-53-60.md`. Where the logged-in time goes:
+  `research/studies/2026-12-25-lost-time.md`.
+- **Gold**: no farming is needed to raid (`research/studies/2026-12-25-gold-to-raiding.md`). A Mooncloth cast nets
+  about 37g 60s every 95 hours (the first sold Dec 24); class training to 60 is about 14g and the raid kit's core
+  is bought the week he first raids. Gold is a long-term goal (owner, Dec 19).
+- **Professions wait for 60** (`capital.goals.professions_wait`): then Tailoring to 300 on the priest (owner,
+  Dec 25; priced in PR 188). The mage waits until the priest is 60, levels to 35 and stops: Tailoring only to
+  Mooncloth, Alchemy kept, Skinning dropped (`owner.leaving`).
+- **At 60**: regular raiding as deep Holy, battleground healing, arena once it is released (owner, Dec 25).
+- **The War Chest is paused until he says `goal done warchest_go`** (rule 2). Every card is paper-traded.
+- **Addons**: the repository has Goblin Ledger 0.10.0 and Goblin Scout 0.3.1 (merged Dec 25 untested, on his word
+  for that night); his game still runs 0.9.0 until he installs. 0.11.0 (quest log, talents, perks) is PR 186.
+- **Reference to read before advising**: `research/priest/README.md` (the priest, camping included) and
+  `docs/FOREVER-SYSTEMS.md` (PR 185; what each Forever system does for his characters).
+
+## Where things stood on Dec 21, 2026 (the review)
 - **The character, measured** (synced Dec 21): priest level 49 (102k of 141k), gold 23.8g (7.0g on Dec 14). Dec 14-21
   he logged in 15.0 hours on the priest and 3.1 on the mage (Accountant Classic), in a busy work week (he expects much
   more play once it eases, owner Dec 21), and made 360k XP: 24k per logged-in hour. 1.82M XP is left to 60.
@@ -30,6 +53,8 @@ the threads of Dec 25 night (his word: that night's work may merge without waiti
 | 181 | Priest reference: raid debuff types a priest can remove | its thread |
 | 185 | Forever systems checklist | its thread |
 | 186 | Goblin Ledger 0.11.0: quest log, talents, Legacy perks in the sync | its thread (builds on 0.10.0) |
+| 188 | Tailoring to 300: the climb priced | its thread |
+| 189 | Priest min-max: the kit, the reference's second pass | its thread |
 
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
@@ -48,7 +73,7 @@ the threads of Dec 25 night (his word: that night's work may merge without waiti
   50s to sell stock he holds) is unchanged. Mount first still holds as a rule, but no reserve goal is open: the epic
   mount (riding60, 900g at Honored with Undercity, first epic mount included; corrected from 1100g Dec 14) is tracked,
   not reserved (his choice, Dec 13). The War Chest reopened at riding (Dec 12), grew to 25g (Dec 14) and is
-  **paused until the Tailoring switch** (`paused_until: tailoring230`, Dec 15).
+  **paused until the Tailoring switch** (`paused_until: tailoring230`, Dec 15; since Dec 25 `warchest_go`: his word).
 - **Dec 15 rules** (CLAUDE.md "Standing decisions"): data analytics first; the strict forecast fallback; no new addon
   buttons or in-game features merge until tried in the real client.
 - **The reset of Dec 11 stands otherwise**: the addon update and a PC heartbeat, research only where a study names
@@ -76,7 +101,8 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       The 0.9.0 lines (gear tooltip disenchant/auction/vendor, `/gl loot`, PR 114 and 118) are still unconfirmed too.
       Tell a session what breaks.
 - [ ] **The PC's sync token** (`windows/install-sync.ps1 -SetToken`, Contents: Read and write) and the addons
-      switched on in the PC's game client (thread "Set up wowgold on Windows PC").
+      switched on in the PC's game client (thread "Set up wowgold on Windows PC"). Not pressing: the PC is parked
+      and he plays on the Mac laptop (owner, Dec 25).
 - [ ] **The price alarm outside GitHub (5 minutes, free)**: a healthchecks.io check (period 1 h, grace 1 h) and its
       ping URL as the repository secret `HEALTHCHECK_URL` (docs/ALWAYS-ON.md, Dec 15). It emails when no fresh
       prices have come for about 2 hours, even if GitHub itself stops starting runs; nothing else can say that.
@@ -86,7 +112,7 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       old main commit 9c4eb0e), the branch `weekly-squash` (applied Nov 28), and the Dependabot pull refs #3-#8
       (only GitHub Support can drop those). The lab's merged branches `claude/project-thread-n1n66u`, `-tiz6xe`,
       `-upp4ud`, `-yxzumx` (its Branches page). Merged branches here go with the `prune-branches` workflow.
-- [ ] **Seven War Chest choices, due when the War Chest resumes after `tailoring230`** (`docs/notes/war-chest-rehearsal-2026-12-06.md`,
+- [ ] **Seven War Chest choices, due when the War Chest resumes (his `goal done warchest_go`)** (`docs/notes/war-chest-rehearsal-2026-12-06.md`,
       "Open choices"): untested odds taking real gold, the swing record's full weight, a skip's share, the chest under
       5g, buy alerts at 60, the bargain cap, cards too small to buy. Nothing changes until he answers.
 - [ ] **The raid shopping list** (`config/shopping.yaml`) holds the lines of his document "Raid shopping list, bought
@@ -104,10 +130,9 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       Dec 9 raids once Dec 31's data close, and the hourly tree drops the unlock's first hours after about Jan 7.
       The Dec 11 hotfix is not on the calendar yet (the shock finder proposes it): without it, that step folds into
       the raids' decay.
-- [ ] **The side game** (`research/studies/2026-12-15-arena-audit.md`): the War Chest has staked nothing since Dec 12
-      because purchases with no placed card (the Dec 13 feathers) are linked to cards. Proposal: link only a card he
-      placed, then add the reset's guards (no thin goods, nothing over craft cost, nothing into a spike) to the stake
-      code. Both need his yes.
+- [x] **The side game** (`research/studies/2026-12-15-arena-audit.md`): both proposals have his yes since Dec 14
+      and are in settings (`capital.link: placed_only`, `capital.play_money.guards`). Listed here as open until
+      Dec 25 by mistake.
 - [ ] In game, when convenient: the shells come out of the mail before Dec 27; check Auctionator's selected
       duration (8 h vs 24 h); a bank alt for Frilled Lichen stays at level 25 or lower.
 
@@ -118,6 +143,24 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 25: screens, settings and docs brought in line with the Dec 25 plan (thread "Align all plans and project data")
+Owner: "review and update any out of date data within the project so we stay aligned with our current assumptions
+and goals". The real pipeline was run on the data branch and every line it shows was read against the night's plans.
+- **Screens that contradicted the plan, fixed**: the farm lists told him to skin leather and told the mage to train
+  Journeyman Skinning (Skinning is dropped: `owner.leaving`); sell-or-hold called leather he no longer gathers; the
+  to-do list said "train Artisan Enchanting" and "Enchanting 200 to 250" at 53 with 7g, which the gold plan leaves
+  for 60 (`capital.goals.professions_wait`); the addon update line gave only the PC's command (he plays on the
+  Mac); the storage advice still said "never buy a 10g+ bag before riding".
+- **Settings and docs**: `owner.professions`, the budget's order comment, CLAUDE.md's profile and a new section
+  "The plan as of Dec 25", README, ROADMAP, STRATEGY, `docs/plans/mooncloth.md` (superseded), income60's notes
+  (dual spec is his; the Tailoring setup is done), this page's top block and two stale "waiting" items.
+- **Left alone on purpose**: the prediction cards (frozen; three of them ask questions he has since answered:
+  "When Skinning goes", "The Herbalism slot", "Whether to start Tailoring before 60", and the Black Lotus card
+  still says 1,100g), `config/consumables.yaml`, `shopping.yaml` and `gear.yaml` (two threads are reworking the
+  kit that night), and the log below.
+- **Seen, not a fault**: "Income at 60" shows the mount date as unknown at the mid case until Dec 27: the gold
+  scoreboard restarted on Dec 24 (dual spec and the Tailoring goal were marked done) and needs 3 synced days.
 
 ### Dec 25: camping read as something he uses (thread "Pick camping gear worth carrying")
 Owner: "camp tent ... research it and find out what i should buy given my trades", then asked why nobody had told him.
