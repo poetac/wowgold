@@ -2,8 +2,8 @@
 
 Owner, Dec 25: "ingest endgame minmaxing guide content ... dont rely on classic - forever is the game ... i want to be
 able to trust your knowledge of the details going forward". This is the one page a session reads before it advises the
-priest (Edgarr, Undead, level 52 on Dec 25; Shadow for questing, Holy for dungeons; at 60 most likely two healing
-specs). It replaces nothing in `research/coach-2026-12-14/`; where the two differ, this page is newer and says why.
+priest (Edgarr, Undead, level 53 on Dec 25; Shadow for questing, Holy for dungeons; at 60 most likely two healing
+specs). **Section 9 is a second, deeper pass of the same night and corrects several lines below: read it first.** It replaces nothing in `research/coach-2026-12-14/`; where the two differ, this page is newer and says why.
 
 **How it was made.** Ten research passes read about 300 guide pages (Method, Icy Veins, Warcraft Tavern, Timesaver,
 RankedBoost, ConquestCapped, Wowhead, wow.gg, Blizzard's posts); their full notes, with every source link, are in
@@ -36,7 +36,7 @@ quest rewards worth taking, each from its tooltip) is in `route-53-60.md`.
 | A weapon oil has **5 charges** of 30 minutes each; one oil on the main hand at a time | T |
 | Potions share one 2-minute cooldown; Dark/Demonic Rune, Healthstone, Night Dragon's Breath and Whipper Root share another | T for each cooldown, B for the grouping |
 | "Stat elixirs last an hour": every elixir tooltip read on Dec 25 says 1 hour | T (was graded A on a hotfix post nobody could re-find) |
-| Low ranks: Blizzard gives only words. The community curve: full spell power for 17 levels after a rank is learned, then 5% less per level. On it, Flash Heal ranks from 44 and Greater Heal ranks from 46 are whole at 60 | C |
+| Low ranks keep coefficient x clamp((32 + the rank's max level - his level) / 20, 0.1, 1); the base amount is untouched. Whole at 60: Greater Heal 2+, Flash Heal 5+, Renew 7+; Heal 4 keeps 55% | B-measured (wowsims EV-0243, 727 log points) |
 | World buffs fall off at a raid's door (Nov 23 hotfix); they work in dungeons | B (four guides quote it) |
 | Spell hit: miss 4% on an equal-level mob, 5% at +1, 6% at +2, 17% on a boss. Hit is worth nothing while questing | B |
 | Enchants cannot be sold on the auction house: scroll items exist in the client and none has ever been listed on our seven houses | OWN |
@@ -44,12 +44,13 @@ quest rewards worth taking, each from its tooltip) is in `route-53-60.md`.
 ## 2. His undead and priest tools (all T)
 
 - **Cannibalize**: 7% of health **and** mana every 2 s for 10 s, 2-minute cooldown, humanoid or undead corpse.
-- **Dark Sacrifice** (rank at 60): 1,640 health over 15 s for 1,640 + Spirit mana, 10-minute cooldown.
+- **Dark Sacrifice**: rank 4 (his, T): 1,330 health over 15 s for 1,330 + Spirit mana, 10-minute cooldown; the level 60
+  rank is 1,600 in the simulator's data and 1,640 on an older tooltip copy.
 - **Will of the Forsaken**: removes charm, fear and sleep; 2-minute cooldown; no immunity afterwards.
 - **Shadow Word: Death**: 18 s cooldown; if the target lives, he takes 30% of his max health. A finisher only.
 - **Devouring Plague**: 24 s cooldown, heals him. **Devouring Contagion**: half its mana cost, and it jumps to 2
-  enemies within 10 yards when the target dies. **Improved Mind Flay**: each tick 20% stronger than the last, so
-  never cut a Mind Flay short. **Dark Inspiration**: Mind Blast or a full Mind Flay gives him and his party +15%
+  enemies within 10 yards when the target dies. **Improved Mind Flay**: each tick 18% (1/2) or 35% (2/2) stronger than the last (the game's per-rank text; Wowhead
+  shows a generic 20%), so the third tick is 44% of a channel: never cut a Mind Flay short. **Dark Inspiration**: Mind Blast or a full Mind Flay gives him and his party +15%
   Spirit for 10 s. **Early Demise**: +30% crit for Shadow Word: Death under 20% health.
 - **Vampiric Embrace**: the party is healed for 10% of his Shadow damage, he for twice that.
 - **Inner Fire**: rank 6 is +1,395 armor, 20 charges, 10 minutes; no spell power.
@@ -115,7 +116,7 @@ Spirit elixirs (Divine Spirit); Discolored healing potions (75% comes back as a 
 
 **What he wears (Dec 25 sync).** Dreamweave Circlet (21 damage and healing, 10 Int, 12 Spi), Rotgrip Mantle (13, 18
 Int), Dreamweave Vest (18, 9 Int, 14 Spi), Dreamweave Gloves (18), Devout Bracers (healing 11 / damage 4, 8 Int, 10
-Spi), Briny Sash (26 / 9), Dalewind Trousers (no spell power; 9 Int, 25 Spi), Charstone Dirk (116 / 38, 11 Int, 2
+Spi), Devout Belt (not the Briny Sash this page first listed), Dalewind Trousers (no spell power; 9 Int, 25 Spi), Charstone Dirk (116 / 38, 11 Int, 2
 mp5), Glowstar Rod (50.0 dps). Most of it is "damage and healing", which is why one set has carried both specs.
 
 **Holy pieces to buy** (bind on equip; "gain" is healing-power on the dungeon weights of `gear.py`, in brackets on the
@@ -155,7 +156,8 @@ Wail of Death 54.2, Lunar Wand 56.8 (59), Brilliant Wand 59.6 (enchanter-made, b
 
 **At 60** (see notes 05 and 06 for the slot tables): the guides split between the Virtuous set (T0.5; set bonuses T:
 8 mp5 at 3, 5% chance of 200 mana at 4, +23 at 6) and crafted Mooncloth / Truefaith Vestments (T: 73 / 25, 16 Spi, 14
-Sta; Tailoring 295, priest only). Reals pieces need 60. Without gold the T0.5 route is his.
+Sta; Tailoring 295, priest only). Reals pieces need 60. T0.5 is not a no-gold route (level 58, Argent Dawn Honored, about
+220g: section 9); the free route is dungeon drops, quests and Reals.
 
 ## 5. Enchants (notes 04)
 
@@ -174,7 +176,8 @@ Sta; Tailoring 295, priest only). Reals pieces need 60. Without gold the T0.5 ro
   raids, and a Penance + Soul Warding hybrid 21/30/0 for dungeons, the 10-player Barrow Deeps and movement fights. No
   guide recommends 31-point Discipline for raids. Both keep Meditation, Spiritual Guidance and Litany of Light, so
   one gear set and one consumable kit serve both.
-- **Litany of Light** (2/2): a heal different from the last one refunds 10% of its base cost: alternate heals.
+- **Litany of Light**: 5% at 1/2, 10% at 2/2 of base cost when the previous heal was a different spell (ranks of one
+  spell are the same spell; Shield is not a heal for it). Wowhead's tooltip shows a generic "20%".
 - **Holy tricks**: cancel a Greater Heal that is not needed (no mana spent); Inner Focus on Prayer of Healing; Prayer
   of Mending before the pull; no Renew before the tank has the pack; Fear Ward on the tank and Will of the Forsaken
   for himself; wand between heals.
@@ -216,3 +219,74 @@ Sta; Tailoring 295, priest only). Reals pieces need 60. Without gold the T0.5 ro
 5. Hover "of the Channeler", "of the Elder", "of the Prophet", "of Healing" and "of Shadow Wrath" greens on the
    auction house: what does each suffix give?
 6. Cannibalize in Shadowform: does it work?
+
+## 9. Second pass, Dec 25 night: min-max from 53 into raids (owner: "fully investigate min maxing this character")
+
+Eighteen research passes; their notes are in `notes-2026-12-25-minmax/` (01 build sheets, 02 talents, 03 healing math,
+04 Shadow math, 05 route, 06 pre-raid gear, 07 raids, 08 enchants and professions, 09 reputation and Legacy, 10 new
+sources, 11 macros and addons, 12 his own records, 13 simulator spell data, 14 simulator evidence notes, 15 simulator
+items, 16 simulator talents and consumables, 17 tooltip re-reads, 18 PvP) with two scripts in `model/`
+(`heal_model.py`, `shadow_model.py`; `python <script>` prints every table). The owner's page:
+https://claude.ai/artifact/JZo2sJn1ZTioNAEJLbvh1N
+
+**New grades.** **B-sim** = the open-source Forever simulator `github.com/wowsims/forever` (built from the game files;
+commit 81ff9b7 of Dec 24; `assets/database/tooltips.json` has per-rank text for every talent and spell, `db.json` every
+item and consumable with its exclusive group, `docs/evidence/EV-*.md` 317 measured notes). **B-measured** = one of its
+evidence notes with a stated measurement. Neither is our own reading. Wowhead's talent tooltips show one generic line
+per talent, and the fetch tool can serve stored copies: a per-rank number comes from the simulator data or his client.
+
+**Shadow questing (model, B-sim inputs; his Spirit, Intellect and talents are assumed).**
+- Cast to the kill: Mind Blast, Shadow Word: Pain, Devouring Plague, then Mind Flay / Mind Blast; Shadow Word: Death as
+  the killing blow only (+2.9%). 27,270 kill XP/h against 21,480 for "one Flay then wand" and 14-15k for wand-heavy.
+  Section 6's "wand to finish" is withdrawn. Meditation and Spirit Tap add to full Spirit regeneration while casting.
+- Shield is level with no Shield at his pace and costs 355-425 mana; use it when the mob will reach him, because one
+  landed hit removes Mind Flay's third tick (EV-0240). A wand never triggers Vampiric Embrace (0 of 775).
+- Worth per hour: Well Fed +4.8%, mobs one level up +5.5%, 2 s less walking a kill +4.9%; Shadow Power +1.2%, Greater
+  Arcane +1.1%, Lobster Stew +0.9%, Spotted Yellowtail +0.6%, Wizard Oil +0.7%; wand dps, Spirit, armor 0%.
+- Next talent points: Meditation to 3/3, Inner Focus, then Dark Inspiration or Mental Agility.
+
+**Holy (model, B-sim).**
+- Prayer of Mending (rank 3 at 60: 390 mana, 413 + 0.429 x healing, five heals, 10 s) and Penance (rank 4: 385 mana,
+  3 x 850, 12 s) give about 8 healing per mana against Greater Heal's 3.8: on cooldown, top rank. A recast deletes the
+  old Mending chain. Greater Heal ranks cost the same per point: size to the hole. Flash Heal 2.6 per mana; Shield 1.8
+  in deep Holy, 5.0 with Soul Warding; Renew 6 at 55 and Renew 7 at 60 are the efficient ranks.
+- Stat weights at 60 with Mending (healing = 1), 2 / 5 / 8 min: Spirit 1.04 / 1.34 / 1.37, Intellect 1.52 / 0.84 /
+  0.58, mp5 2.05 / 2.70 / 2.79, 1% crit 5.4; when mana lasts: Spirit 0.25, Intellect 0.14. The older 2.0 / 1.6 / 5.7
+  hold only without Mending on a 5-minute fight. `gear.py`'s two profiles are not yet changed to these.
+- Rules: Spirit regeneration 6.25 + Spirit/8 mana a second above 50 Spirit; mana at 60 = 1,096 + 15 x Intellect;
+  Stamina 15 health; heals crit x1.5; Spiritual Healing 10%; Twin Disciplines covers Renew, Mending, Penance, Pain,
+  Flay, Plague, Death, not Shield or Mind Blast; Inner Focus and Power Infusion 3 min.
+- Builds: raid 16/35/0 (Method, simulator) or 17/34/0 (most played top-100, Dec 24); at 53 for dungeons 13/31/0 with
+  Prayer of Mending. Logs: Holy 837-922 HPS against Discipline 676. PvP and the second slot: Discipline 31/20/0.
+
+**Consumable rules (B-sim rulings; replaces rows in section 1).** One elixir per stat, the strongest; a scroll counts
+as its stat's elixir and cannot be used under Arcane Intellect (EV-0329); the five crit elixirs (Mongoose, Grizzly,
+Owl, Whale, Sages) are one aura and apply to spells, one counts: the Mongoose test in section 8 is still worth doing.
+Elixir of the Sages 13447 (+18 Int and Spirit, no crit; T) is not Elixir of Sages 250338 (2% crit). Well Fed from
+Sage's Tea and Lobster Stew lasts 15 minutes (T). No Brilliant oil exists in the data. Natural flasks (274273-274276,
+level 55) work only in Hyjal and the Barrow Deeps. The kit in `config/consumables.yaml` follows the owner's rule of
+that night: the best he can use, fewer kinds.
+
+**Gear (B-sim item database; drop chances are not in it).**
+- His true gear healing is 289 (the addon reads 322: it adds the inactive Devout set line).
+- Free now: Theka's Last Breath (bank, 6 mp5) for Rune of the Guard Captain when healing; Devout Gloves at 54 (3-piece
+  +18 damage and healing, T). Swap the trio only when two replacements are held.
+- Blackrock Depths covers six slots at 53: Senior Designer's Pantaloons, Soot Encrusted Footwear, Mantle of Lost Hope,
+  Burst of Knowledge (8 mp5), Wand of Eternal Light (req 52, T), Verek's Loyal Wraps.
+- Stormcloth Vest (10020, T: 58 / 10, req 40, bind on equip, Tailoring 190); pattern 254683, source unknown.
+- Random-suffix greens: "of Healing" up to 55 on hat, chest, legs at 53; "of Shadow Wrath" up to 36. Prices unknown.
+- Bad Hat's tooltip has no level requirement (T). Trinkets for long fights: Mindtap Talisman + Burst of Knowledge.
+- T0.5: level 58, Argent Dawn Honored, about 220g (Warcraft Tavern, B). Truefaith: about 335g of materials.
+- Realistic free set at 60: 544 healing with 37 mp5, or 605 healing.
+
+**Raids and PvP.** Jan 12 is only the weekly reset. Raids were nerfed Dec 10, 15, 16. Tier set Vestments of
+Conviction (T): 2 +10 Spirit, 3 Fear Ward 2 min, 4 +26 healing, 5 Penance and Mending -1 s. Umbrinoth's big hit is
+Fire. PvP: Honor Points buy gear (cap 25,000); Champion's Investiture (rare, level 55, no rank) gives +44 healing at
+two pieces; no reason to queue before 60 (about 4,300 XP a game against 8,700 questing).
+
+**Interface.** Forever runs the modern client with its addon restrictions (no WeakAuras, no combat log for addons,
+numbers hidden in combat). Built-in click casting and mouseover keys; HealKit has a Forever build (Dec 23).
+
+**Still open (his client).** Both talent panes; the character sheet in each spec; ten kills each way for the rotation;
+hover Improved Mind Flay and Litany of Light; the Mongoose test; "of Healing" / "of Shadow Wrath" / Stormcloth prices;
+Greater Mageblood's duration (one tooltip copy says 30 minutes); Reals below 60 and the cap (165 or 250).
