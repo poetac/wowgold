@@ -63,7 +63,6 @@ Dec 25: every PR open before that night is merged (152, 153, 158, 161, 166, 170,
 the threads of Dec 25 night (his word: that night's work may merge without waiting):
 | PR | What | Waits on |
 |----|------|----------|
-| 181 | Priest reference: raid debuff types a priest can remove | its thread |
 | 188 | Tailoring to 300: the climb priced | its thread |
 | 189 | Priest min-max: the kit, the reference's second pass | its thread |
 | 190 | This alignment pass (screens, settings, docs) | its thread, CI |
