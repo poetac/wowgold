@@ -1637,3 +1637,12 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   never says "buy now" below 60 (the kit halved Dec 16-25; `research/studies/2026-12-25-gold-to-raiding.md`).
 - **Alternatives**: reopening the War Chest as rule 2 read (25g set aside from 6g); leaving the goal open (the plan
   keeps listing a buy he has made).
+
+## Dec 25, 2026: the waiting addon PRs merge before their in-game test, on his word
+- **Ask**: the owner, Dec 25: "feel free to merge any open work now rather than wait".
+- **Decided**: PRs 152, 158, 161 and 170 merged without the in-game test the Dec 15 rule asks for; the test stays on
+  his list (STATUS, "Waiting on the owner"), and what it finds is fixed forward. 158 is Goblin Ledger 0.9.2 (Legacy
+  points, achievements, explored zones, read only); 161 is 0.10.0 (trainer bill, reward pick, `/gl xp`, town check:
+  chat lines only, nothing acts in the game); 152 the consumable ranks; 170 Goblin Scout 0.3.1 (a slice per frame).
+- **Alternatives**: keep waiting for the test (the four had waited 4 to 7 days and kept colliding with main); a combined
+  test build first (built Dec 21, not tried).
