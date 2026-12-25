@@ -204,6 +204,11 @@ def test_goal_day_added_back():
     # the goal cost less than the drop: not read as income, the drop counts 0 as before
     p1 = coach.saving_pace(pts, 7, {d[2]: 300_000})
     assert p1["per_day"] == 120_000 / 3 and p1["added_back"] == 0
+    # counted from the purchase on (the week's pace, as the brief's scoreboard): the saving before it is left out
+    assert coach.saving_pace(pts, 7, buy, since=d[2]) is None          # one day since: too short for a pace
+    pts5 = pts + [(d[3] + timedelta(days=i), 136_000 + 10_000 * i) for i in range(1, 4)]
+    p3 = coach.saving_pace(pts5, 7, buy, since=d[2])
+    assert p3["per_day"] == (136_000 + 30_000 - 76_000) / 4 and p3["added_back"] == 0
     # only goals marked done with a day and a price
     goals = [{"id": "riding40", "gold": 90, "done": True, "done_on": "2026-12-12"},
              {"id": "riding60", "gold": 1100, "done": False},
@@ -249,3 +254,18 @@ def test_the_page_and_discord_say_the_leveling_bars_date(tmp_path):
     desc = coach_discord.card(r, store, {}, s)["embeds"][0]["description"]
     line = next(x for x in desc.split("\n") if x.startswith("**Level**"))
     assert f"60 around {coach.say(mid)} at 35 hours a week" in line and "at this week's pace" in line
+
+
+def test_the_kit_median_starts_after_a_supply_change(tmp_path):
+    """Dec 20: the Dec 17 herb hotfix doubled herb yields; a 30-day median of pre-hotfix days called the raid kit
+    "35% cheap, buy two weeks" every day of the new normal. The median now starts the market day after it."""
+    from wowgold.coach import kit_shift
+    cal = tmp_path / "calendar.yaml"
+    cal.write_text("events:\n  - id: herbs\n    name: herbs doubled\n    short: the herb hotfix\n"
+                   "    type: respawn_change\n    start: '2026-12-18T01:00:00Z'\n"
+                   "  - id: other\n    name: a raid nerf\n    type: market_rule\n    start: '2026-12-19T18:00:00Z'\n",
+                   encoding="utf-8")
+    assert kit_shift(cal, "2026-11-20", "2026-12-19") == {"from": "2026-12-18", "what": "the herb hotfix"}
+    assert kit_shift(cal, "2026-12-18", "2026-12-19") is None          # already inside the window's start
+    assert kit_shift(cal, "2026-11-20", "2026-12-16") is None          # not yet happened
+    assert kit_shift(tmp_path / "missing.yaml", "2026-11-20", "2026-12-19") is None

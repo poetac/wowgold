@@ -61,9 +61,17 @@ def test_a_waiting_collect_run_or_a_recent_nixxle_run_makes_the_tick_start_nothi
     assert tick.decide(old, [_run("in_progress", 1)], None, now=NOW)["collect"]
 
 
-def test_the_command_writes_github_output_lines_and_survives_broken_files(tmp_path, capsys):
+def test_the_command_writes_github_output_lines_and_survives_broken_files(tmp_path, capsys, monkeypatch):
+    # the command reads the real clock: pin it, or the run fails in the five minutes after a market day ends (10:00
+    # UTC), when a snapshot from before the boundary is due again (CI of Dec 20, 10:02 UTC)
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return NOW.astimezone(tz) if tz else NOW.replace(tzinfo=None)
+
+    monkeypatch.setattr(tick, "datetime", Clock)
     lm = tmp_path / "lm.json"
-    lm.write_text(json.dumps(_lm(datetime.now(UTC) - timedelta(minutes=5))), encoding="utf-8")
+    lm.write_text(json.dumps(_lm(NOW - timedelta(minutes=5))), encoding="utf-8")
     bad = tmp_path / "bad.json"
     bad.write_text('{"message": "Not Found"', encoding="utf-8")
     assert tick.main(["--last-modified", str(lm), "--collect-runs", str(bad), "--discord-runs", str(tmp_path / "none")]) == 0

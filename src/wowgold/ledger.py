@@ -781,10 +781,11 @@ def load_events(store: Store, months: int = 6) -> pd.DataFrame:
         named = raw[raw["item"].notna() & raw["name"].notna()]
         names = {int(i): str(n) for i, n in zip(named["item"], named["name"]) if isinstance(n, str) and n}
     df = normalize_events(raw)
-    twins = df.attrs.get("won_twins", [])
+    twins, repeats = df.attrs.get("won_twins", []), df.attrs.get("repeat_buys", [])
     df["ts"] = pd.to_datetime(df["t"], unit="s", utc=True)
     df = df.sort_values("ts").reset_index(drop=True)
     df.attrs["won_twins"] = twins
+    df.attrs["repeat_buys"] = repeats
     df.attrs["names"] = names
     return df
 
@@ -802,6 +803,24 @@ def load_income(store: Store, kind: str, months: int = 3) -> pd.DataFrame:
     df = pd.DataFrame(rows)
     df["ts"] = pd.to_datetime(pd.to_numeric(df["t"], errors="coerce"), unit="s", utc=True)
     return df.dropna(subset=["ts"]).sort_values("ts").reset_index(drop=True)
+
+
+def repeat_buys(df: pd.DataFrame) -> list:
+    """Index labels of "buy" rows that repeat an auction already logged as bought by the same character. The addon's
+    PlaceBid hook logs each click, and one auction can be bought only once: a second click on it (the listing already
+    his, or gone, so its item often reads empty) is not a second purchase. Dec 17: 39 such rows since Nov 28, 29 of
+    them with no item; Lesser Mana Oil on Dec 14 read 17 bought for 2g 37s when 14 reached his bags (one auction
+    logged three times). The row kept is the first, and one that names its item before one that doesn't."""
+    if df is None or df.empty or "e" not in df or "id" not in df:
+        return []
+    b = df[(df["e"] == "buy") & df["id"].notna()]
+    if b.empty:
+        return []
+    order = b.assign(_t=pd.to_numeric(b.get("t"), errors="coerce"), _noitem=b["item"].isna() if "item" in b else True)
+    order = order.sort_values(["_t", "_noitem"], kind="stable")
+    who = order["c"].astype(str) if "c" in order else pd.Series("", index=order.index)
+    dup = pd.DataFrame({"c": who, "id": order["id"].astype(str)}, index=order.index).duplicated(keep="first")
+    return list(order.index[dup.to_numpy()])
 
 
 def won_twins(df: pd.DataFrame, hours: int = 30 * 24) -> set:
@@ -972,7 +991,9 @@ def load_autobets(store: Store, events: pd.DataFrame | None, decisions: list[dic
     (the 1g a wager may take: 20 writ rows for one card were 20 wagers to the cap; audit A8).
     `limits` ({card id: limit}, `card_limits`; None: off): each purchase gets `card_limit`, the "buy at X or less" of
     the card it is linked to (the terms at the click for a card he placed): arena audit P3."""
+    # a duplicate "Auction won" invoice, or a second click on an auction already logged as bought (repeat_buys)
     twins = set((events.attrs.get("won_twins") if events is not None else None) or [])
+    twins |= set((events.attrs.get("repeat_buys") if events is not None else None) or [])
     totals = {}
     if events is not None and not events.empty and "key" in events and "total" in events:
         tot = pd.to_numeric(events["total"], errors="coerce")
@@ -1674,15 +1695,22 @@ def normalize_events(df: pd.DataFrame) -> pd.DataFrame:
     * its quantity was 0 (the stack size is in the subject: "Auction successful: Kingsblood (2)")
     * its "gross" was the stack size; the real gross is net + cut - deposit (what the buyer paid)
     * a purchase was logged twice: once by the buy hook ("buy") and again by its "Auction won" mail ("won")
+    * one auction was logged as bought more than once: the buy hook logs every click (repeat_buys)
     * a post of several pieces of gear logged its unit as the buyout over the pieces (repair_gear_posts)"""
     if df is None or df.empty or "e" not in df:
         return df
     df = df.copy()
+    again = repeat_buys(df)
+    repeats = sorted(str(k) for k in df.loc[again, "key"]) if again and "key" in df else []
+    if again:
+        df = df.drop(index=again)
+    df.attrs["repeat_buys"] = repeats
     # a purchase logged twice: at the AH and again from its "Auction won" mail (won_twins)
     twins_won = won_twins(df)
     if twins_won:
         df = df[~((df["e"] == "won") & df["key"].isin(twins_won))]
     df.attrs["won_twins"] = sorted(twins_won)
+    df.attrs["repeat_buys"] = repeats
     df = repair_gear_posts(df)
     sold = df["e"] == "sold"
     if not sold.any():
@@ -1715,6 +1743,7 @@ def normalize_events(df: pd.DataFrame) -> pd.DataFrame:
     fix = sold & (net > 0) & (df.get("invoice", pd.Series("seller", index=df.index)).fillna("seller") == "seller")
     df.loc[fix, "gross"] = (net + cut - dep)[fix]
     df.attrs["won_twins"] = sorted(twins_won)
+    df.attrs["repeat_buys"] = repeats
     return df
 
 

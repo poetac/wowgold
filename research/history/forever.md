@@ -491,3 +491,24 @@ longer bind on pickup; Formula: Enchant Bracer - Agility no longer binds on pick
 40%, not 60% (a typo); Venomhide Ravasaur no longer needs Raptor Riding. House 114 broke at the 01:32 UTC snapshot:
 raid herbs -40 to -60%, Black Lotus about 19g to 10-11g, Major Mana Potion -30 to -39%, Flask of Distilled Wisdom
 37g to 24g by the morning.
+
+## 2026-12-19 (patch watch): a quieter pace promised
+Blizzard's Dec 18 hotfixes (forum 2403040/29, posted 01:17 UTC Dec 19): Sonya Darkhallow fixes in Barrow Deeps (no
+stuck combat in the Seat of the Raven; the Cache of the Wardens spawns unlocked for everyone); Maraudon's Shadowshard
+Fragments drop for every group member; Camping buffs fall to 0 under a similar buff and come back when it ends instead
+of being lost; paladins and warlocks missing Apprentice Riding after their level 40 quest get it free. No tuning, no
+consumable, profession or priest line. Kaivax's "A Letter From the WoW Forever Team" (2455660/1, 01:26 UTC Dec 19):
+the size and frequency of the past month's changes is not meant to be the norm; content and systems plans "in the
+new year". Read as a signal that the raid and consumable tuning of Dec 10-17 is the base to plan on.
+
+## 2026-12-20 (weekly research): Hardcore dated
+Blizzard's news post "The World of Warcraft: Forever Hardcore Ruleset Goes Live February 4" (news.blizzard.com
+24319210, mid-December; repeated in the WoW Weekly of Dec 18, 24319213): Hardcore opens Thu Feb 4, 2027 at 3:00 pm
+PST (23:00 UTC, market day Feb 4). A dead Hardcore character can move to any other ruleset through a transfer service
+(PvP named; faction and ruleset balance limits), and cannot go back. Self-Found characters (chosen at creation, can be
+turned off at an Apprentice Watcher, not back on) cannot mail, trade or use the auction house. Legacy points from
+other rulesets do not carry into Hardcore; 12 Hardcore-only points at launch. The test realm 1.60.2 has run Hardcore
+since Dec 15. The same WoW Weekly confirms Winter Veil Dec 15 to Jan 2 with presents under the tree on Dec 25. No
+Forever hotfix entry after Dec 18 was found (the forum thread's newest heading on Dec 20 was Dec 18). Blizzard said
+on Dec 16 (Kaivax; PC Gamer's report) that its thinking on consumable supply comes on the WoW Forever podcast in
+January: no date.

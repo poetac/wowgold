@@ -141,3 +141,20 @@ Each pattern lists the evidence (see launches.md / forever.md), how strongly it 
   Status: proposed in `research/studies/2026-12-14-phase-unlock-external.yaml` (spring raids to Apr 21 +-28 days,
   summer tier to Aug 4, a `phase_announcement` type and an estimated announcement entry, one unknown-resistance profile
   for content_patch, and a review finding on persistence); none applied.
+
+## Dec 20, 2026 (weekly research): tuning hotfixes, an unannounced step, and the run-up's fade (house 114)
+- **Difficulty nerfs do not move consumable prices within a day.** The Dec 10 raid nerfs (melee -25%): raid-tagged
+  goods +1% against the control (-2% to +3%) over the next 27 hours; their listings fell 13% (fire and frost
+  resistance -23%). The Dec 15 class tuning: the goods it names +4% (+2% to +11%), five goods. Read the Dec 16 nerfs
+  through supply, not price, and expect the consumable price answer from recipe and herb hotfixes, not difficulty.
+- **The Dec 14 raid items update**: pre_raid_bis -4% (-6% to -1%) and enchanting materials -3% to -6% against the
+  control in the two days after; about the size of the tag's drift alone (-16% to -26% a week), so no event effect
+  of its own is visible.
+- **An unannounced step can hold for days.** shock-20261213-03 (12 liquid goods: Raw Redgill, Magic Dust, Greater
+  Arcane Protection Potion and more): +24% on the day, +33% (+21% to +50%) on Dec 14-16, +26% on Dec 16-17, then
+  wiped out by the Dec 17 herb hotfix (-7% to -14% from Dec 18). The same Saturday-evening hours a week later gave +6%:
+  a one-off, not a weekly raid-night swing. Cause still unknown.
+- **C2's first reading**: the raid run-up (Dec 8) was +0.34 log over the control; the first raid week's median held
+  +0.18, just over half; the week from Dec 16 (four days) fell to +0.03 and the reading went negative on Dec 18-19.
+  That fall is the Dec 17 herb hotfix (flask herbs are in the group), not demand running out: the verdict date (Dec 30)
+  reads a group whose supply changed. Analog: `analogs.yaml`, `events_2026_12_10_to_15`.

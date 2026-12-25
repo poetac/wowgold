@@ -85,7 +85,7 @@ C2, how fast the raid run-up fades, each Sunday from Dec 20, its final reading F
 ## Troubleshooting
 | Symptom | Look at | Usual fix |
 |---|---|---|
-| Dashboard says prices are hours old | Status tab (coverage line); is the Mac awake? | The collector runs while the Mac is awake (see Scheduling); otherwise Blizzard's feed paused (wait) or a secret expired (recreate the client) |
+| Dashboard says prices are hours old | Status tab (coverage line); `wowgold health`; Actions > watch | The watch on GitHub starts the collector every hour, and the Mac or PC while awake (see Scheduling, docs/ALWAYS-ON.md): start `watch` by hand if none is running; otherwise Blizzard's feed paused (wait) or a secret expired (recreate the client) |
 | Discord: "The collector failed" | the run linked in the message | Fix the step; a broken config says so in `state/health.json` (`fatal`) and `wowgold config check` |
 | `collect` red at "Deploy dashboard" | Settings → Pages | Source must be "GitHub Actions" |
 | `collect` red at "Analyze" | `state/health.json` on the data branch (errors list) | Fix the step; the others still ran, and the snapshot was committed before it |

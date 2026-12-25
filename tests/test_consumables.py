@@ -118,9 +118,11 @@ def test_the_repository_kits_pass_the_check_and_follow_the_levels():
     at = {lvl: [ln["name"] for ln in consumables.at_level(kits["leveling"], lvl)] for lvl in (47, 49, 55, 60)}
     assert at[47][:3] == ["Superior Healing Potion", "Greater Mana Potion", "Morning Glory Dew"]     # need first
     assert "Major Mana Potion" not in at[47] and "Major Mana Potion" in at[49]
-    assert at[55][0] == "Major Healing Potion" and "Lesser Mageblood Elixir" not in at[55]
+    # Dec 24 retune: Superior Healing and Lesser Mageblood carry on to 60; Major Healing joins at 55 for dungeons only
+    assert at[55][0] == "Superior Healing Potion" and "Lesser Mageblood Elixir" in at[55]
+    assert "Major Healing Potion" in at[55] and "Major Healing Potion" not in at[47]
     assert "Greater Mageblood Elixir" in at[55]
-    assert "Sweetpaw Jam" in at[55] and "Bat Hachee" not in at[55]
+    assert "Sweetpaw Jam" in at[55] and "Bat Hachee" in at[55]
     assert "Elixir of Greater Intellect" not in at[60]
     for kit in kits.values():                       # every line ranked, the file kept in rank order
         tiers = [ln["tier"] for ln in kit["lines"]]

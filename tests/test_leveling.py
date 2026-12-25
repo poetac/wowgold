@@ -72,6 +72,27 @@ def test_build_uses_owner_professions_and_reach():
     assert leveling.build([ROUTE], {}, ["Cooking"], VIEW, meta, VENDOR) == []
 
 
+def test_a_route_for_the_main_is_priced_from_the_mains_own_skill():
+    """Dec 19: the priest's road to Mooncloth read "Tailoring 126 on Glas (level 16)" and was blocked at the mage's
+    level, because the best rank on any character stood in for the main's. The main had not learned it."""
+    meta = {i: {"name": n.title()} for n, i in IDS.items()}
+    reach = {"Tailoring": {"skill": 214, "char": "Glas", "level": 16}}
+    inv = {"chars": {"Edgarr": {"name": "Edgarr", "level": 47, "professions": [{"name": "Enchanting", "rank": 200}]},
+                     "Glas": {"name": "Glas", "level": 16, "professions": [{"name": "Tailoring", "rank": 214}]}}}
+    route = {**ROUTE, "character": "main"}
+    p = leveling.build([route], reach, ["Tailoring"], VIEW, meta, VENDOR, inv=inv)[0]
+    assert p["char_name"] == "Edgarr" and p["char_level"] == 47 and p["from"] == 1
+    assert not p["skill_known"] and p["learned"] is False and not p["steps"][0]["done"]
+    assert p["other"] == {"char": "Glas", "skill": 214, "level": 16}
+    assert p["blocked"] == []       # 47 trains every rank; the mage's level 16 no longer blocks the priest's road
+    # once the main has it, his rank counts; a route with no character keeps the best rank; no sync keeps `reach`
+    inv["chars"]["Edgarr"]["professions"].append({"name": "Tailoring", "rank": 230})
+    p = leveling.build([route], reach, ["Tailoring"], VIEW, meta, VENDOR, inv=inv)[0]
+    assert p["skill"] == 230 and p["learned"] is True and "other" not in p
+    assert leveling.build([ROUTE], reach, ["Tailoring"], VIEW, meta, VENDOR, inv=inv)[0]["char_name"] == "Glas"
+    assert leveling.build([route], reach, ["Tailoring"], VIEW, meta, VENDOR)[0]["char_name"] == "Glas"
+
+
 def test_the_shipped_tailoring_route_loads():
     routes = leveling.load_routes(Path(__file__).resolve().parents[1] / "config" / "routes")
     t = next(r for r in routes if r["profession"] == "Tailoring")

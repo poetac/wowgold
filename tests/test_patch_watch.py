@@ -125,3 +125,16 @@ def test_a_post_listed_as_handled_drops_out_at_the_next_check(tmp_path):
     pw.check(cfg, st, fetch=_fetch, now=NOW)
     cfg["handled"] = ["https://us.forums.blizzard.com/en/wow/t/x/2403040/24"]
     assert pw.check(cfg, st, fetch=_fetch, now=NOW.replace(hour=5))["open"] == 0
+
+
+def test_a_retitled_thread_does_not_bring_a_handled_post_back(tmp_path):
+    """Dec 19: Blizzard renamed the hotfix thread to its newest day and post 28 came back under the new title's link."""
+    st = _store(tmp_path)
+    cfg = _cfg()
+    pw.check(cfg, st, fetch=_fetch, now=NOW)
+    retitled = HOTFIX.replace("/t/x/2403040/24", "/t/wow-forever-hotfixes-december-16-2026/2403040/24")
+    rep = pw.check(cfg, st, fetch=lambda url: retitled if "2403040" in url else TRACKER, now=NOW.replace(hour=5))
+    assert not rep["new"] and rep["open"] == 1                     # the same post, not a second callout
+    cfg["handled"] = ["https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-15-2026/2403040/24"]
+    assert pw.check(cfg, st, fetch=_fetch, now=NOW.replace(hour=7))["open"] == 0
+    assert pw.post_key("https://us.forums.blizzard.com/en/wow/t/2403040/24") == "us.forums.blizzard.com/t/2403040/24"

@@ -181,3 +181,87 @@ def test_a_rank_is_still_due_when_he_stands_at_his_cap():
     assert [rk["name"] for rk in at_cap["ranks"]] == ["Expert"] and at_cap["rank_total"] == 1000
     trained = pp.build_plan(prof, m, pp.Setup(start=50, target=100, level=60, cap_now=100))
     assert trained["ranks"] == [] and trained["rank_total"] == 0
+
+
+def test_a_long_cooldown_recipe_is_no_leveling_step_and_no_cheap_reagent():
+    # Dec 19: the Tailoring path made 73 Mooncloth in a row (95 h cooldown); it has to use the slower recipe and price
+    # Mooncloth as bought
+    recipes = [
+        pp.Recipe("Mooncloth", 1, 90, 95, 100, "trainer", 0, None, {"Felcloth": 2}, makes="Mooncloth"),
+        pp.Recipe("Robe", 1, 90, 95, 100, "trainer", 0, None, {"Mooncloth": 1, "Thread": 1}),
+        pp.Recipe("Shirt", 1, 90, 95, 100, "trainer", 0, None, {"Thread": 30}),
+    ]
+    assert recipes[0].on_cooldown and not recipes[2].on_cooldown
+    m = _market({"Felcloth": 10, "Mooncloth": 5000, "Thread": 100})
+    plan = pp.build_plan(_prof(recipes, far=False), m, pp.Setup(start=1, target=50, level=60))
+    assert plan["ok"]
+    assert {s["recipe"] for s in plan["steps"]} == {"Shirt"}
+
+
+def test_the_plan_renders_without_any_trainer_trip():
+    prof = _prof([pp.Recipe("Cheap", 1, 60, 70, 80, "trainer", 0, None, {"Dust": 2})], far=False)
+    plan = pp.build_plan(prof, _market({"Dust": 100}), pp.Setup(start=1, target=50, level=60))
+    assert plan["ok"] and not plan["visits"]
+    assert "Cash by leg: now: " in pp.render(plan)
+
+
+def test_a_climb_under_the_current_cap_pays_no_next_rank_and_takes_no_trip():
+    # Dec 19: Tailoring 200 to 225 was charged Artisan and sent to Tarren Mill, though Expert's cap is 225
+    prof = _prof([pp.Recipe("Cheap", 1, 60, 70, 80, "trainer", 0, None, {"Dust": 2})])
+    plan = pp.build_plan(prof, _market({"Dust": 100}), pp.Setup(start=42, target=50, level=60, cap_now=50))
+    assert plan["ok"] and not plan["visits"] and plan["rank_total"] == 0
+    past = pp.build_plan(prof, _market({"Dust": 100}), pp.Setup(start=42, target=60, level=60, cap_now=50))
+    assert past["visits"] and past["rank_total"] == 1000
+
+
+def _daily(m: pp.Market, rows: dict[str, list[tuple[float, int]]]) -> pd.DataFrame:
+    """Daily rows for named goods: [(min_med, sold_lo), ...], one a full market day, the newest last."""
+    ids = {str(v["name"]): k for k, v in m.meta.items()}
+    out = []
+    for name, days in rows.items():
+        for n, (px, sold) in enumerate(days):
+            out.append({"day": f"2026-12-{10 + n:02d}", "item": ids[name], "min_med": px, "sold_lo": sold,
+                        "hours_covered": 24.0})
+    return pd.DataFrame(out)
+
+
+def test_crafts_that_sell_on_the_auction_house_are_listed_beside_the_merchant_path():
+    # Dec 19: Enchanting 200+ sold every craft to a merchant while its wands sold for 60% over their materials
+    recipes = [pp.Recipe("Wand", 1, 40, 45, 50, "trainer", 0, None, {"Wood": 1, "Dust": 1}, makes="Wand"),
+               pp.Recipe("Oil", 1, 40, 45, 50, "trainer", 0, None, {"Dust": 1}, makes="Oil"),
+               pp.Recipe("Lone", 1, 40, 45, 50, "trainer", 0, None, {"Dust": 1}, makes="Lone"),
+               pp.Recipe("Thin", 1, 40, 45, 50, "trainer", 0, None, {"Dust": 1}, makes="Thin"),
+               pp.Recipe("Rod", 1, 40, 45, 50, "trainer", 0, None, {"Dust": 1}, makes="Rod")]
+    prof = _prof(recipes, far=False)
+    prof.ranks = prof.ranks[:1]
+    base = _market({"Wood": 100, "Dust": 100}, {"Wand": 10, "Oil": 10, "Lone": 10, "Thin": 10, "Rod": 10})
+    daily = _daily(base, {"Wand": [(400, 6), (420, 9), (380, 12)],      # 400 x 0.95 - 200 = 180 a craft, 9 a day
+                          "Oil": [(90, 50)] * 3,                        # under its materials
+                          "Lone": [(5000, 0)] * 3,                      # a lone high listing nobody buys
+                          "Thin": [(110, 500)] * 3,                     # 4.5% over its materials: inside the noise
+                          "Rod": [(5000, 40)] * 3})                     # the tool is kept, never sold
+    hourly = pd.DataFrame([{"ts": pd.Timestamp(NOW) - pd.Timedelta(hours=h), "item": i, "min": p, "qty": 500,
+                            "d25": 400} for i, p in ((k, v["min"]) for k, v in base.latest.items()) for h in (1, 2)])
+    m = pp.Market(hourly, daily, base.meta, {}, NOW)
+    plan = pp.build_plan(prof, m, pp.Setup(start=1, target=50))
+    rows = plan["auction_crafts"]
+    assert [r["makes"] for r in rows] == ["Wand"]
+    w = rows[0]
+    assert w["cost"] == 200 and w["ah"] == 400 and w["gain"] == pytest.approx(180) and w["sales"] == pytest.approx(9)
+    assert w["points"]
+    text = pp.render(plan)
+    assert "## Crafts that sell on the auction house" in text and "| Wand | 1 (trainer) | 2s | 4s | 1s 80c | 9 |" in text
+    # the path itself still counts merchant prices: the total is unchanged by the list
+    assert plan["total"] == pytest.approx(pp.build_plan(prof, base, pp.Setup(start=1, target=50))["total"])
+    # no daily rows, no claim
+    assert pp.build_plan(prof, base, pp.Setup(start=1, target=50))["auction_crafts"] == []
+    assert "Crafts that sell" not in pp.render(pp.build_plan(prof, base, pp.Setup(start=1, target=50)))
+
+
+def test_sales_a_day_count_a_day_without_a_row_as_a_day_without_a_sale():
+    base = _market({"Dust": 100, "Wand": 400})
+    d = _daily(base, {"Dust": [(100, 10)] * 3, "Wand": [(400, 6)]})     # the wand was listed on one day of three
+    m = pp.Market(pd.DataFrame(), d, base.meta, {}, NOW)
+    wand = m._pick("Wand")
+    assert m.sales_a_day(wand) == pytest.approx(2.0)
+    assert m.ah_price("Wand") == (wand, 400.0) and m.ah_price("Nothing") == (None, None)
