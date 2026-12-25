@@ -36,6 +36,8 @@ kits:
   #     Cleric's take over at 55. Cleric's Elixir (+30, about 60s) is the line to 54 and the Lesser (+20, 8s) is off
   #     (owner, Dec 25: "i only want the highest clerics elixer in my buy list - if im healing i want the best items
   #     not something thats a half measure").
+  #     The same rule moves the two potions (the coordinator's call on his words, easy to turn back): Major Healing
+  #     from 45 and Major Mana from 49 are the lines; the Superiors he holds are drunk first and not restocked.
   #   - Shadow questing needs only the food: Well Fed's +5% kill XP is +4.8% XP an hour. Lobster Stew is the best food
   #     he can eat (+28; 0.3% over Spotted Yellowtail for about 17s an hour, his choice). Wizard Oil, Greater Arcane and
   #     Shadow Power are about 1% each for 18s to 82s an hour: optional, for elites and dense camps.
@@ -55,7 +57,8 @@ kits:
     note: Both specs. The best you can use, one of each kind; a cheaper one only where the gold says so.
     lines:
       # Need: alive, fed (+5% kill XP), and the Holy food.
-      - {item: Superior Healing Potion, qty: 10, tier: 1, note: "Both specs. 875-1,125 health for about 7s"}
+      - {item: Superior Healing Potion, qty: 10, to: 44, tier: 1, note: "Both specs. 875-1,125 health for about 3s"}
+      - {item: Major Healing Potion, qty: 5, from: 45, tier: 1, note: "Both specs. 1,313-2,188 health, about 22s: the strongest you can drink. Drink your Superiors first"}
       - {item: Lobster Stew, qty: 20, from: 45, tier: 1, note: "Shadow food. Well Fed: +28 spell damage and +5% kill XP for 15 min, about 5s. The XP is the point"}
       - {item: Sage's Tea, qty: 15, from: 45, tier: 1, note: "Holy food and drink. Water's mana, then Well Fed: +44 healing for 15 min. About 10s"}
       - {item: Morning Glory Dew, qty: 20, from: 45, tier: 1, note: "Plain water for Shadow, the best you can buy to 60; about 4s"}
@@ -70,19 +73,20 @@ kits:
       - {item: Cleric's Elixir, qty: 5, from: 45, to: 54, tier: 2, note: "Holy. +30 healing for an hour, about 60s: the strongest you can drink before 55. The Greater takes over there"}
       - {item: Greater Cleric's Elixir, qty: 5, from: 55, tier: 2, note: "Holy. +40 healing for an hour, about 27s"}
       - {item: Elixir of Greater Intellect, qty: 5, from: 37, to: 59, tier: 2, note: "Both specs. +25 Intellect for an hour, about 25s. Nothing under Arcane Intellect; no other Int elixir or scroll adds"}
-      - {item: Superior Mana Potion, qty: 10, from: 41, tier: 2, note: "Holy bosses. 900-1,500 mana, about 26s. Major Mana takes over for raids"}
+      - {item: Superior Mana Potion, qty: 10, from: 41, to: 48, tier: 2, note: "Holy bosses. 900-1,500 mana, about 27s"}
+      - {item: Major Mana Potion, qty: 10, from: 49, tier: 2, note: "Holy bosses. 1,350-2,250 mana, about 75s: the strongest you can drink. Drink your Superiors first"}
       # Nice to have.
       - {item: Wizard Oil, qty: 1, from: 40, tier: 3, note: "Shadow. +24 spell damage and healing, 5 charges for about 45s: about +0.7% XP an hour"}
       - {item: Elixir of Greater Defense, qty: 5, from: 43, tier: 3, note: "Both specs. +450 armor for an hour, about 8s; works beside Inner Fire (you tested it). Safety, not speed"}
       - {item: Elixir of the Mongoose, qty: 1, from: 46, tier: 3, note: "Test: read spell crit before and after. If it moves 2%, it is the raid crit elixir for 31s (the Owl is 1.2g)"}
-      - {item: Major Healing Potion, qty: 3, from: 55, tier: 3, note: "1,313-2,188 health for about 22s: dungeon pulls only"}
       - {item: Sweetpaw Jam, qty: 10, from: 55, tier: 3, note: "Questing in Hyjal. Well Fed, +5% kill XP, 15% run speed there. About 5s"}
       - {item: Camp Tent, qty: 10, tier: 3, note: "Not yours to place (Leatherworking). Hand one to a leatherworker in your group: rested XP worth 10 min of play. About 2s"}
       # Probably don't need: use what you hold, do not restock.
       - {item: Elixir of Shadow Power, from: 40, tier: 4, note: "Shadow. +40 Shadow damage for an hour, about 50s: +1.2% XP an hour. Elites, dense camps. Counts beside an Arcane elixir"}
       - {item: Greater Arcane Elixir, from: 47, tier: 4, note: "Shadow. +35 spell damage for an hour, about 82s: about +1.1% XP an hour"}
       - {item: Greater Mana Potion, tier: 4, note: "700-900 mana, about 2s. Drink the ones you hold while questing"}
-      - {item: Major Mana Potion, from: 49, tier: 4, note: "1,350-2,250 mana for about 78s; the raid kit carries it at 60"}
+      - {item: Superior Mana Potion, from: 49, tier: 4, note: "900-1,500 mana. Drink the ones you hold before the Major Mana; do not restock"}
+      - {item: Superior Healing Potion, from: 45, tier: 4, note: "875-1,125 health. Drink the ones you hold before the Major Healing; do not restock"}
       - {item: Spotted Yellowtail, from: 35, tier: 4, note: "+22 spell damage and the same +5% kill XP as Lobster Stew for under 1s. Eat the ones you hold"}
       - {item: Lesser Wizard Oil, from: 30, tier: 4, note: "+16 spell damage and healing. Use the ones you hold before the Wizard Oil"}
       - {item: Elixir of Fortitude, from: 45, tier: 4, note: "+200 health for an hour, about 16s. It is health, not Stamina (not tested under Fortitude)"}

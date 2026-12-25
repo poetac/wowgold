@@ -1680,10 +1680,10 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   to 54 because Cleric's (+30, about 60s) cost eight times as much. He had already bought 8 Cleric's by the 3 pm sync.
 - **Decided** (his word): `config/consumables.yaml` carries Cleric's Elixir (level 45) for 45-54 and Greater Cleric's
   (level 55, +40) from 55; the Lesser is off. Levels are the item table's and the tooltips of README section 3.
-- **Told him, not changed**: two other healing lines are a cheaper stand-in for something he can already use:
-  Superior Mana Potion (900-1,500, 27s) for Major Mana Potion (1,350-2,250, level 49, 75s) and Superior Healing
-  Potion (875-1,125, 3s) for Major Healing Potion (1,313-2,188, level 45, 22-36s). Mageblood, the mana oil and
-  Sage's Tea have nothing stronger he can use at 53.
+- **Also changed, the coordinator's call on the same words** (easy to turn back; the card put to him was withdrawn):
+  Major Healing Potion (level 45, 1,313-2,188, about 22s) is the healing potion from 45 and Major Mana Potion (level
+  49, 1,350-2,250, about 75s) the mana potion from 49. Superior Healing and Superior Mana stay as "drink what you
+  hold, do not restock". Mageblood, the mana oil and Sage's Tea have nothing stronger he can use at 53.
 
 ## Dec 25, 2026: camp objects are also advice, not only goods
 - **Context**: owner, Dec 25: "the camping is a big part of the game and you managed not to know about it?" The camp
