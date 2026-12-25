@@ -1606,3 +1606,12 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   is the game ... ensure future conversations have the true real picture"): priest advice now starts from one checked
   page, `research/priest/README.md`; a fact not on it is unknown in Forever until a Forever tooltip or his client shows
   it. The leveling kit was rebuilt from it for both specs, ranked by effect per silver at house 114 prices.
+
+## 2026-12-21: Goblin Scout works a slice per frame (0.3.1)
+- **Ask**: the owner, Dec 21: the addons must do nothing that gets them blocked or disabled; Scout kept being
+  disabled and warnings kept coming.
+- **Decided in code** (addon, waits on his in-game test): no Scout handler does unbounded work in one frame; work is
+  cut by a clock (`debugprofilestop`, `FRAME_MS` 3) and a row cap (`CHUNK` 500), and browse events only ask for one
+  read. The client's own addon meter is the measure (`/scout` prints it).
+- **Alternatives**: a smaller saved-file cap (it would lose sightings and the cost was the parsing in one frame, not
+  the size); dropping tooltip lines (they cost a table lookup once the index exists).
