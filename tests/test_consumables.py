@@ -116,13 +116,14 @@ def test_the_repository_kits_pass_the_check_and_follow_the_levels():
     assert configcheck.consumables_errors(raw, {"raid-week-1"}) == []
     kits = {k["id"]: k for k in consumables.load(REPO / "config" / "consumables.yaml")}
     at = {lvl: [ln["name"] for ln in consumables.at_level(kits["leveling"], lvl)] for lvl in (47, 49, 55, 60)}
-    assert at[47][:3] == ["Superior Healing Potion", "Greater Mana Potion", "Morning Glory Dew"]     # need first
+    assert at[47][:3] == ["Superior Healing Potion", "Lobster Stew", "Sage's Tea"]     # need first
     assert "Major Mana Potion" not in at[47] and "Major Mana Potion" in at[49]
-    # Dec 24 retune: Superior Healing and Lesser Mageblood carry on to 60; Major Healing joins at 55 for dungeons only
-    assert at[55][0] == "Superior Healing Potion" and "Lesser Mageblood Elixir" in at[55]
+    # Dec 25 rework (owner: the best he can use, fewer kinds): the Greater elixirs replace the Lesser ones at 55
+    assert at[55][0] == "Superior Healing Potion" and "Lesser Mageblood Elixir" in at[49]
+    assert "Lesser Mageblood Elixir" not in at[55] and "Lesser Cleric's Elixir" not in at[55]
     assert "Major Healing Potion" in at[55] and "Major Healing Potion" not in at[47]
-    assert "Greater Mageblood Elixir" in at[55]
-    assert "Sweetpaw Jam" in at[55] and "Bat Hachee" in at[55]
+    assert "Greater Mageblood Elixir" in at[55] and "Greater Cleric's Elixir" in at[55]
+    assert "Sweetpaw Jam" in at[55] and "Bat Hachee" not in at[55] and "Wicked Smoothie" not in at[55]
     assert "Elixir of Greater Intellect" not in at[60]
     for kit in kits.values():                       # every line ranked, the file kept in rank order
         tiers = [ln["tier"] for ln in kit["lines"]]

@@ -1625,6 +1625,28 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   guide totals for dungeon XP (ConquestCapped's were within a few percent but name no source).
 
 
+## Dec 25, 2026 (night): the priest's kit by "the best I can use"; the reference gets a second pass
+- **Context**: owner, Dec 25: "fully investigate min maxing this character for the remaining leveling and into the end
+  game", then "avoid lower level consumes and stick to the best i can use (besides where gold really pushes us towards
+  alternative)" and "free up bag space". Eighteen research passes (notes in
+  `research/priest/notes-2026-12-25-minmax/`) found the open-source Forever simulator (wowsims/forever: the game's
+  per-rank spell text, every item, consumable groups, measured evidence notes) and built two models on it.
+- **Decided** (his rule; he said tonight's work may merge without waiting):
+  - `config/consumables.yaml` leveling kit: Lobster Stew is the Shadow food and Sage's Tea the Holy one; Greater
+    Mageblood and Greater Cleric's replace the Lesser ones at 55; Cleric's Elixir stays off (64s against the Greater's
+    27s two levels later); Superior Mana Potion is the Holy potion; Wizard Oil, Shadow Power and Greater Arcane are
+    optional (about 1% XP an hour each); Elixir of the Mongoose is one bottle, as a test. Off the list: Lesser Arcane,
+    Arcane, Wicked Smoothie, Bat Hachee.
+  - `research/priest/README.md` section 9 carries the second pass and corrects sections 1 to 6 where they were wrong
+    (wand finishing, Improved Mind Flay 35%, Litany 5/10%, low-rank formula, Dark Sacrifice rank 4, T0.5's cost).
+- **Not changed, for a later session**: `gear.py`'s two weight profiles (new weights are in README section 9),
+  `config/gear.yaml` (suffix greens, Stormcloth Vest, the Blackrock Depths pieces), `config/professions/enchanting.yaml`
+  (Lesser Mana Oil, Wizard Oil and Runed Arcanite Rod are vendor formulas, not trainer recipes), `raid_ready.yaml`
+  (the Brooch is one per group; the door hides four bosses), and the addon's `levelLog` (broken for levels 50-52 and an
+  hour ahead of the XP samples, found by the records pass).
+- **Alternatives**: keeping the per-silver kit (Spotted Yellowtail, Lesser Arcane): cheaper by about 17s an hour of
+  questing, but more kinds in his bags, which he asked to end.
+
 ## Dec 25, 2026: the Tailoring switch is done; the War Chest waits for his word, the raid list for level 60
 - **Context**: his sync of Dec 24 shows Tailoring 230 and Mooncloth learned (the first one sold for 40g 94s), and his
   gold log the 50g second talent spec. `tailoring230` was still open in settings, so the coach page dated a "First

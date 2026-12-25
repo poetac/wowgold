@@ -47,6 +47,15 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   documents in five days; an outside figure passed on as fact (Dec 21). The rules under "How to work" in CLAUDE.md
   cover the last three.
 
+## Priest min-max, second pass (Dec 25 night)
+- `research/priest/README.md` section 9 and `research/priest/notes-2026-12-25-minmax/` (18 notes, two model scripts):
+  Shadow casts to the kill (no wand finish), Prayer of Mending and Penance on cooldown, new stat weights, gear by level
+  from the simulator's item database, raids, battleground PvP, addons. The owner's page:
+  https://claude.ai/artifact/JZo2sJn1ZTioNAEJLbvh1N
+- The priest's leveling kit follows his rule "the best I can use, fewer kinds" (`config/consumables.yaml`).
+- Next: his two talent panes and character sheet (not synced) replace the models' guesses; `gear.py` weights,
+  `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
+
 ## Open pull requests (keep this list true)
 Dec 25: every PR open before that night is merged (152, 153, 158, 161, 166, 170, 176; log, Dec 25). Open now, from
 the threads of Dec 25 night (his word: that night's work may merge without waiting):
