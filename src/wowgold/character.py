@@ -175,7 +175,7 @@ def favor(ch: dict) -> dict | None:
             "next": next(((c, w) for c, w in FAVOR_BUYS if c > q), None)}
 
 
-def build(inv: dict, repo: Path, config_dir: Path) -> dict[str, Any]:
+def build(inv: dict, repo: Path, config_dir: Path, settings=None) -> dict[str, Any]:
     """Everything the section says, from the inventory and two config files."""
     ch = main_char(inv)
     r: dict[str, Any] = {"addon_have": (inv or {}).get("addon_version"), "addon_repo": addon_version(repo),
@@ -196,7 +196,8 @@ def build(inv: dict, repo: Path, config_dir: Path) -> dict[str, Any]:
     except (OSError, yaml.YAMLError):
         cfg = {}
     main_inv = {"chars": {"main": ch}}
-    r["training"] = [t["text"] for t in farming.training_prompts(main_inv, cfg)]
+    skip = farming.leaving(settings) | farming.holding(settings, ch.get("level"))     # dropped, or waiting for 60
+    r["training"] = [t["text"] for t in farming.training_prompts(main_inv, cfg, skip=skip)]
     return r
 
 
@@ -205,9 +206,9 @@ def lines(r: dict[str, Any]) -> list[str]:
     out = []
     if r.get("addon_old"):
         have = r.get("addon_have") or "older than 0.4.0"
-        out.append(f"- **Update Goblin Ledger** (yours: {have}; current: {r['addon_repo']}): on the PC, in the wowgold "
-                   "folder, run `powershell -ExecutionPolicy Bypass -File windows\\install-sync.ps1` (it pulls the "
-                   "new version first), then type `/reload` in game."
+        out.append(f"- **Update Goblin Ledger** (yours: {have}; current: {r['addon_repo']}): on the Mac, in the wowgold "
+                   "folder, run `git pull && bash mac/install.sh`; on the PC, `powershell -ExecutionPolicy Bypass "
+                   "-File windows\\install-sync.ps1` (it pulls the new version first). Then type `/reload` in game."
                    # the character sheet came with 0.4.0: a later update has nothing new to show here (Dec 16)
                    + (" Gear, talents, reputations and Merchant's Favor show here after your next sync."
                       if _ver(r.get("addon_have")) < (0, 4, 0) else ""))

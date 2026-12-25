@@ -535,7 +535,7 @@ def test_fishing_waters_change_only_through_a_checked_patch(tmp_path):
     stext = (repo / "config" / "settings.yaml").read_text(encoding="utf-8")
     owner = yaml.safe_load(stext)["owner"]
     assert owner["walk_minutes"] == 60 and owner["flight_paths"] == ["Gadgetzan"] and "flight_paths: [Gadgetzan]" in stext
-    assert owner["professions"]["main"] == ["Herbalism", "Skinning", "Cooking", "Fishing"]
+    assert owner["professions"]["main"] == ["Tailoring", "Enchanting", "Cooking", "Fishing"]     # the rest is untouched
     # and the plan uses the waters once they are there
     cfg = farming.load_gathering(repo / "config" / "gathering.yaml")
     view, meta = _fish_view()
@@ -662,3 +662,17 @@ def test_a_recipe_with_no_listed_skill_is_judged_by_what_it_makes():
     at300 = farming.recipes_to_learn(craft, ["Tailoring"], {"Tailoring": {"skill": 300}}, {}, meta=meta)["Tailoring"]
     assert [r["recipe"] for r in at300] == ["Belt of the Archmage", "Mooncloth Bag", "Enchanter's Cowl"]
     assert farming.skill_guess({"req_level": 45, "level": 45}) == 225 and farming.skill_guess({}) is None
+
+
+def test_a_profession_he_is_dropping_is_left_out():
+    """Dec 25: the main dropped Skinning on Dec 23 and the alt's 75 goes too, yet the plan listed leather to skin and
+    told the alt to train Journeyman Skinning. settings `owner.leaving` takes it out, synced or not."""
+    s = S({"owner.leaving": ["Skinning"],
+           "owner.professions": {"main": ["Skinning", "Fishing"], "alt": ["Tailoring"]}})
+    assert farming.owner_professions(s, {"Skinning", "Fishing", "Tailoring"})["gather"] == ["Fishing"]
+    assert farming.owner_professions(s, set())["gather"] == ["Fishing"]
+    assert farming.owner_professions(S({}), {"Skinning"})["gather"] == ["Skinning"]      # no list: as before
+    cfg = {"ranks": [{"name": "Journeyman", "cap": 150, "level": 10, "skill": 50}]}
+    inv = {"chars": {"Glas": {"name": "Glas", "level": 19, "professions": [{"name": "Skinning", "rank": 75, "max": 75}]}}}
+    assert len(farming.training_prompts(inv, cfg)) == 1
+    assert farming.training_prompts(inv, cfg, skip=farming.leaving(s)) == []
