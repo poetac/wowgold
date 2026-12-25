@@ -82,8 +82,9 @@ findings:
         old: 3
     confidence: 0.48
     impact: medium
-    status: pending
+    status: accepted
     id: R20261217-1346-01
+    decided_at: '2026-12-19T18:40:28.419362+00:00'
   - type: event_study
     title: 'the Dec 9 raids: raid tank peaked +71% on day 1 (prior +28% on day 0)'
     summary: "Measured on 7 houses (7.0 effective; one event, so the houses replicate the market's noise, not the event) against
@@ -164,8 +165,9 @@ findings:
         old: 3
     confidence: 0.6
     impact: medium
-    status: pending
+    status: accepted
     id: R20261217-1346-02
+    decided_at: '2026-12-19T18:40:28.419362+00:00'
   - type: event_study
     title: 'the Dec 9 raids: resist fire peaked +63% on day -1 (prior +48% on day 0)'
     summary: "Measured on 7 houses (3.4 effective; one event, so the houses replicate the market's noise, not the event) against
@@ -241,8 +243,9 @@ findings:
         old: 3
     confidence: 0.42
     impact: medium
-    status: pending
+    status: accepted
     id: R20261217-1346-03
+    decided_at: '2026-12-19T18:40:28.419362+00:00'
   - type: event_study
     title: 'the Dec 9 raids: farm herb peaked +68% on day -1 (prior +42% on day 0)'
     summary: "Measured on 7 houses (1.8 effective; one event, so the houses replicate the market's noise, not the event) against
@@ -323,8 +326,9 @@ findings:
         old: 0
     confidence: 0.34
     impact: high
-    status: pending
+    status: accepted
     id: R20261217-1346-04
+    decided_at: '2026-12-19T18:40:28.419362+00:00'
   - type: forever_only
     title: 'Forever-only goods trading daily, not on the list (2): Mote of Magic, Peace Tea'
     summary: Goods Classic never had (no Classic line for the id) that traded 5g a day or more and are not on the 
@@ -348,8 +352,9 @@ findings:
         line: Peace Tea | food | Forever-only (not in Classic); found by the Forever watch at about 5g a day
     confidence: 0.5
     impact: medium
-    status: pending
+    status: accepted
     id: R20261217-1346-05
+    decided_at: '2026-12-19T18:40:28.419362+00:00'
   - type: cost_push
     title: 'Reagent costs no longer lead crafted items: take the catch-up out of the forecasts'
     summary: With 31 days of history the effect is gone (-0.0231, 90% interval [-0.1326, 0.0864]). Accepting switches 
@@ -441,8 +446,9 @@ findings:
           horizon_days: 7
     confidence: 0.5
     impact: medium
-    status: pending
+    status: accepted
     id: R20261217-1346-06
+    decided_at: '2026-12-19T18:40:28.419362+00:00'
   - type: tag_drift
     title: 'pre_raid_bis: prices ran -19% a week off the priors'
     summary: 'Over 16 market days on the seven houses, 52 goods tagged pre_raid_bis moved -30.3% a week against the market
@@ -497,8 +503,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: ignored
     id: R20261217-1346-07
+    decided_at: '2026-12-19T18:40:28.419362+00:00'
   - type: tag_drift
     title: 'collectible: prices ran -34% a week off the priors'
     summary: 'Over 16 market days on the seven houses, 37 goods tagged collectible moved -38.0% a week against the market
@@ -553,8 +560,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: ignored
     id: R20261217-1346-08
+    decided_at: '2026-12-19T18:40:28.419362+00:00'
   - title: "Dec 16 raid nerfs: Blizzard's numbers are out, and Onyxia is in them"
     summary: 'The calendar entry raid-nerfs-dec16 was written from the Dec 16 announcement with no numbers. The hotfix post
       (Dec 17 01:45 UTC) lists them: trash -15% health and -10% melee again, every boss 10-60% less health and 10-40% less
@@ -579,5 +587,6 @@ findings:
           estimated. Follows Dec 10 and Dec 15. Consumable supply under discussion (January podcast). Expect lower demand
           for raid consumables.'
     type: external
-    status: pending
+    status: accepted
     id: R20261217-1346-09
+    decided_at: '2026-12-19T18:40:28.419362+00:00'

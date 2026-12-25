@@ -100,3 +100,7 @@
   Dec 13 still Dec 15 06:00 realm time; not yet live on Wowhead's page of Dec 13); MMO-Champion and fan sites on the
   Dec 15 class tuning (announced Dec 12, already filed). The forum hotfix thread's newest readable entry from this
   session was Dec 10's (the Dec 14 entry was read by the patch watch). References, not data.
+- Added Dec 20, 2026 (weekly research): Blizzard's Hardcore date post (news.blizzard.com/en-us/article/24319210) and
+  the WoW Weekly of Dec 18 (worldofwarcraft.blizzard.com/en-us/news/24319213); Warcraft Tavern, Blizzard Watch and
+  Massively OP on the same date (Dec 16-17); PC Gamer on the Dec 16 raid post (consumables on the January podcast).
+  Warcraft Tavern's Forever news page had nothing newer than Dec 12 on Dec 20. References, not data.

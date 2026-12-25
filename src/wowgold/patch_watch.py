@@ -25,6 +25,17 @@ from .config import load_yaml
 STATE = "state/patch_watch.json"
 MAX_LINES_PER_FACT = 3
 MAX_OPEN = 60
+_FORUM_POST = re.compile(r"^https?://([^/]+)/(?:[^/]+/)*t/(?:[^/]+/)?(\d+)/(\d+)/?$")
+
+
+def post_key(link: str) -> str:
+    """One name for a forum post whatever its topic's title: Blizzard retitles the hotfix thread to its newest day, so
+    post 28 of 2403040 is .../wow-forever-hotfixes-december-17-2026/2403040/28 one day and ...-december-18-2026/... the
+    next (Dec 19: an already handled post came back as a new hit and a second Discord callout)."""
+    m = _FORUM_POST.match((link or "").strip())
+    return f"{m.group(1)}/t/{m.group(2)}/{m.group(3)}" if m else (link or "")
+
+
 PLAN_NAMES = {"talents": "Talents", "raid_kit": "Raid kit", "raids": "Raids", "professions": "Professions",
               "reputations": "Reputations", "gold": "Gold", "mount": "Mount", "leveling": "Leveling"}
 
@@ -132,8 +143,8 @@ def check(cfg: dict, store, fetch=None, now: datetime | None = None, force: bool
             continue
         must = [m.lower() for m in src.get("must_mention") or []]
         for p in posts:
-            key = p.get("link") or p.get("title")
-            if not key or key in st["seen"]:
+            key = post_key(p.get("link") or "") or p.get("title")
+            if not key or key in st["seen"] or p.get("link") in st["seen"]:
                 continue
             when = _when(p.get("published") or "")
             if when and when < since:
@@ -149,8 +160,8 @@ def check(cfg: dict, store, fetch=None, now: datetime | None = None, force: bool
                         "published": when.isoformat(timespec="seconds") if when else "",
                         "found": now.isoformat(timespec="seconds"), "hits": hits, "notified": False})
     # a post a session has handled is listed under `handled` in config/patch_watch.yaml: merging its PR closes it
-    done = {str(x) for x in cfg.get("handled") or []}
-    st["open"] = [e for e in st["open"] + new if e.get("link") not in done][-MAX_OPEN:]
+    done = {post_key(str(x)) for x in cfg.get("handled") or []}
+    st["open"] = [e for e in st["open"] + new if post_key(e.get("link") or "") not in done][-MAX_OPEN:]
     st["last_check"] = now.isoformat(timespec="seconds")
     st["errors"] = errors
     if len(st["seen"]) > 1500:
@@ -197,7 +208,8 @@ def close(store, links: list[str]) -> int:
     """A session handled these posts: drop them from the open list."""
     st = store.read_json(STATE, {}) or {}
     before = len(st.get("open") or [])
-    st["open"] = [e for e in st.get("open") or [] if e.get("link") not in set(links)]
+    drop = {post_key(x) for x in links}
+    st["open"] = [e for e in st.get("open") or [] if post_key(e.get("link") or "") not in drop]
     store.write_json(STATE, st)
     return before - len(st["open"])
 

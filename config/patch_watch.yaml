@@ -29,7 +29,7 @@
 # checked_through: posts published before this time are already reflected in the facts and are not called out again
 # (the first run would otherwise flag the last month of the hotfix thread).
 
-checked_through: "2026-12-18T01:04:17Z"
+checked_through: "2026-12-19T01:26:25Z"
 # Posts a session has turned into plan updates (their links). Merging that pull request closes the open hit.
 handled:
   - https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-14-2026/2403040/25
@@ -39,6 +39,10 @@ handled:
   - https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-16-2026/2403040/27
   - https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-17-2026/2403040/27
   - https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-17-2026/2403040/28
+  # the thread is retitled to its newest day, so an old post comes back under a new link: list both
+  - https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-18-2026/2403040/28
+  - https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-18-2026/2403040/29
+  - https://us.forums.blizzard.com/en/wow/t/a-letter-from-the-wow-forever-team/2455660/1
 min_interval_minutes: 60
 
 sources:

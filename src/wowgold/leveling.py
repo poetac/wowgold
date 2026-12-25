@@ -149,9 +149,40 @@ def blockers(skill: int | None, goal_skill: int | None, char_level: int | None) 
             if start <= cap < goal_skill and char_level < lvl]
 
 
+def _main_reach(profession: str, inv: dict | None) -> dict | None:
+    """The main's own reach for a profession: his highest character's rank in it (skill None when that character has
+    not learned it), with `other`, the character who does have it. None when no character is synced."""
+    chars = [(k, c) for k, c in ((inv or {}).get("chars") or {}).items() if isinstance(c, dict)]
+    if not chars:
+        return None
+
+    def rank(c: dict) -> int | None:
+        profs = c.get("professions") or []
+        for q in (profs.values() if isinstance(profs, dict) else profs):
+            if isinstance(q, dict) and q.get("name") == profession and isinstance(q.get("rank"), (int, float)):
+                return int(q["rank"])
+        return None
+
+    def level(c: dict) -> int | None:
+        return int(c["level"]) if isinstance(c.get("level"), (int, float)) else None
+
+    key, main = max(chars, key=lambda kc: level(kc[1]) or 0)
+    out = {"skill": rank(main), "level": level(main), "char": main.get("name") or key, "source": "synced"}
+    if out["skill"] is None:
+        others = [(rank(c), c.get("name") or k, level(c)) for k, c in chars if c is not main and rank(c) is not None]
+        if others:
+            r, name, lvl = max(others, key=lambda x: x[0])
+            out["other"] = {"char": name, "skill": r, "level": lvl}
+    return out
+
+
 def build(routes: list[dict], reach: dict[str, dict], craft_profs: list[str], view, meta: dict[int, dict],
-          vendor: dict, cut: float = 0.05) -> list[dict]:
-    """Plans for the routes whose profession the owner has (settings or synced)."""
+          vendor: dict, cut: float = 0.05, inv: dict | None = None) -> list[dict]:
+    """Plans for the routes whose profession the owner has (settings or synced).
+
+    A route written for the main (`character: main`) is priced from the main's own skill once characters are synced
+    (`inv`): `reach` holds the best rank on any character, and on Dec 19 that priced the priest's road to Mooncloth
+    from the mage's Tailoring 126 and reported the mage's level 16 as what blocks it."""
     ids: dict[str, int] = {}
     for i, m in (meta or {}).items():
         n = (m or {}).get("name")
@@ -165,9 +196,16 @@ def build(routes: list[dict], reach: dict[str, dict], craft_profs: list[str], vi
         if r["profession"] not in craft_profs:
             continue
         rr = (reach or {}).get(r["profession"]) or {}
+        own = _main_reach(r["profession"], inv) if r.get("character") == "main" else None
+        if own is not None:
+            rr = own
         p = plan(r, rr.get("skill"), view, ids, vendor, cut, sells)
         p["char_name"] = rr.get("char")
         p["char_level"] = rr.get("level")
+        if own is not None:
+            p["learned"] = own["skill"] is not None
+            if own.get("other"):
+                p["other"] = own["other"]
         p["blocked"] = blockers(rr.get("skill"), int((r.get("goal") or {}).get("skill") or 0) or None, rr.get("level"))
         out.append(p)
     return out
