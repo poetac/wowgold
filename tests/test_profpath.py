@@ -140,7 +140,8 @@ def test_the_profession_files_are_consistent(name):
         assert tool in names                          # every rod can be made
     for r in prof.recipes:
         assert r.orange <= r.yellow <= r.green <= r.grey, r.name
-        assert r.source in {"trainer", "vendor", "favor", "drop", "unknown"}, r.name
+        assert r.source in {"trainer", "vendor", "favor", "drop", "auction", "unknown"}, r.name
+        assert r.source != "auction" or r.pattern, r.name   # a traded drop names the pattern it is priced by
         if r.tool:
             prof.tool_index(r.tool)                   # raises on an unknown rod
         assert r.reagents, r.name
@@ -283,3 +284,29 @@ def test_sales_a_day_count_a_day_without_a_row_as_a_day_without_a_sale():
     wand = m._pick("Wand")
     assert m.sales_a_day(wand) == pytest.approx(2.0)
     assert m.ah_price("Wand") == (wand, 400.0) and m.ah_price("Nothing") == (None, None)
+
+
+def test_an_enchanter_counts_a_craft_at_what_it_disenchants_into_when_that_beats_a_merchant():
+    prof = _prof([pp.Recipe("Belt", 1, 40, 45, 50, "trainer", 0, None, {"Cloth": 2}, makes="Belt")], far=False)
+    m = _market({"Cloth": 100, "Dust": 60, "Belt": 999}, {"Belt": 50})
+    plain = pp.build_plan(prof, m, pp.Setup(start=1, target=20, level=60))
+    belt, dust = m.ids["belt"][0], m.ids["dust"][0]
+    m.disenchant = {belt: [[dust, 1.0, 2.0, 5]]}                    # five disenchants seen: too few to trust
+    assert m.craft_value("Belt") == (50, "merchant")
+    m.disenchant = {belt: [[dust, 1.0, 2.0, 500]]}                  # 2 Dust at 60c, less the 5% cut = 114c
+    assert m.craft_value("Belt") == (pytest.approx(114.0), "disenchant")
+    de = pp.build_plan(prof, m, pp.Setup(start=1, target=20, level=60))
+    assert de["total"] == pytest.approx(plain["total"] - 19 * (114 - 50))
+    assert de["steps"][0]["sells_how"] == "disenchant" and "disenchant the crafts" in pp.render(de)
+    assert "disenchanted or sold to a merchant" in pp.render(de) and "disenchant" not in pp.render(plain)
+
+
+def test_a_traded_drop_pattern_costs_what_the_auction_house_lists_it_for():
+    recipes = [pp.Recipe("Dear", 1, 40, 45, 50, "trainer", 0, None, {"Cloth": 5}),
+               pp.Recipe("Cuffs", 10, 40, 45, 50, "auction", None, None, {"Cloth": 1}, pattern="Pattern: Cuffs")]
+    prof = _prof(recipes, far=False)
+    plan = pp.build_plan(prof, _market({"Cloth": 100, "Pattern: Cuffs": 700}), pp.Setup(start=1, target=30, level=60))
+    assert [s["recipe"] for s in plan["steps"]] == ["Dear", "Cuffs"] and plan["fee_total"] == 700
+    assert plan["fee_unknown"] == 0
+    none = pp.build_plan(prof, _market({"Cloth": 100}), pp.Setup(start=1, target=30, level=60))
+    assert none["fee_unknown"] == 1                                 # no listing today: the fee reads "not listed"

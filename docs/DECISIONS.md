@@ -1721,3 +1721,14 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   a date and a place.
 - **Alternatives**: a memory note only (the Dec 25 one exists, but a scheduled session reads the repository first);
   a check in code (nothing to compute: the gap was a question nobody asked).
+
+## Dec 25, 2026: Tailoring goes to 300 on the priest; the mage stops at Mooncloth
+- **Context**: the gold study said to leave Tailoring at 231 until 60 (about 250g for no use before raid essences).
+  The owner, on the coordinator's note that Mooncloth needs only 230: "ill go to 300 on the priest and just to
+  mooncloth on the mage".
+- **Decided** (owner): the priest climbs to 300 (the raid healing crafts, Truefaith, a Legacy point); the mage takes
+  Tailoring to 230 once he is 35, for a second cooldown. The plan stages it: Runecloth Belts to 254 any time (9g
+  net when disenchanted), the remaining 240g or so after the first raid week is paid for
+  (`research/studies/2026-12-25-gold-to-raiding.md`, section 7).
+- **Alternatives**: all of it before Jan 12 (it would take every Mooncloth and the training money); stopping at 295
+  (enough for Truefaith; the Conviction pieces need 300).
