@@ -116,12 +116,17 @@ def test_the_repository_kits_pass_the_check_and_follow_the_levels():
     assert configcheck.consumables_errors(raw, {"raid-week-1"}) == []
     kits = {k["id"]: k for k in consumables.load(REPO / "config" / "consumables.yaml")}
     at = {lvl: [ln["name"] for ln in consumables.at_level(kits["leveling"], lvl)] for lvl in (47, 49, 55, 60)}
-    assert at[47][:3] == ["Superior Healing Potion", "Lobster Stew", "Sage's Tea"]     # need first
+    assert at[47][:3] == ["Major Healing Potion", "Lobster Stew", "Sage's Tea"]     # need first
     assert "Major Mana Potion" not in at[47] and "Major Mana Potion" in at[49]
     # Dec 25 rework (owner: the best he can use, fewer kinds): the Greater elixirs replace the Lesser ones at 55
-    assert at[55][0] == "Superior Healing Potion" and "Lesser Mageblood Elixir" in at[49]
-    assert "Lesser Mageblood Elixir" not in at[55] and "Lesser Cleric's Elixir" not in at[55]
-    assert "Major Healing Potion" in at[55] and "Major Healing Potion" not in at[47]
+    assert at[55][0] == "Major Healing Potion" and "Lesser Mageblood Elixir" in at[49]
+    assert "Lesser Mageblood Elixir" not in at[55] and "Cleric's Elixir" not in at[55]
+    # owner, Dec 25: only the strongest Cleric's elixir he can drink, never the Lesser as a cheaper stand-in
+    assert "Cleric's Elixir" in at[49] and all("Lesser Cleric's Elixir" not in at[lvl] for lvl in at)
+    # the strongest potion he can drink is the line; the weaker one stays only as "drink what you hold" (tier 4)
+    lv53 = {ln["name"]: ln for ln in consumables.at_level(kits["leveling"], 53)}
+    assert lv53["Major Mana Potion"]["qty"] == 10 and lv53["Major Healing Potion"]["qty"] == 5
+    assert lv53["Superior Mana Potion"]["optional"] and lv53["Superior Healing Potion"]["optional"]
     assert "Greater Mageblood Elixir" in at[55] and "Greater Cleric's Elixir" in at[55]
     assert "Sweetpaw Jam" in at[55] and "Bat Hachee" not in at[55] and "Wicked Smoothie" not in at[55]
     assert "Elixir of Greater Intellect" not in at[60]
