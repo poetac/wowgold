@@ -360,7 +360,7 @@ def test_warchest_and_goals(world):
     fake.say(OWNER, "warchest 5000")
     fake.say(OWNER, "war chest 15")
     fake.say(OWNER, "goal done nope")
-    fake.say(OWNER, "goal done dualspec40")      # riding40 is done in the real config since Dec 12
+    fake.say(OWNER, "goal done level60")         # riding40 and dualspec40 are done in the real config
     run(w)
     said = fake.bot_said()
     assert "between 0 and 1000" in said and "no reserve goal 'nope'" in said
@@ -369,7 +369,7 @@ def test_warchest_and_goals(world):
     from wowgold.config import load_yaml
     s = load_yaml(w["paths"].config / "settings.yaml")
     assert next(g for g in s["capital"]["reserve_goals"] if g["id"] == "riding40")["done"] is True
-    assert next(g for g in s["capital"]["reserve_goals"] if g["id"] == "dualspec40")["done"] is True
+    assert next(g for g in s["capital"]["reserve_goals"] if g["id"] == "level60")["done"] is True
     recs = [json.loads(x) for x in (w["paths"].research / "decisions.jsonl").read_text(encoding="utf-8").splitlines()]
     assert {r["type"] for r in recs} == {"setting"} and len(recs) == 2
     assert any(r["patch"][0].get("old") == 25 and r["patch"][0].get("value") == 15 for r in recs)   # 25g since Dec 14

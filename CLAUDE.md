@@ -15,9 +15,10 @@ measured Dec 14-21 by Accountant Classic: 15 logged-in hours on the priest and 3
 he expects much more once it eases (owner, Dec 21). His hours swing week to week, so a date shows the hours it
 assumes, and plans use the measured hours, `hours_from: played` in settings), and fishes on
 stroller walks. Bought Apprentice Riding on Dec 12, 2026 at level 44. Now (owner, Dec 13): level to 60 fast for the
-raid week of Jan 12 and make gold overall (`capital.goals`); the next gold step is the Tailoring switch to 230
-(`tailoring230`; 40g in `capital.goals.tailoring_switch`, bought in two trips; for Mooncloth). The plan leads with
-a leveling step and a weekly gold scoreboard.
+raid week of Jan 12 and make gold overall (`capital.goals`). The Tailoring switch to 230 was done Dec 24 (Mooncloth
+every 95 hours); at 60 he wants regular raiding, and PvP as updates firm it up (owner, Dec 25). The gold plan from 53
+into raiding is `research/studies/2026-12-25-gold-to-raiding.md`. The plan leads with a leveling step and a weekly
+gold scoreboard.
 
 Goal: a market edge that compounds over years: collect everything, forecast from an event calendar + priors, keep
 score of every forecast and bet, and let the owner accept or ignore each proposed change to the assumptions.
@@ -30,8 +31,9 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 2. **Play money** (the War Chest, `capital.play_money`) is a fixed carve-out; losing it is acceptable, learning is
    the point, and every suggestion is paper-traded either way. It reopened Dec 12 when riding was bought and grew to
    25g on Dec 14, then was **paused again on Dec 15 until the Tailoring switch** (owner: "lets pause the wager pot and
-   push for tailoring faster"; `paused_until: tailoring230`). It resumes on `goal done tailoring230` (Discord) or
-   `done: true` in settings, and not before.
+   push for tailoring faster"). The switch was done Dec 24 (Tailoring 230, the first Mooncloth sold) with 6g in his
+   bags, so since Dec 25 it **stays paused until he says so** (`paused_until: warchest_go`): it resumes on
+   `goal done warchest_go` (Discord) or `done: true` in settings, and not before.
 3. **Never automate game actions.** The addon may show buttons you click: every game action is one click of yours
    and it never acts on its own (owner, Nov 28). Searching and buying stay in Auctionator's windows; the only action
    the addon itself takes is "Sell flips" at a merchant, on your click, selling only what you bought as a flip (like
@@ -51,7 +53,7 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   (`forecast.scorecard_fallback`).
 - **No new addon buttons or in-game features merge until they have been tried in the real client.** Code that only
   reads saved data or the repository is not held by this. Open addon PRs wait for his in-game test.
-- **War Chest paused until `goal done tailoring230`** (rule 2).
+- **War Chest paused until `goal done warchest_go`**, his word (rule 2; the Tailoring switch was done Dec 24).
 - **24-hour veto (owner's tap, Dec 18)**: a session applies the findings a research update recommends, and merges its
   own fixes, 24 hours after telling him, unless he says no. Not covered: anything touching the addon's in-game code,
   bets, the War Chest or his gold goals, which still wait for his word.
