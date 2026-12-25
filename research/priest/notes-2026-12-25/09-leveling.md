@@ -212,3 +212,7 @@ an un-upgraded heal rank is still efficient per mana: skipping a rank costs thro
 | https://rankedboost.com/world-of-warcraft/forever/recipes/recipe-sweetpaw-jam/ ; https://metabot.gg/en/wow-forever/items/recipe-sweetpaw-jam | Sweetpaw Jam |
 | https://www.warcrafttavern.com/forever/guides/darkmoon-faire/ | Sayge buffs, January dates |
 | https://mobalytics.gg/wow-forever/classes/toleduck-priest-leveling-guide ; https://www.coachcarry.com/blog/restedxp-vs-dungeon-leveling-in-wow-forever | More leveling tricks; RestedXP route notes |
+
+
+**Added Dec 25 (note 10):** the sleeping bag's scope is settled from his own turn-ins (quest XP too, +3%), and the
+Camp Tent needs Leatherworking 20 to place, so he gets it only from other players' camps. See `10-camping.md`.

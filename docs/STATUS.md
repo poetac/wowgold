@@ -28,7 +28,6 @@ the threads of Dec 25 night (his word: that night's work may merge without waiti
 | PR | What | Waits on |
 |----|------|----------|
 | 181 | Priest reference: raid debuff types a priest can remove | its thread |
-| 184 | Priest reference: camping | its thread |
 | 185 | Forever systems checklist | its thread |
 | 186 | Goblin Ledger 0.11.0: quest log, talents, Legacy perks in the sync | its thread (builds on 0.10.0) |
 
@@ -119,6 +118,15 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 25: camping read as something he uses (thread "Pick camping gear worth carrying")
+Owner: "camp tent ... research it and find out what i should buy given my trades", then asked why nobody had told him.
+The camp objects were filed Nov 29 as auction house goods only. `research/priest/notes-2026-12-25/10-camping.md` and
+section 7a of the priest reference now read them from their Forever tooltips and his records: a feature needs its
+profession to place (he cannot place a tent), his own pick is the Fish Bowl (+8% stats), a tent from someone else's
+camp pays 2.5% of a level (his rested pool drains by a kill's whole XP; the three "unexplained" rested jumps in the
+lost-time study were tents), and he already keeps the Cozy Sleeping Bag up (92 of 107 turn-ins at base x 1.03).
+Open: whether camp buffs survive a raid door or a battleground; what the Arcane Salvager and Fishing Hut really give.
 
 ### Dec 25: every open PR merged (owner: "feel free to merge any open work now rather than wait")
 - Merged after bringing each up to date with main and running the full suite on the result: 176 (bolts made for a
