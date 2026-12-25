@@ -78,7 +78,7 @@ def test_a_gap_is_announced_once_before_the_six_hour_deadline_and_its_end_once(t
     assert len(disc.sent) == 1
     msg = disc.sent[0]["embeds"][0]["description"]
     assert "the sales of the whole gap are lost" in msg and "7:04 am" in msg        # Phoenix time of the snapshot
-    assert "wake it" in msg                          # no Mac tick known: the Mac is the likely cause
+    assert "Wake it" in msg and "the watch on GitHub has stopped" in msg     # nothing known to be starting runs
     awake = {**rep, "runs": {"mac_tick": {"age_h": 0.1}}}
     assert "collector or Blizzard's feed is stuck" in health._why_stale(awake)
     assert disc.state["health:stale_snapshot"]       # the pipeline's own stale alert stays quiet for this gap

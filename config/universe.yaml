@@ -60,7 +60,7 @@ groups:
       - "Elixir of Brute Force | raid_tank"
       - "Elixir of the Phalanx | raid_tank | Forever new"
       - "Elixir of Greater Fortitude | raid_tank | Forever new"
-      - "Elixir of Fortitude | raid_tank leveling"
+      - "Elixir of Fortitude | raid_tank leveling | Forever item 250334 (use at 45); Classic's item of this name (3825) is now Elixir of Lesser Fortitude. It doubled with Elixir of Greater Fortitude at the Dec 9 raid unlock, so raid_tank stays"
       - "Greater Arcane Elixir | raid_caster | Forever: recipe is a world drop"
       - "Elixir of Shadow Power | raid_caster"
       - "Elixir of Frost Power | raid_caster"
@@ -70,7 +70,7 @@ groups:
       - "Lesser Mageblood Elixir | raid_healer leveling | Forever new"
       - "Elixir of the Sages | raid_caster raid_healer | Forever: recipe is a world drop"
       - "Elixir of Wicked Regeneration | raid_tank | Forever new"
-      - "Major Troll's Blood Elixir | raid_tank | possible Forever name"
+      - "Major Troll's Blood Elixir | raid_tank | Forever item 20004 (use at 53); Classic's item of this name (3826) is now Troll's Blood Elixir"
       - "Gift of Arthas | raid_tank"
       - "Distilled Firewater | raid_melee | Forever new (+35 AP)"
       - "Winterfall Firewater | raid_melee world_drop"
@@ -111,7 +111,7 @@ groups:
       - "Greater Healing Potion"
       - "Greater Mana Potion"
       - "Swiftness Potion | | your first swing trade (Nov 2026)"
-      - "Discolored Healing Potion | | Forever new"
+      - "Discolored Healing Potion | | Forever new: item 247240 (use at 12); Classic's item of this name (4596) is now Minor Discolored Healing Potion"
   - id: protection_potions
     tags: [raid_consumable, event_driven]
     items:
@@ -1170,7 +1170,7 @@ groups:
       - 'Heavy Mageweave Bandage | bandage | promoted automatically: about 46g a day traded'
       - "Lesser Troll's Blood Elixir | elixir | promoted automatically: about 45g a day traded"
       - '9-60 Battery Pack | consumable | promoted automatically: about 40g a day traded'
-      - 'Elixir of Defense | elixir | promoted automatically: about 33g a day traded'
+      - "Elixir of Defense | elixir | promoted automatically: about 33g a day traded; Forever item 8951 (use at 29); Classic's item of this name (3389) is now Elixir of Lesser Defense"
       - 'Ez-Thro Dynamite | device | promoted automatically: about 33g a day traded'
       - 'Powerful Anti-Venom | consumable | promoted automatically: about 32g a day traded'
       - 'Bogling Root | consumable | promoted automatically: about 31g a day traded'
@@ -1229,6 +1229,9 @@ groups:
       - 'Redridge Goulash | food | promoted automatically: about 29g a day traded'
       - 'Rumsey Rum Dark | food | promoted automatically: about 22g a day traded'
       - 'Spider Sausage | food | promoted automatically: about 20g a day traded'
+      - 'Ornate Spyglass | consumable | promoted automatically: about 21g a day traded'
+      - 'Jet Black Feather | farm_leather | promoted automatically: about 24g a day traded'
+      - 'Raw Sagefish | farm_fish lowlevel_mat | promoted automatically: about 21g a day traded'
   - id: forever_new
     tags: []
     items:
@@ -1236,7 +1239,7 @@ groups:
       - Frenzy Potion | potion | Forever-only (not in Classic); found by the Forever watch at about 15g a day
       - Greater Discolored Healing Potion | potion | Forever-only (not in Classic); found by the Forever watch at about 14g a day
       - Prairie Wolf Pup Carrier | collectible | Forever-only (not in Classic); found by the Forever watch at about 14g a day
-      - Plated Armorfish | food | Forever-only (not in Classic); found by the Forever watch at about 13g a day
+      - "Plated Armorfish | food | Forever-only (not in Classic); found by the Forever watch at about 13g a day; item 286152 (Classic's item of this name, 13890, is now Raw Plated Armorfish)"
       - SAF-T Bomb | device | Forever-only (not in Classic); found by the Forever watch at about 13g a day
       - Spellblasting Potion | potion | Forever-only (not in Classic); found by the Forever watch at about 13g a day
       - Elixir of Lesser Spirit | elixir | Forever-only (not in Classic); found by the Forever watch at about 12g a day
@@ -1327,3 +1330,6 @@ groups:
       - Imp in a Jar | | Forever-only (not in Classic); found by the Forever watch at about 14g a day
       - Giant Scrambled Eggs | food | Forever-only (not in Classic); found by the Forever watch at about 7g a day
       - Clever Poultice | trade_goods | Forever-only (not in Classic); found by the Forever watch at about 6g a day
+      - Mote of Magic | enchanting_mat | Forever-only (not in Classic); found by the Forever watch at about 5g a day
+      - Peace Tea | food | Forever-only (not in Classic); found by the Forever watch at about 5g a day
+      - Eagle Owl | collectible | Forever-only (not in Classic); found by the Forever watch at about 5g a day

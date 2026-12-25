@@ -27,34 +27,57 @@
 # A name that matches no item is reported by `wowgold config check` and left out of the addon; never an error.
 
 kits:
-  # The priest (Holy, Edgarr). Prices are house 114 on Dec 17 (after the Dec 17 hotfix). Quantities cover about 5
-  # dungeon runs plus questing. An upgrade sits right under the line it replaces.
+  # The priest (Edgarr: Shadow for questing, Holy for dungeons; owner, Dec 25: "an efficient buy list for both specs").
+  # Redone Dec 25 on research/priest/README.md: every effect below was read that day on Forever's own tooltip
+  # (nether.wowhead.com/forever/tooltip/item/<id>), every price is house 114 at Dec 25 03:16 UTC, and the order is
+  # what each line does for a silver. What changed against the Dec 24 list, and why:
+  #   - Spotted Yellowtail is the Shadow food (+22 spell damage for about 1s, and he cooks it from his own fishing);
+  #     Lobster Stew's +28 costs five times that for 6 more, so it is optional now.
+  #   - Lesser Cleric's Elixir (+20 healing, about 8s) replaces Cleric's Elixir (+30 for about 64s) to 54; Greater
+  #     Cleric's (+40, about 27s) from 55. Healing, mana regeneration, Intellect, armor, health, spell damage and Shadow
+  #     damage are each their own elixir group in Forever, so one of each counts at once (Wowhead's table, Dec 9).
+  #   - A weapon oil has 5 charges (tooltip), so one bottle is two and a half hours: quantities are bottles.
+  #   - Lesser Arcane Elixir (+15 spell damage, about 6s) is the Shadow elixir for the money: Arcane Elixir is +20
+  #     for five times the price. Elixir of Shadow Power (+40 Shadow) counts beside either.
+  #   - Elixir of Greater Intellect and Elixir of Greater Defense are on the list because he uses them (owner, Dec 25:
+  #     Greater Defense works with Inner Fire in his client; only the Greater Intellect from here on).
+  #   - Major Healing Potion can be drunk from 45 (tooltip); it stays a 55+ dungeon line on price alone.
+  # Quantities cover about 5 dungeon runs plus a few evenings of questing. An upgrade sits under the line it replaces.
   - id: leveling
     name: Leveling kit
     class: priest
     per: 5 runs + questing
-    note: Ranked from what you need to what you probably don't. Potions share one 2-minute cooldown.
+    note: Both specs, ranked by what a silver buys. One food, one oil, one elixir of each kind at a time.
     lines:
-      # Need: what keeps you alive and casting, for a few silver.
-      - {item: Superior Healing Potion, qty: 10, to: 54, tier: 1, note: "875-1,125 health for about 3s; saves a wipe or a corpse run"}
-      - {item: Major Healing Potion, qty: 10, from: 55, tier: 1, note: "1,313-2,188 health, once your health outgrows Superior"}
-      - {item: Greater Mana Potion, qty: 10, tier: 1, note: "700-900 mana for about 5s, the most you use (about 28 since Dec 2)"}
-      - {item: Morning Glory Dew, qty: 20, from: 45, tier: 1, note: "Plain water; you need it anyway"}
-      # Worth it: dungeons, where a run's mana is the limit.
-      - {item: Lesser Mageblood Elixir, qty: 5, to: 54, tier: 2, note: "Dungeons. 6 mana per 5 sec for an hour. 1 a run"}
-      - {item: Lesser Mana Oil, qty: 5, from: 40, tier: 2, note: "Dungeons. On your weapon: 10 mp5 and +20 healing for 30 min"}
-      - {item: Sage's Tea, qty: 10, from: 45, tier: 2, note: "Dungeons. Water's mana, then +44 healing and +5% kill XP. Buying beats cooking it (about 32s of mats)"}
+      # Need: alive, casting, and the +5% kill XP of any cooked food.
+      - {item: Superior Healing Potion, qty: 10, tier: 1, note: "Both specs. 875-1,125 health for about 3s (you used 5 in four weeks)"}
+      - {item: Greater Mana Potion, qty: 15, tier: 1, note: "Both specs. 700-900 mana for about 2s, the one you use most"}
+      - {item: Morning Glory Dew, qty: 20, from: 45, tier: 1, note: "Plain water, the best you can buy to 60; about 4s here"}
+      - {item: Spotted Yellowtail, qty: 20, from: 35, tier: 1, note: "Shadow food. Well Fed: +22 spell damage and +5% kill XP for 15 min, about 1s (or cook your own catch)"}
+      # Worth it: the cheapest real gains for each spec.
+      - {item: Lesser Mageblood Elixir, qty: 5, tier: 2, note: "Holy. 6 mana per 5 sec for an hour for about 4s: the most regeneration a silver buys"}
+      - {item: Sage's Tea, qty: 10, from: 45, tier: 2, note: "Holy food. Water's mana, then Well Fed: +44 healing and +5% kill XP for 15 min. About 10s"}
+      - {item: Lesser Cleric's Elixir, qty: 5, from: 25, to: 54, tier: 2, note: "Holy. +20 healing for an hour, about 8s. Counts beside Mageblood. Cleric's Elixir is +30 for eight times that"}
+      - {item: Greater Cleric's Elixir, qty: 5, from: 55, tier: 2, note: "Holy. +40 healing for an hour, about 27s. Counts beside Mageblood"}
+      - {item: Lesser Wizard Oil, qty: 2, from: 30, tier: 2, note: "Shadow, fine for Holy too. +16 spell damage and healing, 30 min a charge, 5 charges a bottle: about 2s a charge (you can make it)"}
+      - {item: Lesser Mana Oil, qty: 2, from: 40, tier: 2, note: "Holy dungeons. 10 mana per 5 sec and +20 healing, 30 min a charge, 5 charges a bottle: about 3s a charge"}
+      - {item: Elixir of Greater Intellect, qty: 5, from: 37, to: 59, tier: 2, note: "Both specs. +25 Intellect for an hour, about 26s. Nothing under a mage's Arcane Intellect; the +10 Elixir of Intellect is not worth drinking"}
+      - {item: Major Healing Potion, qty: 3, from: 55, tier: 2, note: "1,313-2,188 health for about 22s: dungeon pulls only; questing keeps Superior"}
       # Nice to have.
-      - {item: Greater Mageblood Elixir, qty: 3, from: 55, tier: 3, note: "Dungeons. 20 mp5 for an hour, but about 1g 30s each: the hard runs"}
-      - {item: Superior Mana Potion, qty: 2, from: 41, tier: 3, note: "900-1,500 mana for about 67s; a Greater does most of that for 5s. Long boss fights"}
-      - {item: Wicked Smoothie, qty: 10, from: 45, tier: 3, note: "Questing, instead of water: +20 Spirit and +5% kill XP for about 9s more a drink"}
-      - {item: Sweetpaw Jam, qty: 10, from: 55, tier: 3, note: "Questing in Hyjal. Well Fed, +5% kill XP, 15% run speed there"}
+      - {item: Lesser Arcane Elixir, qty: 5, from: 25, tier: 3, note: "Shadow. +15 spell damage (no healing) for an hour, about 6s. Counts beside Elixir of Shadow Power"}
+      - {item: Elixir of Greater Defense, qty: 5, from: 43, tier: 3, note: "Both specs. +450 armor for an hour, about 7s; works beside Inner Fire (you tested it)"}
+      - {item: Superior Mana Potion, qty: 2, from: 41, tier: 3, note: "900-1,500 mana for about 31s; a Greater does most of that for 2s. Long boss fights"}
+      - {item: Greater Mageblood Elixir, qty: 3, from: 55, tier: 3, note: "Holy. 20 mana per 5 sec for an hour, but about 62s each: the hard runs"}
+      - {item: Sweetpaw Jam, qty: 10, from: 55, tier: 3, note: "Questing in Hyjal. Well Fed, +5% kill XP, 15% run speed there. About 5s"}
       # Probably don't need.
-      - {item: Bat Hachee, qty: 10, from: 45, to: 54, tier: 4, note: "+5% kill XP, but kills are about a quarter of your XP: about 1% faster for 35s an hour"}
-      - {item: Major Mana Potion, qty: 2, from: 49, tier: 4, note: "1,350-2,250 mana for about 1g 77s; the raid kit carries it at 60"}
-      - {item: Cleric's Elixir, qty: 2, from: 45, to: 54, tier: 4, note: "+30 healing for an hour, about 97s: only a run you can't heal"}
-      - {item: Greater Cleric's Elixir, qty: 2, from: 55, tier: 4, note: "+40 healing for an hour: only a run you can't heal"}
-      - {item: Elixir of Greater Intellect, from: 37, to: 59, tier: 4, note: "+25 Intellect for an hour, only with no mage in the group"}
+      - {item: Lobster Stew, from: 45, tier: 4, note: "Shadow food, +28 spell damage: 6 more than Spotted Yellowtail for five times the price"}
+      - {item: Elixir of Shadow Power, from: 40, tier: 4, note: "Shadow. +40 Shadow damage for an hour, about 45s: hard fights. Counts beside an Arcane Elixir"}
+      - {item: Arcane Elixir, from: 37, tier: 4, note: "Shadow. +20 spell damage for about 29s: the Lesser gives 15 for 6s"}
+      - {item: Wizard Oil, from: 40, tier: 4, note: "+24 spell damage and healing, 5 charges for about 55s: 8 more than a Lesser Wizard Oil for five times the price"}
+      - {item: Elixir of Fortitude, from: 45, tier: 4, note: "+200 health for an hour, about 16s. It is health, not Stamina, so your Fortitude does not cancel it (one guide; not tested)"}
+      - {item: Wicked Smoothie, from: 45, tier: 4, note: "Drink with Well Fed +20 Spirit. Sage's Tea does more for less; one Well Fed at a time"}
+      - {item: Bat Hachee, from: 45, tier: 4, note: "Well Fed +20 Intellect. Sage's Tea (Holy) and Spotted Yellowtail (Shadow) do more for less"}
+      - {item: Major Mana Potion, qty: 2, from: 49, tier: 4, note: "1,350-2,250 mana for about 84s; the raid kit carries it at 60"}
 
   # At 60 the raid list joins the kit (the page's "Buy for raids at 60"): its core lines are tier 1, the extras tier 3.
   - id: raid

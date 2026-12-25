@@ -729,12 +729,23 @@ def ledger_professions(ch: dict) -> list[dict]:
         if isinstance(profs, (list, dict)) else []
 
 
-def training_prompts(inv: dict | None, cfg: dict, nxt: dict | None = None) -> list[dict]:
+def _opened_by_skill(x: dict, cap: float) -> bool:
+    """A rank opens what needs skill over the old cap. A line that says nothing about skill stays in; a gathered good
+    that waits on the zone's level (`needs_skill` None) does not."""
+    need = x.get("needs_skill") if "needs_skill" in x else x.get("skill", cap + 1)
+    return isinstance(need, (int, float)) and need > cap
+
+
+def training_prompts(inv: dict | None, cfg: dict, nxt: dict | None = None, reach: dict | None = None) -> list[dict]:
     """'Train Expert Herbalism next time you're in town': a profession within 10 points of its rank cap, with the
-    level the next rank needs and what it opens."""
+    level the next rank needs and what it opens.
+
+    `nxt` is written for the character with the best rank (`reach`), so it is quoted only for that character, and
+    only the lines that skill over this cap opens: on Dec 19 the level-16 alt at Skinning 75/75 was told Journeyman
+    "opens Black Dragonscale and Heavy Scorpid Scale", the main's next goods at 281, which wait on level 55 zones."""
     ranks = sorted((cfg or {}).get("ranks") or [], key=lambda r: r["cap"])
     out = []
-    for ch in ((inv or {}).get("chars") or {}).values():
+    for key, ch in ((inv or {}).get("chars") or {}).items():
         lvl = ch.get("level")
         for p in (q for q in ledger_professions(ch) if isinstance(q.get("name"), str)):
             rank, cap = p.get("rank"), p.get("max")
@@ -743,7 +754,11 @@ def training_prompts(inv: dict | None, cfg: dict, nxt: dict | None = None) -> li
             nr = next((r for r in ranks if r["cap"] > cap), None)
             if nr is None:
                 continue
-            opens = [x.get("name") or x.get("product_name") or x.get("recipe") for x in ((nxt or {}).get(p["name"]) or [])[:2]]
+            best = ((reach or {}).get(p["name"]) or {}).get("char")
+            mine = best is None or best == (ch.get("name") or key)
+
+            opens = [x.get("name") or x.get("product_name") or x.get("recipe")
+                     for x in ((nxt or {}).get(p["name"]) or [])[:2] if mine and _opened_by_skill(x, cap)]
             opens = [o for o in opens if o]
             if isinstance(lvl, (int, float)) and lvl < nr["level"]:
                 text = f"{nr['name']} {p['name']} needs level {nr['level']} ({ch.get('name')} is {int(lvl)}): you're {int(rank)}/{int(cap)}."
@@ -941,9 +956,28 @@ def craft_list(craft: pd.DataFrame, craft_profs: list[str], per_prof: int = 5, r
     return out
 
 
+def skill_guess(m: dict | None) -> int | None:
+    """Roughly the skill a recipe with no listed skill needs, from what it makes: 5 points a level of the level
+    needed to use the piece (a level-60 belt: 300), or of its item level where it has no level to use (a bag). The
+    Blizzard API lists Forever's recipes without their skill; None when the product says nothing either."""
+    m = m or {}
+    for key in ("req_level", "level"):
+        v = m.get(key)
+        if isinstance(v, (int, float)) and not pd.isna(v) and v > 1:
+            return int(min(300, 5 * v))
+    return None
+
+
+SKILL_GUESS_MARGIN = 25     # a guessed skill may be this far over his own before the recipe is left out
+
+
 def recipes_to_learn(craft: pd.DataFrame, craft_profs: list[str], reach: dict[str, dict] | None,
-                     known: dict[str, set[str]] | None, per_prof: int = 3) -> dict[str, list[dict]]:
-    """Profitable recipes at or under your skill that you haven't learned (or whose profession isn't synced)."""
+                     known: dict[str, set[str]] | None, per_prof: int = 3, meta: dict[int, dict] | None = None) -> dict[str, list[dict]]:
+    """Profitable recipes at or under your skill that you haven't learned (or whose profession isn't synced).
+
+    A recipe whose skill is not listed is judged by what it makes (`skill_guess`): on Dec 19 a tailor at 126 was
+    shown Belt of the Archmage (a level-60 belt, 422g of "profit") and an enchanter at 200 the level-60 relics, since
+    an unknown skill passed as 0."""
     if craft is None or craft.empty:
         return {}
     c = craft[(craft["profit"] > 0) & (craft["sold_day"] >= 2) & (craft["margin"] >= 0.2)]
@@ -952,12 +986,19 @@ def recipes_to_learn(craft: pd.DataFrame, craft_profs: list[str], reach: dict[st
         have = (known or {}).get(prof) or set()
         sk = ((reach or {}).get(prof) or {}).get("skill")
         sub = c[(c["profession"] == prof) & ~c["recipe"].isin(have) & ~c["product_name"].isin(have)]
+        guess = pd.Series([skill_guess((meta or {}).get(int(i))) for i in sub["product"]], index=sub.index, dtype="float64")
         if sk is not None and "skill" in sub:
-            sub = sub[sub["skill"].fillna(0) <= sk]
+            listed = sub["skill"].astype("float64")
+            sub = sub[(listed.fillna(0) <= sk) & (listed.notna() | guess.isna() | (guess <= sk + SKILL_GUESS_MARGIN))]
         sub = sub.sort_values("profit_day_cap", ascending=False, kind="stable").drop_duplicates("recipe").head(per_prof)
-        rows = [{"recipe": r.recipe, "product": int(r.product), "product_name": r.product_name, "profit": int(r.profit),
-                 "skill": None if pd.isna(getattr(r, "skill", None)) else int(r.skill),
-                 "recipe_source": getattr(r, "source", None) or "blizzard"} for r in sub.itertuples()]
+        rows = []
+        for r in sub.itertuples():
+            listed = None if pd.isna(getattr(r, "skill", None)) else int(r.skill)
+            row = {"recipe": r.recipe, "product": int(r.product), "product_name": r.product_name, "profit": int(r.profit),
+                   "skill": listed, "recipe_source": getattr(r, "source", None) or "blizzard"}
+            if listed is None and not pd.isna(guess.get(r.Index)):
+                row["skill_guess"] = int(guess[r.Index])
+            rows.append(row)
         if rows:
             out[prof] = rows
     return out
@@ -1197,10 +1238,10 @@ def build(settings, view, fc, meta, recipes, craft, book, synced_profs: set[str]
         "yields": yield_stats(loot, view, meta, cfg or {}, cut, now, catches=catches),
         "cook_or_sell": cook,
         "crafts": crafts,
-        "to_learn": recipes_to_learn(craft, profs["craft"], reach, known),
+        "to_learn": recipes_to_learn(craft, profs["craft"], reach, known, meta=meta),
         "unsynced": unsynced_professions(profs["craft"], known) if known else [],
         "next": nxt,
-        "training": training_prompts(inv, cfg or {}, nxt),
+        "training": training_prompts(inv, cfg or {}, nxt, reach),
         "bountiful_harvest": ((cfg or {}).get("bountiful_harvest") or {}).get("text"),
         "storage": {"steps": STORAGE_STEPS, "source": STORAGE_SOURCE},
     }

@@ -21,13 +21,13 @@ event_types:
       Blizzard for Onyxia. Natural flasks are raid-zone-specific. Pre-raid BoEs get a last bump, then are
       slowly replaced by raid loot.
     tags:
-      raid_consumable: {runup: 0.30, lead_days: 10, peak_days: 0, persist: 0.50, decay_days: 3, sd: 0.25, confidence: 0.4}
-      raid_melee: {runup: 0.30, lead_days: 10, peak_days: 0, persist: 0.50, decay_days: 3, sd: 0.25, confidence: 0.4}
+      raid_consumable: {runup: 0.30, lead_days: 10, peak_days: 0.5, persist: 0.50, decay_days: 2, sd: 0.25, confidence: 0.4}
+      raid_melee: {runup: 0.30, lead_days: 10, peak_days: 0.5, persist: 0.50, decay_days: 2, sd: 0.25, confidence: 0.4}
       raid_caster: {runup: 0.30, lead_days: 10, peak_days: 0, persist: 0.50, decay_days: 3, sd: 0.25, confidence: 0.4}
       raid_healer: {runup: 0.37, lead_days: 10, peak_days: 0, persist: 0.50, decay_days: 3, sd: 0.25, confidence: 0.4}
-      raid_tank: {runup: 0.25, lead_days: 10, peak_days: 0, persist: 0.45, decay_days: 3, sd: 0.25, confidence: 0.4}
+      raid_tank: {runup: 0.25, lead_days: 9, peak_days: 0, persist: 0.45, decay_days: 2, sd: 0.25, confidence: 0.4}
       raid_hunter: {runup: 0.25, lead_days: 10, peak_days: 0, persist: 0.45, decay_days: 3, sd: 0.25, confidence: 0.35}
-      resist_fire: {runup: 0.3, lead_days: 14, peak_days: 0, persist: 0.05, decay_days: 3, sd: 0.35, confidence: 0.35}
+      resist_fire: {runup: 0.3, lead_days: 14, peak_days: 0, persist: 0.2, decay_days: 2, sd: 0.35, confidence: 0.35}
       resist_frost: {runup: 0.35, lead_days: 10, peak_days: 0, persist: 0.5, decay_days: 7, sd: 0.5, confidence: 0.25}
       resist_nature: {runup: 0.35, lead_days: 10, peak_days: 0, persist: 0.5, decay_days: 7, sd: 0.5, confidence: 0.25}
       resist_shadow: {runup: 0.35, lead_days: 10, peak_days: 0, persist: 0.5, decay_days: 7, sd: 0.5, confidence: 0.25}
@@ -36,13 +36,19 @@ event_types:
       enchanting_mat: {runup: 0.2, lead_days: 6, peak_days: 0, persist: 0.6, decay_days: 7, sd: 0.15, confidence: 0.35}
       endgame_crafting: {runup: 0.08, lead_days: 10, peak_days: 0, persist: 0.0, decay_days: 3, sd: 0.15, confidence: 0.3}
       pre_raid_bis: {runup: -0.2, lead_days: 10, peak_days: 3, persist: 1.0, decay_days: 7, sd: 0.2, confidence: 0.35}
-      farm_herb: {runup: 0.35, lead_days: 10, peak_days: 0, persist: 0.50, decay_days: 3, sd: 0.15, confidence: 0.3}
+      farm_herb: {runup: 0.42, lead_days: 10, peak_days: 0.5, persist: 0.50, decay_days: 3, sd: 0.15, confidence: 0.3}
       farm_elemental: {runup: 0.0, lead_days: 10, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.20, confidence: 0.3}
       crafted_tier_mat: {runup: 0.2, lead_days: 0, peak_days: 21, persist: 0.6, decay_days: 30, sd: 0.3, confidence: 0.3}
   content_patch:
     rationale: New raids repeat the raid_unlock pattern at a smaller scale; new resistances unknown until datamined.
     inherit: raid_unlock
     scale: 0.8
+    tags:
+      resist_fire: {runup: 0.38, lead_days: 5, peak_days: 1, persist: 0.5, decay_days: 10, sd: 0.6, confidence: 0.2}
+      resist_frost: {runup: 0.38, lead_days: 5, peak_days: 1, persist: 0.5, decay_days: 10, sd: 0.6, confidence: 0.2}
+      resist_nature: {runup: 0.38, lead_days: 5, peak_days: 1, persist: 0.5, decay_days: 10, sd: 0.6, confidence: 0.2}
+      resist_shadow: {runup: 0.38, lead_days: 5, peak_days: 1, persist: 0.5, decay_days: 10, sd: 0.6, confidence: 0.2}
+      resist_arcane: {runup: 0.38, lead_days: 5, peak_days: 1, persist: 0.5, decay_days: 10, sd: 0.6, confidence: 0.2}
   profession_update:
     rationale: New recipes create demand for leveling and endgame mats; old recipe outputs can lose value.
     tags:
