@@ -33,6 +33,7 @@ Read this block first; the Dec 20 block below keeps the rules and history.
 | 166 | Freeze the leather and raid-herb cards | conflicts with main; a frozen card, so his word |
 | 175 | Gold budget: class training at its Forever cost (87.5g) | his word (a gold-budget number) |
 | 172 | This review's docs (hours, two rules, this table) | veto ends Dec 22, about 2:20 pm Phoenix |
+| 181 | Priest reference: raid debuff types a priest can remove (docs only) | veto ends Dec 26, about 1:05 am Phoenix |
 
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
