@@ -1599,3 +1599,6 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
 - Dec 25: his second spec is Shadow, for questing (owner). Added Lobster Stew (20, tier 2: Well Fed +28 spell damage
   and +5% kill XP for ~5s, Wowhead Forever tooltip checked) and Lesser Wizard Oil (5, tier 3); Elixir of Shadow Power
   and Arcane Elixir shown as optional (tier 4, ~90s and ~58s an hour); Bat Hachee optional (Lobster Stew does its job).
+  Same day (owner: consumables for both Holy and Shadow until 60): one Well Fed at a time, so Sage's Tea is the Holy
+  food and Lobster Stew the Shadow one; Wicked Smoothie and Bat Hachee made optional; Wizard Oil added as optional.
+  Tooltips from Wowhead's Forever tooltip endpoint, Dec 25: Shadow Power and Arcane Elixir last an hour.
