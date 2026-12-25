@@ -10,7 +10,8 @@ work; Goblin Ledger adds what Auctionator doesn't know.
 Files (TOC order): `WowGold_Data.lua` (the data, inert), `WowGold.lua` (recording, events, the JSON reader),
 `Widgets.lua` (templates, coins, rows, the scrolling list), `UI.lua` (tooltip, shared summaries, login, slash commands),
 `Merchant.lua` (the merchant floor), `QuestLog.lua` (the ledger window), `Consumables.lua` (the consumables kits), `AHPanel.lua` (the auction house panel and the
-toast), `Minimap.lua` (minimap button, addon compartment, key bindings), `Options.lua` (settings, `/gl debug`), plus
+toast), `Minimap.lua` (minimap button, addon compartment, key bindings), `Options.lua` (settings, `/gl debug`),
+`Trainer.lua`, `Rewards.lua`, `Pace.lua` and `Town.lua` (0.10.0: "Leveling help" below), plus
 `Bindings.xml` (loaded by the game, not listed in the TOC). Both TOCs list the same files.
 
 ## Opening it
@@ -33,6 +34,9 @@ toast), `Minimap.lua` (minimap button, addon compartment, key bindings), `Option
 | `/gl kit` | the consumables you're short of for your level, from need to nice to have, in chat (at the auction house it also rebuilds their Auctionator list); `/gl kit budget 5` sets the restock budget in gold (0: no limit) |
 | `/gl minimap` | show or hide the minimap coin |
 | `/gl scale 1.1`, `/gl reset` | window scale (0.6-1.5); put the windows back |
+| `/gl xp` | this session's XP an hour, when the next level comes at that pace, rested XP, the hours left to 60 (0.10.0) |
+| `/gl train` | what your class trainer costs level by level to 60, from the last time you opened its window (0.10.0) |
+| `/gl town` | what is worth doing before you leave town: restock, train, repair, disenchant, bags (0.10.0) |
 | `/gl debug` | write a report of every screen into `WowGoldDB.uiReport` (below); `/reload` sends it |
 | `/gl dump [page]` | print a page as plain text in chat |
 | `/gl bug`, `/gl bug <what happened>` | report a problem: a window to write it in (or saved at once); it becomes a GitHub issue after the next sync, and the window gives a line to paste into Discord when this computer has no sync |
@@ -222,10 +226,61 @@ quick sell doesn't lose them. Nothing is clicked for you. Settings: "Disenchant,
   disenchanting guide, Mobalytics, Wowhead's Forever leveling guide; Classic's skill per tier doesn't apply). A
   character without Enchanting gets no disenchant call.
 
+## Leveling help (0.10.0; waits on an in-game test)
+Four chat lines for the road to 60, each built on what the addon already reads. None of them clicks, learns, picks
+or buys anything (rule 3); `tests/test_addon_coach.py` runs them in the mock client.
+
+**The trainer's bill** (`Trainer.lua`). Opening any trainer's window makes the addon read the list the window
+shows: each spell or recipe, its rank, the level it needs, its price, and whether you can learn it now. One line a
+visit: "Aelthalyste: 3 spells to learn now for 4g 20s (you have 10g 3s). Levels 49-60: 31 more, 58g. /gl train
+lists it by level." (with too little gold: "you have 3g: 1g 20s short"). `/gl train` prints the class trainer's
+bill level by level from the last reading, and what has come due since. The reading is saved on the character
+(`trainers[npc] = {at, npc, ts, line, lvl, un, api, s = {{n, r, lv, c, s, x}}}`, the eight newest trainers, 250
+lines each), so the sync gives the toolkit his real training cost: `wowgold training` prints it
+(`src/wowgold/training.py`; `ledger/inventory.json: chars.<key>.trainers`). This replaces the gold plan's widest
+guess (Dec 18: class training 48-60 about 60g, somewhere between 40g and 110g).
+- The window's filter is left alone. With "Unavailable" unticked only what you can learn now is listed, and the
+  line asks you to tick it.
+- A later rank of a talent you never took (Mind Flay for a Holy priest) is marked `x` and left out of the totals:
+  a line whose missing ability no other line of the window teaches. A rank that waits on the rank before it counts.
+- The class trainer is the newest trainer that is not a profession's and lists at least 8 lines (a riding or weapon
+  trainer has one or two). A profession trainer's recipes you can't learn yet "wait on skill".
+- Both shapes of `GetTrainerServiceInfo` are read (Classic: name, rank, kind; later clients: name, kind, texture,
+  level); `api` on the reading says which answered. **Not seen in the real client yet**: which shape Forever uses,
+  and whether its window lists the unavailable ranks to 60.
+
+**The quest reward pick** (`Rewards.lua`). At a quest that offers a choice of rewards, one line: "Reward: most gold
+is [Leather Vest of the Monkey], ~94s 21c disenchanted; Wrist of the Owl 66s 50c, Peacebloom 25c. But [Hood of the
+Eagle] (item level 52 against your 50) may be an upgrade." The values are the gear tooltip's (the client's merchant
+price; the disenchant table at synced prices less the cut, only with Enchanting; the auction house only for a
+reward that doesn't bind and clearly beats the rest); anything that isn't gear counts at its merchant price times
+the count, or its market price when it can be sold. Rewards within 1s of each other: "sell for about the same".
+Once a quest; a reward the client hasn't loaded is looked at again when it arrives. You click the reward.
+
+**Your pace, live** (`Pace.lua`). The toolkit's level-60 date comes from synced XP samples; `/gl xp` says what the
+session you are playing pays: "This session: +14k XP in 1 h 00 min, 14k an hour logged in (28k an hour in play).
+Level 48 in about 4 h 26 min at that." and "To 60: 2.12M XP, 151 h at this session's pace, 95 h at 22k an hour (your
+measured rate). Jan 12 is 24 days away: 3.9 hours a day." Two rates because much logged-in time is away from the
+keyboard: XP over the time since login (the toolkit's basis), and XP over the time between gains, leaving out gaps
+over five minutes. The leveling row's tooltip in the ledger gains the session line. No polling: it counts on the
+XP events the game sends. On a **level up**, two lines at most: "Level 48. 12 to go to 60, 2.05M XP, about 91 h of
+play. Jan 12 needs 3.8 hours a day." and "Training: 3 spells waiting, 7g 10s (you have 3g); new in your kit:
+Superior Mana Potion x10." (the trainer's last reading; the kit lines that start at the new level).
+
+**The town check** (`Town.lua`). Arriving in a rest area (a city or an inn: walking in, a hearthstone, a boat), one
+line when there is something to do: "In town: restock 3 consumables (~1g 20s; /gl kit), train 4 spells (6g 10s),
+repair (your most worn piece is at 25%), disenchant 2 pieces before you sell (~1g 30s), only 2 bag slots free."
+Nothing to do: nothing said. Not at login (the login summary speaks there), and at most once in 15 minutes.
+`/gl town` prints it any time.
+
+Settings: "Quest reward pick" (`rewardHint`) and "Town check and level-up lines" (`nudges`), both on. The trainer
+line is always said (it answers a window you opened). `/gl debug` carries what each would say now.
+
 ## Settings
 Options > AddOns > Goblin Ledger (the game's Settings panel; a small window of its own on a client without it), the
 gear in the ledger, right-click on the coin, or `/gl options`: the auction house panel (on), the flip toast (on), also
-open the ledger at the auction house (off), the login summary (on), the tooltip line (on), disenchant/auction/vendor on gear (on), the minimap coin (on), window
+open the ledger at the auction house (off), the login summary (on), the tooltip line (on), disenchant/auction/vendor on gear (on), the quest reward pick (on), the town check and
+level-up lines (on), the minimap coin (on), window
 scale, and reset positions. All in `WowGoldDB.ui` (a few values; the old `showPlanAtAH` moves to `ledgerAtAH`).
 
 ## Safety and the client

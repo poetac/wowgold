@@ -558,6 +558,17 @@ def cmd_forecast_shadow_report(a) -> int:
     return 0
 
 
+def cmd_training(a) -> int:
+    """What class training costs to 60, from the trainer's window as the addon read it (training.py)."""
+    from . import training
+    from .config import Paths
+    from .store import Store
+    p = Paths()
+    inv = Store(p.data, p.cache).read_json("ledger/inventory.json", {}) or {}
+    print(training.report(inv))
+    return 0
+
+
 def cmd_profession(a) -> int:
     """A profession's cheapest leveling path priced from the latest snapshots (profpath.py)."""
     from .profpath import main as prof_main
@@ -821,6 +832,8 @@ def main(argv: list[str] | None = None) -> int:
     pf.add_argument("--json", help="also write the plan as JSON here")
     pf.set_defaults(fn=cmd_profession)
 
+    sub.add_parser("training", help="what class training costs to 60, from the trainer's window the addon read") \
+        .set_defaults(fn=cmd_training)
     fc = sub.add_parser("forecast", help="the forecasts' own instruments")
     fcsub = fc.add_subparsers(dest="fccmd", required=True)
     fsr = fcsub.add_parser("shadow-report", help="live against the shadow model: WIS ratio, coverage, by horizon")

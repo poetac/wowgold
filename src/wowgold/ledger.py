@@ -688,6 +688,9 @@ def _merge_char(merged: dict, ch: dict, written: float | None = None) -> None:
                           if isinstance(r, dict) and isinstance(r.get("s"), (int, float)) and isinstance(r.get("v"), (int, float))}
         merged["repsAt"] = ch["repsAt"]
     _merge_sheet(merged, ch)
+    # the trainers' windows he opened (addon 0.10.0, Trainer.lua): the newer reading of each trainer wins
+    from .training import merge as merge_trainers
+    merge_trainers(merged, ch.get("trainers"))
     for k in ("professions", "recipes"):
         if ch.get(k) and fresh:
             merged[k] = ch[k]
