@@ -67,6 +67,11 @@ lists:
       - {item: Major Healing Potion, qty: 2, group: extra, note: 1 a night for a bad pull}
       - {item: Greater Nature Protection Potion, qty: 1, group: extra, note: "Barrow Deeps' spider bosses (poison); Hyjal's nature bosses"}
       - {item: Greater Frost Protection Potion, qty: 1, group: extra, note: Chillhowl's Blizzard (Barrow Deeps)}
+      # Dec 25 (the min-max pass, notes-2026-12-25-minmax/07-raids.md, from boss guides: unchecked in a raid): one
+      # Arcane potion for Amethrax's double geode pulse, the best single use of a protection potion in Barrow Deeps.
+      # Left off to keep the list short (owner, Dec 14): Sacred Candles (a reagent merchant sells them, and only once
+      # he has Prayer of Fortitude 2 or Prayer of Spirit) and a second Fire potion a kill (Onyxia's line holds 3).
+      - {item: Greater Arcane Protection Potion, qty: 1, group: extra, note: Amethrax's geode pulses (Barrow Deeps)}
       # once attuned for Onyxia (late January): its own date, so its own trip
       - {item: Greater Fire Protection Potion, qty: 3, group: later, need_by: 2027-01-26, note: For Onyxia}
       # named in the document, not on your auction house on Dec 5: watched until they are listed, then give them a qty.
