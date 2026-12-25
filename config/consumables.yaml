@@ -40,6 +40,9 @@ kits:
   #   - One elixir per stat counts (the strongest) and a scroll counts as its stat's elixir, so Elixir of Intellect
   #     (+10) and Elixir of the Sages (13447: +18 Int and Spirit, no crit; Spirit lost under Divine Spirit) are off the
   #     list, with the Spirit and Intellect foods and the lesser spell damage elixirs.
+  #   - Camping (owner, Dec 25: "based on all recent findings update the auction buy recommendations"): the fire and
+  #     the Fish Bowl are tier 1, since +8% to every stat for an hour costs about 3s; Camp Tents are for a
+  #     leatherworker in the group to place (he has no Leatherworking), each worth 2.5% of a level.
   #   - Elixir of the Mongoose: the simulator's data gives its 2% crit the same aura as the 1.2g Owl's, spells
   #     included; one bottle to test on his character sheet.
   # Quantities cover about 5 dungeon runs plus a few evenings of questing. An upgrade sits under the line it replaces.
@@ -54,22 +57,27 @@ kits:
       - {item: Lobster Stew, qty: 20, from: 45, tier: 1, note: "Shadow food. Well Fed: +28 spell damage and +5% kill XP for 15 min, about 5s. The XP is the point"}
       - {item: Sage's Tea, qty: 15, from: 45, tier: 1, note: "Holy food and drink. Water's mana, then Well Fed: +44 healing for 15 min. About 10s"}
       - {item: Morning Glory Dew, qty: 20, from: 45, tier: 1, note: "Plain water for Shadow, the best you can buy to 60; about 4s"}
+      # Camp (research/priest/notes-2026-12-25/10-camping.md): a feature needs its profession to place, so his own is the
+      # Fish Bowl (Fishing); the fire is Cooking 1. One feature an hour, a minute's sitting, the buff lasts the hour.
+      - {item: Basic Campfire Kit, qty: 20, tier: 1, note: "The camp's fire, about 1s. Place it at a drink break once an hour, then the Fish Bowl"}
+      - {item: Fish Bowl, qty: 20, tier: 1, note: "Both specs. Sit 1 min by it: +8% all stats for an hour, about 2s. More than any elixir here"}
       # Worth it: the Holy kit, one of each elixir kind.
       - {item: Lesser Mana Oil, qty: 2, from: 40, tier: 2, note: "Holy. 10 mana per 5 sec and +20 healing, 30 min a charge, 5 charges a bottle. The best mana oil there is"}
       - {item: Lesser Mageblood Elixir, qty: 5, to: 54, tier: 2, note: "Holy. 6 mana per 5 sec for an hour, about 4s. The Greater takes over at 55"}
       - {item: Greater Mageblood Elixir, qty: 5, from: 55, tier: 2, note: "Holy. 20 mana per 5 sec for an hour, about 56s: worth about 60 healing power on a long fight"}
       - {item: Lesser Cleric's Elixir, qty: 5, from: 25, to: 54, tier: 2, note: "Holy. +20 healing for an hour, about 8s. Cleric's (+30) is 64s; the Greater at 55 is cheaper and better"}
       - {item: Greater Cleric's Elixir, qty: 5, from: 55, tier: 2, note: "Holy. +40 healing for an hour, about 27s"}
-      - {item: Elixir of Greater Intellect, qty: 5, from: 37, to: 59, tier: 2, note: "Both specs. +25 Intellect for an hour, about 25s. Nothing under a mage's Arcane Intellect; no other Intellect elixir or scroll counts beside it"}
+      - {item: Elixir of Greater Intellect, qty: 5, from: 37, to: 59, tier: 2, note: "Both specs. +25 Intellect for an hour, about 25s. Nothing under Arcane Intellect; no other Int elixir or scroll adds"}
       - {item: Superior Mana Potion, qty: 10, from: 41, tier: 2, note: "Holy bosses. 900-1,500 mana, about 26s. Major Mana takes over for raids"}
       # Nice to have.
       - {item: Wizard Oil, qty: 1, from: 40, tier: 3, note: "Shadow. +24 spell damage and healing, 5 charges for about 45s: about +0.7% XP an hour"}
       - {item: Elixir of Greater Defense, qty: 5, from: 43, tier: 3, note: "Both specs. +450 armor for an hour, about 8s; works beside Inner Fire (you tested it). Safety, not speed"}
-      - {item: Elixir of the Mongoose, qty: 1, from: 46, tier: 3, note: "Test: read spell crit before and after. If it moves 2%, this is the crit elixir for hard runs and raids (about 31s; the Owl is 1.2g)"}
+      - {item: Elixir of the Mongoose, qty: 1, from: 46, tier: 3, note: "Test: read spell crit before and after. If it moves 2%, it is the raid crit elixir for 31s (the Owl is 1.2g)"}
       - {item: Major Healing Potion, qty: 3, from: 55, tier: 3, note: "1,313-2,188 health for about 22s: dungeon pulls only"}
       - {item: Sweetpaw Jam, qty: 10, from: 55, tier: 3, note: "Questing in Hyjal. Well Fed, +5% kill XP, 15% run speed there. About 5s"}
+      - {item: Camp Tent, qty: 10, tier: 3, note: "Not yours to place (Leatherworking). Hand one to a leatherworker in your group: rested XP worth 10 min of play. About 2s"}
       # Probably don't need: use what you hold, do not restock.
-      - {item: Elixir of Shadow Power, from: 40, tier: 4, note: "Shadow. +40 Shadow damage for an hour, about 50s: about +1.2% XP an hour. Elites and dense camps. Counts beside an Arcane elixir"}
+      - {item: Elixir of Shadow Power, from: 40, tier: 4, note: "Shadow. +40 Shadow damage for an hour, about 50s: +1.2% XP an hour. Elites, dense camps. Counts beside an Arcane elixir"}
       - {item: Greater Arcane Elixir, from: 47, tier: 4, note: "Shadow. +35 spell damage for an hour, about 82s: about +1.1% XP an hour"}
       - {item: Greater Mana Potion, tier: 4, note: "700-900 mana, about 2s. Drink the ones you hold while questing"}
       - {item: Major Mana Potion, from: 49, tier: 4, note: "1,350-2,250 mana for about 78s; the raid kit carries it at 60"}
