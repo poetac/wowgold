@@ -50,14 +50,21 @@ kits:
       - {item: Sage's Tea, qty: 10, from: 45, tier: 2, note: "Dungeons. Water's mana, then +44 healing and +5% kill XP. About 10s"}
       - {item: Lesser Mageblood Elixir, qty: 5, tier: 2, note: "Dungeons. 6 mana per 5 sec for an hour for about 4s. 1 a run"}
       - {item: Lesser Mana Oil, qty: 5, from: 40, tier: 2, note: "Dungeons. On your weapon: 10 mp5 and +20 healing for 30 min. About 15s"}
+      # Dec 25 (owner: "shadow and holy are my two specs"): Shadow for questing. Lines marked Shadow are for that spec;
+      # the kit is per class, so both specs see them. Tooltips: Wowhead's Forever pages (Baked Salmon, Lobster Stew,
+      # checked Dec 25). Prices house 114, Dec 25 03:16 UTC.
+      - {item: Lobster Stew, qty: 20, from: 45, tier: 2, note: "Shadow questing food. Well Fed: +28 spell damage for 15 min and +5% kill XP. About 5s; Baked Salmon is the same at 7s"}
       - {item: Major Healing Potion, qty: 3, from: 55, tier: 2, note: "1,313-2,188 health for about 23s: dungeon pulls only; questing keeps Superior"}
       # Nice to have.
       - {item: Wicked Smoothie, qty: 10, from: 45, tier: 3, note: "Questing, instead of water: +20 Spirit and +5% kill XP. About 17s"}
-      - {item: Bat Hachee, qty: 10, from: 45, tier: 3, note: "+5% kill XP for about 9s; you eat it (10 in four weeks)"}
       - {item: Superior Mana Potion, qty: 2, from: 41, tier: 3, note: "900-1,500 mana for about 32s; a Greater does most of that for 2s. Long boss fights"}
       - {item: Greater Mageblood Elixir, qty: 3, from: 55, tier: 3, note: "Dungeons. 20 mp5 for an hour, but about 65s each: the hard runs"}
       - {item: Sweetpaw Jam, qty: 10, from: 55, tier: 3, note: "Questing in Hyjal. Well Fed, +5% kill XP, 15% run speed there. About 5s"}
+      - {item: Lesser Wizard Oil, qty: 5, from: 30, tier: 3, note: "Shadow questing. On your weapon: +16 spell damage for 30 min, about 11s (you can make it). Holy's Lesser Mana Oil takes the same slot"}
       # Probably don't need.
+      - {item: Bat Hachee, from: 45, tier: 4, note: "+5% kill XP, but Lobster Stew gives that plus 28 spell damage for less. Well Fed doesn't stack: one food at a time"}
+      - {item: Elixir of Shadow Power, from: 40, tier: 4, note: "Shadow. +40 Shadow damage for about 45s: about 90s an hour of questing, for a few percent faster kills"}
+      - {item: Arcane Elixir, from: 37, tier: 4, note: "Shadow. +20 spell damage for about 29s; a hard elite or a dungeon as Shadow"}
       - {item: Major Mana Potion, qty: 2, from: 49, tier: 4, note: "1,350-2,250 mana for about 86s; the raid kit carries it at 60"}
       - {item: Cleric's Elixir, qty: 2, from: 45, to: 54, tier: 4, note: "+30 healing for an hour, about 66s: only a run you can't heal"}
       - {item: Greater Cleric's Elixir, qty: 2, from: 55, tier: 4, note: "+40 healing for an hour, about 37s: only a run you can't heal"}
