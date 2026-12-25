@@ -30,7 +30,6 @@ Read this block first; the Dec 20 block below keeps the rules and history.
 | 161 | Addon 0.10.0: trainer bill, reward pick, `/gl xp`, town check | his in-game test (combined build) |
 | 170 | Goblin Scout 0.3.1, a slice per frame | his in-game test (combined build) |
 | 176 | `wowgold profession`: bolts made for a craft give skill points too | 24-hour veto window, ends Dec 25 9:30 pm Phoenix |
-| 185 | `docs/FOREVER-SYSTEMS.md`: every Forever system, what it does for his characters, told or not (docs only) | 24-hour veto window, ends Dec 26 2:30 am Phoenix |
 | 153 | Post-hour advice | conflicts with main; needs a merge by its thread |
 | 166 | Freeze the leather and raid-herb cards | conflicts with main; a frozen card, so his word |
 | 175 | Gold budget: class training at its Forever cost (87.5g) | his word (a gold-budget number) |
@@ -120,6 +119,15 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 25: camping read as something he uses (thread "Pick camping gear worth carrying")
+Owner: "camp tent ... research it and find out what i should buy given my trades", then asked why nobody had told him.
+The camp objects were filed Nov 29 as auction house goods only. `research/priest/notes-2026-12-25/10-camping.md` and
+section 7a of the priest reference now read them from their Forever tooltips and his records: a feature needs its
+profession to place (he cannot place a tent), his own pick is the Fish Bowl (+8% stats), a tent from someone else's
+camp pays 2.5% of a level (his rested pool drains by a kill's whole XP; the three "unexplained" rested jumps in the
+lost-time study were tents), and he already keeps the Cozy Sleeping Bag up (92 of 107 turn-ins at base x 1.03).
+Open: whether camp buffs survive a raid door or a battleground; what the Arcane Salvager and Fishing Hut really give.
 
 ### Dec 25: gold from 53 into raiding (thread "Plan gold from 53 through raiding")
 - Owner, Dec 25: spend the night on the project's goals; tonight's new work may merge without waiting for him; at 60

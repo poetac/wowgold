@@ -8,7 +8,7 @@ specs). It replaces nothing in `research/coach-2026-12-14/`; where the two diffe
 **How it was made.** Ten research passes read about 300 guide pages (Method, Icy Veins, Warcraft Tavern, Timesaver,
 RankedBoost, ConquestCapped, Wowhead, wow.gg, Blizzard's posts); their full notes, with every source link, are in
 `notes-2026-12-25/` (01 Holy guides, 02 Shadow guides, 03 consumables, 04 enchants, 05 healer gear, 06 Shadow gear,
-07 mechanics, 08 raid prep, 09 leveling). Then about 290 item and spell tooltips were read on Forever's own data
+07 mechanics, 08 raid prep, 09 leveling; 10 camping, added later the same day). Then about 290 item and spell tooltips were read on Forever's own data
 (`nether.wowhead.com/forever/tooltip/item|spell/<id>`, Dec 25). Prices are house 114, Dec 25 03:16 UTC.
 
 **Grades.** **T** = Forever tooltip read Dec 25 (as good as the game's own). **A** = a Blizzard post. **B** = a
@@ -193,6 +193,21 @@ Sta; Tailoring 295, priest only). Reals pieces need 60. Without gold the T0.5 ro
   clear each dungeon once with all its quests. No XP event is announced before Jan 12. New dungeons in range: Alcaz
   Island Prison (48-55), Blackmaw Hold (55-60).
 
+## 7a. Camping (notes 10; T unless marked)
+
+- **A camp feature needs its profession to place, not only to make.** He can place the Fish Bowl (Fishing), the
+  Enchanted Lute (Enchanting), the Faction Banner (Tailoring) and the First Aid Kit, and build the fire (Cooking). He
+  cannot place a Camp Tent (Leatherworking 20), Mana Well (Alchemy), Camp Chair (Skinning) or Incense Candle (Herbalism).
+- One feature per player per hour (shared cooldown); sit one minute at any camp, anyone's, for an hour of its buffs.
+  Since Dec 18 a camp buff counts as 0 under its class twin and returns after: his own Divine Spirit zeroes the Banner
+  and his Fortitude the First Aid Kit. **His feature is the Fish Bowl, +8% all stats** (zero only under Blessing of Kings).
+- **Camp Tent**: rested XP up to 5% of a level, once an hour, from other players' camps only. His pool drains by a
+  kill's whole XP (OWN), so a tent pays 2.5% of a level: 4.2k XP at 53, ten minutes of his play. Works in dungeons (OWN).
+- **Cozy Sleeping Bag**: he has it and keeps it up; +3% applies to quest XP too (OWN: 92 of 107 turn-ins at base x 1.03).
+- Carry: 20 Basic Campfire Kits (1s 20c each) and 20 Fish Bowls (1s 81c); optionally 10 Camp Tents (2s 27c) to hand
+  to a leatherworker in the group. Skip the bigger kits and every blueprint.
+- Unknown: whether camp buffs survive a raid door or a battleground (no source confirms; test once).
+
 ## 7. Corrections to what earlier sessions told him
 
 1. Spiritual Guidance gives 8% of Spirit as damage, not 25%.
@@ -216,3 +231,5 @@ Sta; Tailoring 295, priest only). Reals pieces need 60. Without gold the T0.5 ro
 5. Hover "of the Channeler", "of the Elder", "of the Prophet", "of Healing" and "of Shadow Wrath" greens on the
    auction house: what does each suffix give?
 6. Cannibalize in Shadowform: does it work?
+7. Camp buffs: do they survive entering a raid and a battleground? Does lying in the sleeping bag beside a fire count
+   as sitting at it?

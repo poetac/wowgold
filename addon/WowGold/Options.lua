@@ -13,6 +13,8 @@ local DEFAULTS = {
 	login = true,          -- the one- or two-line summary in chat when you log in
 	tooltip = true,        -- Goblin Ledger's line on item tooltips
 	lootHint = true,       -- disenchant, auction or vendor on gear tooltips, and at a merchant (Loot.lua)
+	rewardHint = true,     -- which quest reward is worth the most gold, and which may be an upgrade (Rewards.lua)
+	nudges = true,         -- the town check on arriving in a rest area and the level-up lines (Town.lua, Pace.lua)
 	scale = 1,
 }
 local fallbackUI = nil
@@ -51,6 +53,8 @@ local CHECKS = {
 	{ "login", "Summary in chat when you log in", "Gold to your goal and what to do today, in two lines." },
 	{ "tooltip", "Goblin Ledger line on item tooltips", "The market price we track and, when it matters, a wager or the merchant floor." },
 	{ "lootHint", "Disenchant, auction or vendor on gear", "Green+ gear: which pays most and what each is worth; at a merchant, what to disenchant." },
+	{ "rewardHint", "Quest reward pick", "At a quest with a choice of rewards: which is worth the most gold and which may be an upgrade." },
+	{ "nudges", "Town check and level-up lines", "Arriving in town: what to restock, train, repair or disenchant. On a level up: what is left to 60." },
 	{ "minimap", "Coin button by the minimap", "Click: the ledger. Right-click: these settings. Drag it round the edge." },
 }
 
@@ -102,7 +106,7 @@ function O:Build()
 	if about.SetWordWrap then about:SetWordWrap(true) end
 	about:SetText("Your goblin bookkeeper. It never acts on its own: every purchase and sale is a click of yours.")
 	p.checks = {}
-	local y = -64
+	local y = -60   -- nine rows of 38 end where the seven rows of 44 did before 0.10.0
 	for _, c in ipairs(CHECKS) do
 		local cb, tpl = W.Frame("CheckButton", nil, p, "UICheckButtonTemplate", "InterfaceOptionsCheckButtonTemplate")
 		if not tpl then   -- a plain check box still needs its art
@@ -128,7 +132,7 @@ function O:Build()
 		cb:SetScript("OnShow", function(self) self:SetChecked(O.Get(self.key)) end)
 		cb:SetChecked(O.Get(c[1]))
 		p.checks[c[1]] = cb
-		y = y - 44
+		y = y - 38
 	end
 	p.scaleText = W.Text(p, "GameFontHighlight", "LEFT")
 	p.scaleText:SetPoint("TOPLEFT", p, "TOPLEFT", 20, y - 6)
@@ -245,6 +249,21 @@ function WG:WriteReport()
 			tostring(sheet.talents), tostring(sheet.currency)))
 		add(string.format("legacy %s, achievements %s, explored zones %s", tostring(sheet.legacy), tostring(sheet.ach),
 			tostring(sheet.explored)))
+	end
+	-- what the newer chat lines would say now, so they can be checked without the game
+	if WG.Trainer then
+		local c = WG.Char and WG.Char()
+		local n = 0
+		for _ in pairs((c and type(c.trainers) == "table" and c.trainers) or {}) do n = n + 1 end
+		add("trainers read: " .. n)
+		for _, l in ipairs(WG.Trainer.ChatLines()) do add("  " .. W.Plain(l)) end
+	end
+	if WG.Pace then for _, l in ipairs(WG.Pace.ChatLines()) do add("xp: " .. W.Plain(l)) end end
+	if WG.Town then
+		add(string.format("town: resting %s; %s", tostring(WG.Town.resting), W.Plain(WG.Town.ChatLines()[1])))
+	end
+	if WG.Rewards and WG.Rewards.last then
+		add(string.format("last reward pick (%s): %s", date("%H:%M", WG.Rewards.last.at or 0), W.Plain(tostring(WG.Rewards.last.line))))
 	end
 	add(string.format("tooltip hook: %s; compartment: %s", tostring(WG.tooltipHook), tostring(_G.AddonCompartmentFrame ~= nil)))
 	local mb = WG.MinimapButton and WG.MinimapButton.button

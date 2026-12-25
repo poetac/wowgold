@@ -1638,6 +1638,7 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
 - **Alternatives**: reopening the War Chest as rule 2 read (25g set aside from 6g); leaving the goal open (the plan
   keeps listing a buy he has made).
 
+<<<<<<< HEAD
 ## Dec 25, 2026: a systems checklist, so a Forever feature is never filed only as goods again
 - **Context**: owner, Dec 25: "the camping is a big part of the game and you managed not to know about it?" Camping was
   in the research update of Nov 29 as auction items, and the Dec 25 leveling notes listed its guide as not fetched;
@@ -1648,3 +1649,14 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   a date and a place.
 - **Alternatives**: a memory note only (the Dec 25 one exists, but a scheduled session reads the repository first);
   a check in code (nothing to compute: the gap was a question nobody asked).
+=======
+
+## Dec 25, 2026: camp objects are also advice, not only goods
+- **Context**: owner, Dec 25: "the camping is a big part of the game and you managed not to know about it?" The camp
+  objects were in `config/universe.yaml` since Nov 29 with their buffs, but no advice for the priest ever read them.
+- **Decided** (a session's fix under his Dec 25 permission for that night's work): the priest reference carries a
+  camping section (7a) from the items' Forever tooltips and his records; advice about leveling pace or raid buffs
+  checks it. Nothing in settings, the universe or the addon changed.
+- **Alternatives**: a plan line or addon reminder for the hourly camp (an addon change, so it waits for his word).
+
+>>>>>>> origin/main
