@@ -1668,3 +1668,16 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   hour ahead of the XP samples, found by the records pass).
 - **Alternatives**: keeping the per-silver kit (Spotted Yellowtail, Lesser Arcane): cheaper by about 17s an hour of
   questing, but more kinds in his bags, which he asked to end.
+
+## Dec 25, 2026 (night): camping joins the priest's auction buy list
+- **Context**: owner, Dec 25, 2:13 am: "Based on all recent findings update the auction buy recommendations (in addon)
+  so I know what to grab next time im there". The kit of the entry above already carried the night's consumable
+  findings; the camping findings (`research/priest/notes-2026-12-25/10-camping.md`) had reached no buy list.
+- **Decided** (his ask; tonight's work may merge without waiting): `config/consumables.yaml` leveling kit gains Basic
+  Campfire Kit 20 and Fish Bowl 20 at tier 1 (+8% to every stat for an hour for about 3s, more than any elixir on the
+  list) and Camp Tent 10 at tier 3 (he cannot place one; a leatherworker in his group can, and each is 2.5% of a
+  level). Three notes over the addon's 120 characters were shortened. Counted against his 12:35 am sync (6g 7s): at
+  53 the list is about 2g (13 Lobster Stew, 5 Lesser Cleric's, 1 Mongoose, the camp lines); at 55 the Greater elixirs,
+  Major Healing and Sweetpaw Jam add about 5.4g.
+- **Alternatives**: a Runecloth Reagent Bag (2.25g) and the gear buys are not kit lines: the addon counts bags, bank
+  and mail, not what is equipped, so a bought bag or robe would show as missing for good.

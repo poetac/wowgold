@@ -28,6 +28,8 @@ Read this block first; the Dec 20 block below keeps the rules and history.
   from the simulator's item database, raids, battleground PvP, addons. The owner's page:
   https://claude.ai/artifact/JZo2sJn1ZTioNAEJLbvh1N
 - The priest's leveling kit follows his rule "the best I can use, fewer kinds" (`config/consumables.yaml`).
+- The kit also carries the camp (Basic Campfire Kit, Fish Bowl; Camp Tents to hand to a leatherworker), from the
+  camping note, so the auction panel lists it (owner's ask, Dec 25 2:13 am).
 - Next: his two talent panes and character sheet (not synced) replace the models' guesses; `gear.py` weights,
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
