@@ -136,6 +136,8 @@ def goal_numbers(settings: Settings) -> dict:
             "trigger_gold": int(sw.get("gold") or TAILORING_TRIGGER_G),
             # the first Tailoring trip (tailoring230's first_trip_gold): the gold of the first batch of materials
             "trip_gold": _num((goals.get(TAILORING_GOAL_ID) or {}).get("first_trip_gold")),
+            # the switch is behind him (the goal is marked done): no date for it is forecast any more
+            "tailoring_done": bool((goals.get(TAILORING_GOAL_ID) or {}).get("done")),
             "trigger_skill": int(sw.get("to_skill") or TAILORING_TO_SKILL)}
 
 

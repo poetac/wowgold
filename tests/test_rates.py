@@ -167,3 +167,10 @@ def test_build_uses_the_history_until_accountant_has_enough_questing_hours(tmp_p
     assert fc["epic"]["mid"] >= fc["level60"]["mid"]
     text = "\n".join(rates.lines(r, fc))
     assert "Questing, live" in text and "Krol'dok Stronghold at 41" in text and "First Tailoring trip (21g)" in text
+    # a Tailoring switch that is done (the goal marked done in settings) is not dated any more: Dec 25, the page
+    # still said "First Tailoring trip (21g): Dec 26" to a tailor at 231
+    done = rates.forecasts(r, date(2026, 12, 18), 70000, settings,
+                           {"trip_gold": 21, "trigger_gold": 40, "epic_gold": 900, "tailoring_done": True},
+                           {"xp": 0, "xpMax": 129100}, 330000)
+    assert "trip" not in done and "switch" not in done and done["epic"]["mid"] == fc["epic"]["mid"]
+    assert "Tailoring" not in "\n".join(ln for ln in rates.lines(r, done) if ln.startswith("- "))
