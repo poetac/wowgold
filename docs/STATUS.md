@@ -64,7 +64,7 @@ Dec 25: every PR open before that night is merged (152, 153, 158, 161, 166, 170,
 that night's own work (181 to 191).
 | PR | What | Waits on |
 |----|------|----------|
-| (this one) | Level log repair (addon 0.11.1) and one Arcane potion on the raid list | its thread, CI |
+| 193 | Level log repair (addon 0.11.1) and one Arcane potion on the raid list | its thread, CI |
 
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
