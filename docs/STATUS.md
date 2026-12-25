@@ -19,15 +19,16 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   about 37g 60s every 95 hours (the first sold Dec 24); class training to 60 is about 14g and the raid kit's core
   is bought the week he first raids. Gold is a long-term goal (owner, Dec 19).
 - **Professions**: Enchanting stays at 225 until 60 (`capital.goals.professions_wait`). Tailoring goes to 300 on
-  the priest (owner, Dec 25; PR 188): Runecloth Belts to 254 any time (about 9g net when disenchanted), the rest
-  (about 240g) after the first raid week is paid for. The mage waits until the priest is 60, levels to 35 and stops: Tailoring only to
+  the priest (owner, Dec 25): Runecloth Belts to 254 any time (9g 41s net when disenchanted), the rest (about
+  240g; 252g in all staying home) after the first raid week is paid for (the gold study, section 7). The mage waits until the priest is 60, levels to 35 and stops: Tailoring only to
   Mooncloth, Alchemy kept, Skinning dropped (`owner.leaving`).
 - **At 60**: regular raiding as deep Holy, battleground healing, arena once it is released (owner, Dec 25).
 - **The War Chest is paused until he says `goal done warchest_go`** (rule 2). Every card is paper-traded.
 - **Addons**: the repository has Goblin Ledger 0.10.0 and Goblin Scout 0.3.1 (merged Dec 25 untested, on his word
   for that night); his game still runs 0.9.0 until he installs. 0.11.0 (quest log, talents, perks; PR 186) merged
   the same night.
-- **Reference to read before advising**: `research/priest/README.md` (the priest, camping included) and
+- **Reference to read before advising**: `research/priest/README.md` (the priest: camping in 7a, the min-max pass
+  in section 9; his kit in `config/consumables.yaml` follows "the best I can use, fewer kinds" and carries the camp) and
   `docs/FOREVER-SYSTEMS.md` (what each Forever system does for his characters).
 
 ## Where things stood on Dec 21, 2026 (the review)
@@ -59,14 +60,11 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-Dec 25: every PR open before that night is merged (152, 153, 158, 161, 166, 170, 176; log, Dec 25). Open now, from
-the threads of Dec 25 night (his word: that night's work may merge without waiting):
+Dec 25: every PR open before that night is merged (152, 153, 158, 161, 166, 170, 176; log, Dec 25), and so is
+that night's own work (182 to 191, except the one below).
 | PR | What | Waits on |
 |----|------|----------|
 | 181 | Priest reference: raid debuff types a priest can remove | its thread |
-| 188 | Tailoring to 300: the climb priced | its thread |
-| 189 | Priest min-max: the kit, the reference's second pass | its thread |
-| 190 | This alignment pass (screens, settings, docs) | its thread, CI |
 
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
