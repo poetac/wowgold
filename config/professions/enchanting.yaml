@@ -154,7 +154,8 @@ recipes:
   - [Lesser Eternal Wand, 245, 265, 265, 305, trainer, null, truesilver, {Lesser Eternal Essence: 1, Dream Dust: 1, Star Wood: 1}, {makes: Lesser Eternal Wand}]
   - [Enchanted Leather, 250, 250, 255, 260, trainer, 10000, truesilver, {Rugged Leather: 1, Lesser Eternal Essence: 1}, {makes: Enchanted Leather}]
   - [Enchanted Thorium Bar, 250, 250, 255, 260, trainer, 10000, truesilver, {Thorium Bar: 1, Dream Dust: 3}, {makes: Enchanted Thorium Bar}]
-  - [Lesser Mana Oil, 250, 260, 260, 280, trainer, null, truesilver, {Dream Dust: 1, Purple Lotus: 1, Crystal Vial: 1}, {makes: Lesser Mana Oil}]
+  # Dec 25: a vendor formula, not a trainer recipe (item 20754, 1g in Blizzard's item table; on house 114 at about 2g; the vendor is Kania, Cenarion Hold, per wow-professions, unchecked in game)
+  - [Lesser Mana Oil, 250, 260, 260, 280, vendor, 10000, truesilver, {Dream Dust: 1, Purple Lotus: 1, Crystal Vial: 1}, {makes: Lesser Mana Oil, where: "Kania (Cenarion Hold, Silithus), or the auction house", stop: Silithus, pattern: "Formula: Lesser Mana Oil"}]
   - [Enchant Gloves - Minor Haste, 250, 270, 290, 310, trainer, 6500, truesilver, {Large Radiant Shard: 1, Wildvine: 1}]
   - [Enchant Gloves - Riding Skill, 250, 270, 290, 310, drop, 0, truesilver, {Large Radiant Shard: 1, Dream Dust: 2}]
   - [Enchant Bracer - Greater Intellect, 255, 275, 295, 315, drop, 0, truesilver, {Lesser Eternal Essence: 2}, {tool_guess: true}]
@@ -162,8 +163,10 @@ recipes:
   - [Enchant Shield - Greater Stamina, 265, 285, 305, 325, vendor, 12000, truesilver, {Dream Dust: 6}, {faction: horde, where: "Daniel Bartlett (Tirisfal Glades, Undercity road)", stop: Undercity, pattern: "Formula: Enchant Shield - Greater Stamina"}]
   - [Smoking Heart of the Mountain, 265, 285, 285, 325, trainer, null, null, {Blood of the Mountain: 1, Essence of Fire: 1, Small Brilliant Shard: 3}, {makes: Smoking Heart of the Mountain}]
   - [Greater Eternal Wand, 275, 285, 285, 305, trainer, null, truesilver, {Greater Eternal Essence: 2, Illusion Dust: 1, Star Wood: 1}, {makes: Greater Eternal Wand}]
-  - [Wizard Oil, 275, 285, 285, 305, trainer, null, truesilver, {Illusion Dust: 3, Firebloom: 2, Crystal Vial: 1}, {makes: Wizard Oil}]
+  # Dec 25: a vendor formula (item 20755, 2g in Blizzard's item table; about 3g on house 114), as Lesser Mana Oil above
+  - [Wizard Oil, 275, 285, 285, 305, vendor, 20000, truesilver, {Illusion Dust: 3, Firebloom: 2, Crystal Vial: 1}, {makes: Wizard Oil, where: "Kania (Cenarion Hold, Silithus), or the auction house", stop: Silithus, pattern: "Formula: Wizard Oil"}]
   - [Enchant Chest - Major Stamina, 275, 295, 315, 335, vendor, 16000, truesilver, {Illusion Dust: 6, Small Brilliant Shard: 1}, {where: "Qia (Everlook, Winterspring)", stop: Winterspring, pattern: "Formula: Enchant Chest - Major Stamina", tool_guess: true}]
   - [Enchant Cloak - Superior Defense, 285, 305, 325, 345, vendor, 20000, truesilver, {Illusion Dust: 8}, {where: "Lorelae Wintersong (Moonglade)", stop: Moonglade, pattern: "Formula: Enchant Cloak - Superior Defense", tool_guess: true}]
   - [Enchant Bracer - Mana Regeneration, 290, 310, 330, 350, vendor, 28250, arcanite, {Illusion Dust: 16, Greater Eternal Essence: 4, Essence of Water: 2}, {where: "Argent Dawn quartermasters (Honored)", stop: Eastern Plaguelands, tool_guess: true}]
-  - [Runed Arcanite Rod, 290, 310, 310, 350, trainer, null, null, {Arcanite Rod: 1, Golden Pearl: 1, Illusion Dust: 10, Greater Eternal Essence: 4, Small Brilliant Shard: 4, Large Brilliant Shard: 2}, {makes: Runed Arcanite Rod}]
+  # Dec 25: a vendor formula (item 16243, binds when picked up), not a trainer recipe; its price is not read yet
+  - [Runed Arcanite Rod, 290, 310, 310, 350, vendor, null, null, {Arcanite Rod: 1, Golden Pearl: 1, Illusion Dust: 10, Greater Eternal Essence: 4, Small Brilliant Shard: 4, Large Brilliant Shard: 2}, {makes: Runed Arcanite Rod, where: "Lorelae Wintersong (Moonglade)", stop: Moonglade, pattern: "Formula: Runed Arcanite Rod"}]

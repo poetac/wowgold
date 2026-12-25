@@ -27,6 +27,7 @@
 items:
   # ---- the auction house, levels 39 to 57 (house 114 prices on Dec 6-12 in the doc)
   - {item: Cassandra's Grace, slot: head, healing: 44, use_at: 42, get: ah, where: "world drop, binds on equip", spi: 9}
+  - {item: Stormcloth Vest, slot: chest, healing: 58, use_at: 40, get: ah, where: "Tailoring, binds on equip; rarely listed", extra: "+10 spell damage; Forever tooltip (Nov 18 copy, read again Dec 14)"}
   - {item: Stormcloth Pants, slot: legs, healing: 15, use_at: 39, get: ah, where: "Tailoring, binds on equip", spi: 15, extra: "3 Stormcloth pieces: +10 Spi"}
   - {item: Stormcloth Shoulders, slot: shoulder, healing: 22, use_at: 44, get: ah, where: "Tailoring, binds on equip"}
   - {item: Stormcloth Boots, slot: feet, healing: 24, use_at: 45, get: ah, where: "Tailoring, binds on equip"}
@@ -97,7 +98,7 @@ items:
   - {item: Chimaera Wing Cape, slot: back, healing: 22, use_at: 60, get: quest, where: "Mount Hyjal: Bait the Beast (group)"}
   - {item: Yashiro's Spirit Bead, slot: off-hand, healing: 15, use_at: 60, get: quest, where: "Mount Hyjal: Yashiro's Windwalk (elite, group)", spi: 12}
   - {item: Fordring's Seal, slot: ring, healing: 37, use_at: 60, get: quest, where: "In Dreams, the end of the Western Plaguelands chain", int: 6}
-  - {item: Royal Seal of Eldre'Thalas, slot: trinket, healing: 22, use_at: 60, get: quest, where: "Holy Bologna: What the Light Won't Tell You, Dire Maul (priest version)", extra: "+16 Spi underground"}
+  - {item: Royal Seal of Eldre'Thalas, slot: trinket, healing: 22, use_at: 60, get: quest, where: "Holy Bologna: What the Light Won't Tell You, Dire Maul (priest version)", extra: "+16 Spi in cavernous or underground areas"}
 
   # ---- Pix Xizzix, Booty Bay: Tarnished Undermine Reals (one per level 55+ dungeon boss a day, after Show Me the Money!)
   - {item: Drape of Recovery, slot: back, healing: 31, use_at: 60, get: vendor, where: "Pix Xizzix, 75 Reals", mp5: 4}
@@ -118,7 +119,7 @@ enchants:
     effect: +11 healing
     skill: 210
     formula: "vendor, Friendly with Durotar Supply and Logistics"
-    reagents: {Greater Nether Essence: 3, Large Radiant Shard: 2, Dream Dust: 4, Pyrite: 4, Rosecap: 4}
+    reagents: {Greater Nether Essence: 3, Large Radiant Shard: 5, Dream Dust: 4, Pyrite: 4, Rosecap: 4}   # 5 shards, not 2: Wowhead's Forever tooltip and Blizzard's recipe table (Dec 25)
   - name: Weapon - Insight
     effect: "chance on cast: +100% Spirit for 10 s"
     skill: 140

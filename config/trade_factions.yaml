@@ -98,6 +98,8 @@ receipt: {name: "Forged Delivery Receipt", favor: 15, rep: 50, needs: friendly,
 # wow-professions for Cooking, research/coach-2026-12-14/facts.md for Tailoring). `skill` is the profession rank
 # the recipe needs; `standing` the trade faction's.
 favor_targets:
+  - {name: "Enchant Weapon - Insight", favor: 45, standing: neutral, profession: Enchanting, skill: 140,
+     why: "chance on cast: +100% Spirit for 10 s; no standing needed, his cheapest useful Favor buy"}
   - {name: "Enchant Necklace - Healing Power", favor: 120, standing: friendly, profession: Enchanting, skill: 210,
      why: "+11 healing on the neck: no other source"}
   - {name: "Twisting Essence Jar", favor: 120, standing: friendly, profession: Enchanting, skill: 220,
@@ -109,7 +111,7 @@ favor_targets:
   - {name: "Pattern: Gilded Sandals", favor: 90, standing: honored, profession: Tailoring, skill: 235,
      why: "+31 healing boots"}
   - {name: "Enchant Gloves - Holy Power", favor: 240, standing: honored, profession: Enchanting, skill: 300,
-     why: "healer glove enchant at 300"}
+     why: "Holy spell damage on gloves at 300 (not a healing enchant: Forever tooltip, Dec 25)"}
   - {name: "Enchant 2H Weapon - Mighty Healing Power", favor: 240, standing: honored, profession: Enchanting, skill: 300,
      why: "+100 healing on a staff at 300"}
   - {name: "Enchant Off Hand - Wisdom", favor: 240, standing: honored, profession: Enchanting, skill: 300,

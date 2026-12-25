@@ -1745,3 +1745,18 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   (`research/studies/2026-12-25-gold-to-raiding.md`, section 7).
 - **Alternatives**: all of it before Jan 12 (it would take every Mooncloth and the training money); stopping at 295
   (enough for Truefaith; the Conviction pieces need 300).
+
+## Dec 25, 2026 (night): the min-max pass's config corrections are applied
+- **Context**: the min-max entry above left corrections "for a later session"; the owner's ask that night was to
+  bring out-of-date data in line with the current assumptions.
+- **Decided** (a session's fix under his Dec 25 permission for that night's work): the healing gear weights follow
+  the model with Prayer of Mending (Spirit 1.34, Intellect 0.84, mp5 2.70; mana lasts: 0.25 / 0.14); the necklace
+  enchant's 5 shards; Stormcloth Vest listed; three Enchanting formulas marked as vendor formulas; the Barrow Deeps
+  gate reads as guides now describe it, labelled unchecked; Sage's Tea 12 on the raid list (about 80s more a week);
+  Insight among the Favor targets.
+- **Undo**: `WEIGHTS` in `src/wowgold/gear.py` (the old numbers are in its comment); `qty` of Sage's Tea in
+  `config/shopping.yaml`.
+- **Alternatives**: weights for a build without Prayer of Mending (Spirit 2.5, Intellect 1.45, mp5 5.5 on long
+  dungeon bosses): his talents are still not synced, so if his Holy spec has no Mending, the old order is nearer.
+- **Not decided here**: the other raid-list suggestions (Sacred Candles, Greater Arcane Protection, Fire Protection
+  2 a kill) and the addon's `levelLog` fix wait for him.
