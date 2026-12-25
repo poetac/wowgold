@@ -61,10 +61,9 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
 
 ## Open pull requests (keep this list true)
 Dec 25: every PR open before that night is merged (152, 153, 158, 161, 166, 170, 176; log, Dec 25), and so is
-that night's own work (182 to 191, except the one below).
+that night's own work (181 to 191).
 | PR | What | Waits on |
 |----|------|----------|
-| 181 | Priest reference: raid debuff types a priest can remove | its thread |
 | 192 | The last alignment pass and the min-max pass's config corrections | its thread, CI |
 
 ## Where things stand (Dec 20, 2026)

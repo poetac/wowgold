@@ -223,6 +223,8 @@ Sta; Tailoring 295, priest only). Reals pieces need 60. T0.5 is not a no-gold ro
 7. Major Healing Potion is usable at 45, not 55.
 8. Shadow Word: Death's cooldown is 18 s and Devouring Plague's is 24 s.
 9. `config/shopping.yaml` says Hyjal's Snow Giants are frost; the boss table found gives no support for that.
+10. Umbrinoth's Mark of Doom is a Curse (Wowhead's Forever spell page), so a priest cannot remove it; note 08 had
+    its type as not given. Mark of Chaos is the Magic one, and dispelling it spawns its Infernal.
 
 ## 8. In-game checks that would settle what no source does
 
@@ -307,3 +309,35 @@ numbers hidden in combat). Built-in click casting and mouseover keys; HealKit ha
 **Still open (his client).** Both talent panes; the character sheet in each spec; ten kills each way for the rotation;
 hover Improved Mind Flay and Litany of Light; the Mongoose test; "of Healing" / "of Shadow Wrath" / Stormcloth prices;
 Greater Mageblood's duration (one tooltip copy says 30 minutes); Reals below 60 and the cap (165 or 250).
+
+## 10. Raid debuffs: what a priest can and cannot remove (checked Dec 25)
+
+For the raid healing playbook (project document "Raid healing playbook: Holy priest", Dec 25). **D** = Wowhead's
+Forever spell page ("Dispel type" row) or tooltip, read Dec 25 through the built-in browser; the copy's date is not
+shown, so damage numbers may predate the Dec 16 cuts. **B** = a Forever guide says so (Method's boss pages, Dec 7-22;
+Warcraft Tavern's boss pages), unchecked. A priest removes Magic and Disease only.
+
+| Raid | Boss | Debuff (spell id) | Type | Source | Note |
+|---|---|---|---|---|---|
+| Barrow Deeps | Khalith / Arrax | Ruinous Blight (1292328) | Poison | D | 1,613 Nature to all, then 239 every 3 s. Not a priest's |
+| | Elder Tangleclaw | Crushing Waters (1301177) | none (Incapacitated) | D | The bubble is killed, not dispelled |
+| | Sonya Darkhallow | Fan of Knives (1292396) | none (Bleeding) | D | |
+| | Del'lynar Songwood | Runic Tempest (1295651) | none | D | 366-384 Arcane within 5 yd for 12 s |
+| | Ravus and Darlissa | Primal Attraction (1292375) | none | D | Charm; breaks at 50% health (Method, B) |
+| | Umbrinoth | Mark of Doom (1295704) | Curse | D | Kills at expiry; removal detonates 17,807-19,681 Shadow within 3 yd |
+| | Umbrinoth | Mark of Chaos (1295767) | Magic | D | An Infernal spawns when it ends or is dispelled: dispel only on a call |
+| Hyjal Summit | Anara Chillwind | Lunar Mark (1271351) | Magic | D | 623-655 Arcane a second until removed; removal leaves a Collapsing Star |
+| | Anara Chillwind | Umbral Mark (1271352) | Magic | B | Removal leaves a pull-in pool |
+| | Bandalar | Entangling Roots | Magic | B | 5 players, 3-5 s before Heaven's Wrath |
+| | Ancient of Decay | Mycosis | Disease | B | Removal drops a mushroom patch: cure only in the agreed spot |
+| | Time-Lost Battalion | Fel Kindling; Arcane Bloom | Magic | B | Arcane Bloom explodes on removal |
+| | Time-Lost Battalion | Curse of the Mountain; Poison Spear | Curse; Poison | B | |
+| | Sylvestris / Stormwraith | Ruination (1272973) | Curse | B | Tooltip (D): 8,669-10,075 Shadow after 15 s |
+| | Kathris | Tortured Mind | Curse | B | Mind control after 12 s |
+| | Kathris | Soul Rip (1269555) | do not dispel | D (tooltip) | "When the Phantasm is dispelled it will cause damage to the dispeller" |
+| | Elder Minderel | Wither; Bloom; Enfeeble | Disease; Poison; Curse | B | Prismatic Affliction picks one |
+| | Council of Thorns | Moonfire (Starsong); Mass Insect Swarm | Magic; Poison | B | Rejuvenation on the bosses is dispelled offensively |
+| | The Wild King | Dreadful Screech; Malignancy | Magic (a fear); Poison | B | |
+
+Wowhead's bot check stopped the spell-page reads after about 25 pages: tooltips (nether.wowhead.com) kept answering,
+spell pages did not. Space page reads out, and do not retry through the check.
