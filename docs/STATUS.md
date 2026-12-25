@@ -221,8 +221,15 @@ Open: whether camp buffs survive a raid door or a battleground; what the Arcane 
   `goal done warchest_go`, his word (the project's coordinator chose this over reopening it at 6g; he can reopen it
   whenever he likes). The raid shopping list waits for `goal done level60`. The finished Tailoring shopping list is
   gone; the coach page no longer dates a Tailoring switch that is done.
+- **Later on Dec 25 (owner: "ill go to 300 on the priest and just to mooncloth on the mage")**: section 7 of the
+  study. 231 to 300 is about 252g staying home and disenchanting (280g to a merchant; 191g with Mount Hyjal and
+  Silithus patterns he cannot buy yet). Belts to 254 cost 9g net and can go any time; the rest waits until the first
+  raid week is paid. `wowgold profession` gained `--disenchant` (a craft counts at what it disenchants into when
+  that beats a merchant) and the `auction` source (a traded drop pattern costs its listing); the Earthenweave,
+  Ghostweave Hood and Runed Stygian Belt patterns are now priced that way instead of "unknown".
 - Waiting on him, in game: his trainer's bill at 54, what his raid does with disenchants, whether a 52-56 dungeon
-  boss gives an Undermine Real, the first "In Demand" satchel, Mishta's pattern requirement, a raid night's repairs.
+  boss gives an Undermine Real, the first "In Demand" satchel, Mishta's pattern requirement, a raid night's repairs. Also: what one Earthenweave craft disenchants into,
+  and what the Mount Hyjal pattern vendors require.
 ### Dec 25: the route from 53 to 60 (thread "Build the 53 to 60 quest route")
 Owner: when to run Blackrock Depths "so i can get the quest xp but also so they don't derail my efficient questing";
 3 to 9 hours a day, and he will group for dungeons near his questing zones. `research/priest/route-53-60.md` holds the
