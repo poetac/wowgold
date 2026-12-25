@@ -143,7 +143,10 @@ def logged_rate(rows, start_ts, hours, min_hours: float = 2.0) -> dict | None:
     return {"xp_hour": gained / hrs, "xp": int(gained), "hours": hrs}
 
 
-REST_CAP = 1.5        # rested XP stops growing at a level and a half of the current level's XP (Classic's rule)
+# Rested XP stops growing at 1.5 levels of the current level's XP, plus 4% for each rank of the Legacy perk Well Rested
+# (measured Dec 25: the mage sat flat at exactly 1.56 and then 1.74 levels; tooltip of spell 1225478; the priest holds
+# 5 ranks, so his cap is 1.8: research/priest/leveling-xp-rules.md section 4). The perk raises the fill rate the same way.
+REST_CAP = 1.8
 
 
 def rested_use(rows, gap_minutes: float = 20.0, days: float = 7.0) -> dict | None:
@@ -151,7 +154,8 @@ def rested_use(rows, gap_minutes: float = 20.0, days: float = 7.0) -> dict | Non
     max, rest; one character), over the last `days` days of samples.
 
     Rested XP doubles the XP of kills (not quest turn-ins) until it is spent, and grows while he is away: in an inn or
-    a city, 5% of the level every 8 hours in Classic, four times slower out in the world. Both are measured here
+    a city, 5% of the level every 8 hours (6% with his five ranks of Well Rested, measured), four times slower out in
+    the world. Both are measured here
     instead of assumed: two samples more than `gap_minutes` apart with the same level and XP are time away, and the
     rest they gained, as a share of the level, is the fill rate; two samples closer than that are play, and the rest
     lost between them is what kills spent (XP earned between two samples a few hours apart counts as play too).

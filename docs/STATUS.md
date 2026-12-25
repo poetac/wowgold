@@ -65,6 +65,7 @@ that night's own work (181 to 191).
 | PR | What | Waits on |
 |----|------|----------|
 | 193 | Level log repair (addon 0.11.1) and one Arcane potion on the raid list | its thread, CI |
+| (this PR) | Leveling XP rules measured: kill XP by level gap, dungeon share, rested and tent, dungeon quest prerequisites, zone order 53 to 56 | 24-hour veto, ends Dec 26 5:30 pm Phoenix |
 
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
