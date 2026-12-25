@@ -119,6 +119,16 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 25: where his logged-in time goes (thread "Find lost leveling time")
+- Every minute online since Dec 14 (41.0 hours on the priest, Accountant Classic) put in one bin from his own logs:
+  `research/studies/lost_time.py`, write-up `research/studies/2026-12-25-lost-time.md`. A study: no screen, setting
+  or assumption changed.
+- Outside the Tailoring switch (7.1 hours, once): play 52% (field 40%, dungeons 12%), flights 17%, town 14%, quiet
+  16%; 25.1k XP an hour online, 1.30M XP left to 60 at the Dec 25, 12:35 am sync (level 53), so 52 hours online at
+  this mix and about 43 with half of town and quiet turned into play.
+- Not done: the level date on the screens still uses the older weekly rate; a line of this on the coach page would
+  be a screen change, for a later session.
+
 ### Dec 25: the priest reference (thread "Optimize Holy and Shadow setups for Forever")
 - Owner: "ingest endgame minmaxing guide content ... dont rely on classic ... an efficient buy list for both specs ...
   trust your knowledge of the details going forward". Ten research passes (about 300 guide pages) and about 290 Forever
