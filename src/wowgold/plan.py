@@ -36,7 +36,11 @@ SAVING_HOLD_DAYS, SAVING_HOLD_GAIN = 14, 0.25   # while saving for riding: hold 
 # The auction deposit per unit as a share of the vendor price (Forever keeps Classic's rule; the 8 h rate matched all
 # 9 of the owner's deposit mails, Nov 27; 1c minimum since Nov 17). It comes back with a sale and is lost on expiry.
 DEPOSIT_RATE = {2: 0.05, 8: 0.20, 24: 0.60}
-PEAK_HOURS = "between 4 and 8 pm"   # the owner's evening (Phoenix): the busiest AH hours in published studies
+# When a short listing does best on his house (Phoenix): measured Dec 18 on house 114, market days Dec 3-16, 108 of his
+# goods (research/studies/2026-12-18-post-hours.md). A 2 h post made 8 am-4 pm sold 83-89% of what was posted against
+# 68-78% from 9 pm to 1 am, and the lowest listing runs 1-3% over the day's median from 6 am to 2 pm and 3-4% under
+# it from 8 pm to midnight. Was "between 4 and 8 pm" (published retail/Classic studies, never measured here).
+PEAK_HOURS = "between 8 am and 4 pm"
 # What followed a jump of the lowest listing on items that sell steadily: research/studies/2026-11-29-relists-and-
 # dumps.md (seven houses, market day Nov 28; 389 jumps followed for six hours). A post at the jumped price sold
 # nothing in those six hours in 51% to 87% of them (the estimate can't say more exactly), the lowest listing six

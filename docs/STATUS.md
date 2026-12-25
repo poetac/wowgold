@@ -76,10 +76,6 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] **Try Goblin Ledger 0.9.0 in game** (installed: it synced Dec 16) (merged before the test on the owner's word, Dec 15): the disenchant /
       auction / vendor line on gear tooltips and `/gl loot` (PR 114), and Dungeon Journal and RestedXP copied live
       (PR 118). Each PR lists what is untested in the real client; tell a session what breaks.
-- [ ] **Try Goblin Ledger 0.9.2 in game** (its PR is open and not merged: an addon change needs his word and a
-      test in the real client): log in, `/gl debug`, and read the line "legacy ..., achievements ..., explored zones
-      ..."; each should name a call and a count, not "missing" or "empty". Then log out so the game saves it; the next
-      sync fills `wowgold legacy`. The PR lists the rest.
 - [ ] **The PC's sync token** (`windows/install-sync.ps1 -SetToken`, Contents: Read and write) and the addons
       switched on in the PC's game client (thread "Set up wowgold on Windows PC").
 - [ ] **The price alarm outside GitHub (5 minutes, free)**: a healthchecks.io check (period 1 h, grace 1 h) and its
@@ -123,6 +119,16 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 25: where his logged-in time goes (thread "Find lost leveling time")
+- Every minute online since Dec 14 (41.0 hours on the priest, Accountant Classic) put in one bin from his own logs:
+  `research/studies/lost_time.py`, write-up `research/studies/2026-12-25-lost-time.md`. A study: no screen, setting
+  or assumption changed.
+- Outside the Tailoring switch (7.1 hours, once): play 52% (field 40%, dungeons 12%), flights 17%, town 14%, quiet
+  16%; 25.1k XP an hour online, 1.30M XP left to 60 at the Dec 25, 12:35 am sync (level 53), so 52 hours online at
+  this mix and about 43 with half of town and quiet turned into play.
+- Not done: the level date on the screens still uses the older weekly rate; a line of this on the coach page would
+  be a screen change, for a later session.
 
 ### Dec 25: the priest reference (thread "Optimize Holy and Shadow setups for Forever")
 - Owner: "ingest endgame minmaxing guide content ... dont rely on classic ... an efficient buy list for both specs ...
@@ -253,6 +259,12 @@ buyouts that fall back. `wowgold profession` now lists the crafts that sell on t
 materials (Enchanting's wands: 60s to 1g 26s a craft); its path still counts merchant prices. Study:
 `research/studies/2026-12-19-market-read.md`. Open in game: disenchant 20 Greater Magic Wands and count.
 
+### Dec 19: two cards frozen, leather and the raid herbs to early February
+- P2026-12-leather-q1 (Thick and Rugged Leather, median -30%, band -59% to +35%) and P2026-12-raid-herbs-q1 (six
+  level 50-60 raid herbs, median -18%, band -55% to +57%), base Dec 14-18 on all seven houses, target Feb 1-7, scored
+  Feb 11. From the Dec 14 drafts: the 12-hour / 8-listing valid day he accepted, and bands widened on the Dec 14
+  width studies (said in each card). Under v3 they join the one hand-card cluster.
+
 ### Dec 19: patch watch, no Blizzard change to the plans
 - Read the Dec 18 hotfixes (forum 2403040/29) and Kaivax's "A Letter From the WoW Forever Team" (2455660/1, Dec 19
   01:26 UTC). No fact in `config/patch_watch.yaml` changes: raid bug fixes (Sonya Darkhallow's cache, stuck combat),
@@ -279,17 +291,15 @@ on the priest (9.6 since Dec 14), not the 30-40 he expected: **Feb 13**, was Jan
 old hours back. Note: the Onyxia amulet (three UBRS runs and the drakes after 60) cannot fit before Jan 12 at this
 pace; the first raid week is Barrow Deeps or Hyjal, which need no attunement.
 
-### Dec 19: Legacy points, achievements and explored zones in the sync (Goblin Ledger 0.9.2, open PR)
-The Dec 19 Legacy note could not say which zones he has explored or which challenges are done: the addon recorded
-neither. `Character.lua` now reads, with the calls the client's own Legacy window makes (Blizzard_LegacySystem, client
-1.60.1 build 71542, read from the `forever` branch of the published interface source): Legacy points earned, existing,
-spent and unspent; every achievement with done / earned by this character / the Legacy points it gives / the criteria
-still open; and the explored overlays of each zone map. `ledger._merge_sheet` keeps them in the inventory (`legacy`,
-`ach`, `explored`) and `wowgold legacy` prints the points, the open challenges and the Explorer sweep (zones on this
-character, areas left per open zone, zone maps still blank). Read only, no button, no new screen. Untested in the real
-client: whether `GetAchievementInfo` lists the zone achievements under the names "Explore <zone>", how many
-achievements the client carries (the scan stops at 2,500), and whether map 947 answers the zones. `sheetApi` says
-which call answered after the first login. Not merged: it waits on his word and the in-game test.
+### Dec 18: when to post, measured on house 114; a gold plan to 60
+Owner asked for the best times to post from when his auctions sold, and a gold plan for level 60. His mail times can't
+rank hours (206 of 236 sale mails "arrived" within 30 minutes of his opening the mailbox), so `post_timing.py` ran on
+house 114's hourly rows of Dec 3-17: list 24 h, post at most ~2 hours of sales at once, and if he can choose, post 8 am
+to 4 pm Phoenix (the lowest listing runs +1 to +3% from 6 am to 2 pm and -3 to -4% from 8 pm to midnight). The plan's
+2 h sentence now says "between 8 am and 4 pm" (was "4 and 8 pm", from published studies). Write-up
+`research/studies/2026-12-18-post-hours.md`. The gold plan (a Claude Doc in the project thread "Plan gold for 60 and
+auction timing") puts the Tailoring switch first, the raid kit Jan 2-8, and needs ~156g by Jan 12; class training
+48-60 is the big unknown (40-110g estimated).
 
 ### Dec 18: consumables ranked by tier; a kit for the mage alt
 Owner asked to tune the addon's consumable picks and add his mage alt, ranked "from need this to probably dont need
