@@ -43,7 +43,7 @@ Failed at the site: mobalytics Kargoz guide, dotgg "reach 60 before Dec 9", Wowh
 | **Undead priest quest spells: Touch of Weakness (10) and Dark Sacrifice (20)**; Dark Sacrifice has trainer ranks: rank 4 at 50, rank 5 at 60 | wiki (#10), conquestcapped (#11) | B x2 | agree. Tooltip text NOT read |
 | **Rested XP**: 5% of the level per 8 h in an inn/capital (or with the Cozy Sleeping Bag), cap 150% of a level, doubles **kill XP only** (not quest or exploration XP) | Tavern (#4); repo (rankedboost) | B x2 | agree |
 | **Well Fed from cooked food = +5% XP from kills**, about 15 min, lost on death | Tavern (#4), Twicks (#7), repo | B x3 | agree. Blizzard: "crafted food can provide a small XP bonus" (#6, via Icy Veins) |
-| **XP curve unchanged from Classic** (4,084,700 to 60; level 52 needs 167,100, 59 needs 209,800) | Tavern table (#4); Blizzard via Icy Veins (#6) | B (A relayed) | agree with repo |
+| **XP curve unchanged from Classic** (4,084,700 to 60; level 53 needs 167,100 (corrected Dec 25: his own bar shows it at 53), 59 needs 209,800) | Tavern table (#4); Blizzard via Icy Veins (#6) | B (A relayed) | agree with repo |
 | **Dungeon enemies give less XP, dungeon quests "substantially more"** | Blizzard via Icy Veins (#6); Tavern dungeons (#15): "repeat runs after a dungeon's questline is complete give considerably less XP than open-world questing" | B (A relayed) | agree with repo (dungeon kill XP about 60% of Classic since Nov 9; quest extra XP halved Oct 1) |
 | **Group kill XP**: 5 players = kill XP / 5 x 1.4 (a 100 XP kill gives 28 each); quest XP is not split | Tavern (#4) | B | one source |
 | **Dungeon resets capped at 5 an hour** | Tavern (#15) | B | one source |
