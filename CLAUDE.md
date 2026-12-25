@@ -104,6 +104,10 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   claim from a guide, video, forum or comment names its source and reads "unchecked" until it is checked against a
   primary source (the game's own tooltip, Wowhead's Forever pages, Blizzard's posts) or our own data. Item and
   spending choices are decided by math on checked numbers (`/mnt/project-files/analysis/priest-stat-weights.py`).
+- **Advice about the priest starts from `research/priest/README.md`** (owner, Dec 25: "dont rely on classic - forever is
+  the game"): the checked reference for both specs (stacking rules, every consumable and gear tooltip, his racial and
+  talent spells, corrections to earlier advice). A fact that is not there is unknown in Forever until a Forever tooltip
+  (`nether.wowhead.com/forever/tooltip/item|spell/<id>`, through the built-in browser) or his client shows it; add it there.
 - **A PR under the 24-hour veto says when its window ends**, and STATUS.md's "Open pull requests" lists it until it
   merges: the session that opened it is often gone when the window passes, so the next session that touches the
   repository checks that list first.

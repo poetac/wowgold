@@ -120,6 +120,18 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 25: the priest reference (thread "Optimize Holy and Shadow setups for Forever")
+- Owner: "ingest endgame minmaxing guide content ... dont rely on classic ... an efficient buy list for both specs ...
+  trust your knowledge of the details going forward". Ten research passes (about 300 guide pages) and about 290 Forever
+  tooltips read; the result is `research/priest/README.md` (the reference; CLAUDE.md "How to work" points to it) with the
+  passes' notes in `research/priest/notes-2026-12-25/`.
+- The leveling kit (`config/consumables.yaml`) redone on it for both specs, ranked by what a silver buys: Spotted
+  Yellowtail for Lobster Stew, Lesser Cleric's for Cleric's Elixir, Lesser Arcane Elixir added, oils counted as
+  5-charge bottles, Greater Intellect and Greater Defense on the list because he uses them.
+- Not changed, for a later session: `config/gear.yaml` (Necklace Healing Power needs 5 Large Radiant Shards, not 2;
+  the Shadow pieces are not in it), `config/shopping.yaml` (the raid list's Sage's Tea count and its Snow Giants
+  note), and the six in-game checks in the reference's last section, which wait for him.
+
 ### Dec 21: the review (thread "Improve weak areas, build on strengths")
 - Re-read the project against his synced records (numbers in "Where things stand", Dec 21). Corrected CLAUDE.md's
   hours (his 30-40 against 15 measured), added two working rules (outside claims labelled; veto PRs listed here until

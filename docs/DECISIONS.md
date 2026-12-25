@@ -1588,3 +1588,21 @@ run from Dec 1 (when the tasks moved into this project) to Dec 5, and nothing sa
   race and talent ones comes to 87.5g.
 - **Alternatives**: waiting for his trainer bill (`/gl train`, PR 161, waits on his in-game test; it still wins when it
   syncs); keeping the guides (they carry Classic Era's prices, about 1.5x Forever's at 50-60).
+
+## Dec 24, 2026: the priest's consumables kit retuned for 52-60
+Owner, at 51 nearly 52: "reconfigure my AH buy list in game for me at level 52". The in-game list is the leveling kit
+(`config/consumables.yaml`), so the kit was retuned on his own record (auction buys Nov 28-Dec 24 less what he holds at
+the Dec 24 sync): about 28 Greater Mana Potions, 12 Sage's Tea, 10 Bat Hachee, 7 Lesser Mageblood, 5 Superior Healing
+used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 60 (questing), Major Healing joins at
+55 for dungeons only (3, tier 2: 23s against 3s); Bat Hachee to 60 and tier 3 (he eats it). His second talent spec
+(bought Dec 24) is not in the sync yet; spec-specific lines wait for his word on it.
+- Dec 25: his second spec is Shadow, for questing (owner). Added Lobster Stew (20, tier 2: Well Fed +28 spell damage
+  and +5% kill XP for ~5s, Wowhead Forever tooltip checked) and Lesser Wizard Oil (5, tier 3); Elixir of Shadow Power
+  and Arcane Elixir shown as optional (tier 4, ~90s and ~58s an hour); Bat Hachee optional (Lobster Stew does its job).
+  Same day (owner: consumables for both Holy and Shadow until 60): one Well Fed at a time, so Sage's Tea is the Holy
+  food and Lobster Stew the Shadow one; Wicked Smoothie and Bat Hachee made optional; Wizard Oil added as optional.
+  Tooltips from Wowhead's Forever tooltip endpoint, Dec 25: Shadow Power and Arcane Elixir last an hour.
+- Dec 25 (owner: "spend a bunch more tokens ingesting endgame minmaxing guide content ... dont rely on classic - forever
+  is the game ... ensure future conversations have the true real picture"): priest advice now starts from one checked
+  page, `research/priest/README.md`; a fact not on it is unknown in Forever until a Forever tooltip or his client shows
+  it. The leveling kit was rebuilt from it for both specs, ranked by effect per silver at house 114 prices.
