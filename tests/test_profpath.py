@@ -98,7 +98,7 @@ def test_crafts_sold_to_a_merchant_lower_the_cost():
 
 def test_bolts_made_on_the_way_feed_later_steps_before_cloth_is_bought():
     recipes = [pp.Recipe("Bolt", 1, 30, 35, 40, "trainer", 0, None, {"Cloth": 2}, makes="Bolt"),
-               pp.Recipe("Shirt", 1, 5, 30, 55, "trainer", 0, None, {"Bolt": 1}, makes="Shirt")]
+               pp.Recipe("Shirt", 30, 35, 45, 55, "trainer", 0, None, {"Bolt": 1}, makes="Shirt")]
     prof = _prof(recipes, far=False)
     prof.ranks = prof.ranks[:1]
     m = _market({"Cloth": 100, "Bolt": 1000}, {"Shirt": 10, "Bolt": 5})
@@ -111,6 +111,24 @@ def test_bolts_made_on_the_way_feed_later_steps_before_cloth_is_bought():
     # the shirts take the bolts made first; only the rest of the bolts come from bought cloth
     assert cloth["qty"] < 2 * (made + shirt) * 1.3
     assert steps["Bolt"]["sells"] == 0
+
+
+def test_the_bolts_made_for_a_craft_give_skill_points_too():
+    """Dec 23: a Linen Bag's three bolts each can raise the skill; the plan had counted only the bag (175 bags for
+    1-65, and the owner reached the wool recipes with most of his Linen left)."""
+    bolt = pp.Recipe("Bolt", 1, 25, 37, 50, "trainer", 0, None, {"Cloth": 2}, makes="Bolt")
+    bag = pp.Recipe("Bag", 5, 30, 47, 65, "trainer", 0, None, {"Bolt": 3, "Thread": 3}, makes="Bag")
+    prof = _prof([bolt, bag], far=False)
+    prof.ranks = prof.ranks[:1]
+    m = _market({"Cloth": 20, "Bolt": 1000, "Thread": 10}, {"Bag": 200, "Bolt": 5})
+    costs = pp.unit_costs(prof, m)
+    srch = pp.Search(prof, costs, m, pp.Setup(start=1, target=50))
+    assert srch.points(bag, 10) == pytest.approx(4.0)          # the bag and its three bolts, all orange
+    assert srch.points(bag, 40) == pytest.approx(25 / 35 + 3 * 10 / 25)
+    assert srch.points(bag, 55) == pytest.approx(10 / 35)      # the bolts are grey from 50
+    plan = pp.build_plan(prof, m, pp.Setup(start=1, target=50))
+    bags = sum(s["crafts"] for s in plan["steps"] if s["recipe"] == "Bag")
+    assert bags < 30                                           # about 49 counting the bags alone
 
 
 @pytest.mark.parametrize("name", ["enchanting", "tailoring"])
@@ -212,3 +230,56 @@ def test_a_climb_under_the_current_cap_pays_no_next_rank_and_takes_no_trip():
     assert plan["ok"] and not plan["visits"] and plan["rank_total"] == 0
     past = pp.build_plan(prof, _market({"Dust": 100}), pp.Setup(start=42, target=60, level=60, cap_now=50))
     assert past["visits"] and past["rank_total"] == 1000
+
+
+def _daily(m: pp.Market, rows: dict[str, list[tuple[float, int]]]) -> pd.DataFrame:
+    """Daily rows for named goods: [(min_med, sold_lo), ...], one a full market day, the newest last."""
+    ids = {str(v["name"]): k for k, v in m.meta.items()}
+    out = []
+    for name, days in rows.items():
+        for n, (px, sold) in enumerate(days):
+            out.append({"day": f"2026-12-{10 + n:02d}", "item": ids[name], "min_med": px, "sold_lo": sold,
+                        "hours_covered": 24.0})
+    return pd.DataFrame(out)
+
+
+def test_crafts_that_sell_on_the_auction_house_are_listed_beside_the_merchant_path():
+    # Dec 19: Enchanting 200+ sold every craft to a merchant while its wands sold for 60% over their materials
+    recipes = [pp.Recipe("Wand", 1, 40, 45, 50, "trainer", 0, None, {"Wood": 1, "Dust": 1}, makes="Wand"),
+               pp.Recipe("Oil", 1, 40, 45, 50, "trainer", 0, None, {"Dust": 1}, makes="Oil"),
+               pp.Recipe("Lone", 1, 40, 45, 50, "trainer", 0, None, {"Dust": 1}, makes="Lone"),
+               pp.Recipe("Thin", 1, 40, 45, 50, "trainer", 0, None, {"Dust": 1}, makes="Thin"),
+               pp.Recipe("Rod", 1, 40, 45, 50, "trainer", 0, None, {"Dust": 1}, makes="Rod")]
+    prof = _prof(recipes, far=False)
+    prof.ranks = prof.ranks[:1]
+    base = _market({"Wood": 100, "Dust": 100}, {"Wand": 10, "Oil": 10, "Lone": 10, "Thin": 10, "Rod": 10})
+    daily = _daily(base, {"Wand": [(400, 6), (420, 9), (380, 12)],      # 400 x 0.95 - 200 = 180 a craft, 9 a day
+                          "Oil": [(90, 50)] * 3,                        # under its materials
+                          "Lone": [(5000, 0)] * 3,                      # a lone high listing nobody buys
+                          "Thin": [(110, 500)] * 3,                     # 4.5% over its materials: inside the noise
+                          "Rod": [(5000, 40)] * 3})                     # the tool is kept, never sold
+    hourly = pd.DataFrame([{"ts": pd.Timestamp(NOW) - pd.Timedelta(hours=h), "item": i, "min": p, "qty": 500,
+                            "d25": 400} for i, p in ((k, v["min"]) for k, v in base.latest.items()) for h in (1, 2)])
+    m = pp.Market(hourly, daily, base.meta, {}, NOW)
+    plan = pp.build_plan(prof, m, pp.Setup(start=1, target=50))
+    rows = plan["auction_crafts"]
+    assert [r["makes"] for r in rows] == ["Wand"]
+    w = rows[0]
+    assert w["cost"] == 200 and w["ah"] == 400 and w["gain"] == pytest.approx(180) and w["sales"] == pytest.approx(9)
+    assert w["points"]
+    text = pp.render(plan)
+    assert "## Crafts that sell on the auction house" in text and "| Wand | 1 (trainer) | 2s | 4s | 1s 80c | 9 |" in text
+    # the path itself still counts merchant prices: the total is unchanged by the list
+    assert plan["total"] == pytest.approx(pp.build_plan(prof, base, pp.Setup(start=1, target=50))["total"])
+    # no daily rows, no claim
+    assert pp.build_plan(prof, base, pp.Setup(start=1, target=50))["auction_crafts"] == []
+    assert "Crafts that sell" not in pp.render(pp.build_plan(prof, base, pp.Setup(start=1, target=50)))
+
+
+def test_sales_a_day_count_a_day_without_a_row_as_a_day_without_a_sale():
+    base = _market({"Dust": 100, "Wand": 400})
+    d = _daily(base, {"Dust": [(100, 10)] * 3, "Wand": [(400, 6)]})     # the wand was listed on one day of three
+    m = pp.Market(pd.DataFrame(), d, base.meta, {}, NOW)
+    wand = m._pick("Wand")
+    assert m.sales_a_day(wand) == pytest.approx(2.0)
+    assert m.ah_price("Wand") == (wand, 400.0) and m.ah_price("Nothing") == (None, None)

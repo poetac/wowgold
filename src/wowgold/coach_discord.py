@@ -229,7 +229,12 @@ def callouts(r: dict, store, meta: dict, settings) -> list[dict]:
                     pass
         if rank and rank.get("fee"):
             fee = int(rank["fee"])
-        if cost is not None and gold >= cost + fee:
+        # the gold order (settings capital.goals.gold.budget, Dec 19): the Tailoring switch comes before Enchanting,
+        # so until it is done its gold is spoken for (Dec 20: "affordable" at 12g of his 17g 80s, with the 40g switch
+        # still ahead of it on the gold step)
+        ahead = (float(r.get("trigger_gold", coach.TAILORING_TRIGGER_G)) * C
+                 if not r.get("main_tailor") else 0.0)
+        if cost is not None and gold >= cost + fee + ahead:
             fees = (f", plus {g(fee)} for {rank['name']} and the recipe fees" if fee else ", plus trainer fees")
             out.append({"key": f"coach:enchant:{st['to']}", "title": f"Enchanting {st['from']} to {st['to']} is affordable",
                         "text": f"**Do:** buy the materials for Enchanting {st['from']} to {st['to']}: about {g(cost)} "

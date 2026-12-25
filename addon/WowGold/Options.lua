@@ -247,6 +247,8 @@ function WG:WriteReport()
 	if type(sheet) == "table" then
 		add(string.format("character sheet: gear %s, talents %s, currency %s", tostring(sheet.gear),
 			tostring(sheet.talents), tostring(sheet.currency)))
+		add(string.format("legacy %s, achievements %s, explored zones %s", tostring(sheet.legacy), tostring(sheet.ach),
+			tostring(sheet.explored)))
 	end
 	-- what the newer chat lines would say now, so they can be checked without the game
 	if WG.Trainer then

@@ -383,8 +383,9 @@ def _why_stale(rep: dict) -> str:
     if ext is not None:
         return (f"Nothing is starting runs: your Mac is asleep and the outside tick has been quiet for {ext:.1f} hours "
                 "(check the scheduler and its token: docs/ALWAYS-ON.md). Run `collect` from the GitHub app meanwhile.")
-    return ("Collection runs while your Mac is awake: wake it, or run `collect` from the GitHub app. "
-            "An outside tick (docs/ALWAYS-ON.md) keeps it running while the Mac sleeps.")
+    return ("Nothing has started a run: the watch on GitHub has stopped and your Mac or PC is asleep. Wake it (a "
+            "waking computer restarts the watch within 15 minutes), or run `watch` or `collect` from the GitHub app "
+            "(docs/ALWAYS-ON.md).")
 
 
 def notify(rep: dict, disc, tz: str = "America/Phoenix", now: datetime | None = None) -> list[str]:
@@ -446,7 +447,7 @@ def notify(rep: dict, disc, tz: str = "America/Phoenix", now: datetime | None = 
     for p in rep["problems"]:
         if p["key"].startswith("tick_quiet:"):
             key = "watch:" + p["key"]
-            msg = (p["text"] + " Collection still runs while your Mac is awake; while it sleeps, nothing does. A "
+            msg = (p["text"] + " Collection still runs from the watch on GitHub and while your Mac or PC is awake. A "
                    "fine-grained token that expired is the usual cause: make a new one and paste it into the scheduler.")
             if disc.once(key, "The outside tick stopped", msg):
                 sent.append(key)

@@ -100,6 +100,7 @@ TREND_DAYS = 14
 TREND_SPAN_DAYS = 3       # each end of a trend is the median of this many full days
 KIT_MEDIAN_DAYS = 30
 KIT_MEDIAN_MIN_DAYS = 10  # a 30-day median needs at least this many priced days
+MARKET_DAY_HOUR = 10       # a market day starts 10:00 UTC
 MOONCLOTH_CUT = 0.95      # Mooncloth sold on the auction house keeps 95% (the 5% faction cut)
 FELCLOTH_PER_CD = 2
 MOONCLOTH = "Mooncloth"
@@ -380,6 +381,24 @@ def kit_cost(px: Prices, h: int, lines: list[dict], day: str) -> tuple[float | N
 
 
 # ------------------------------------------------------------------------------------------------- build
+def kit_shift(cal_path: Path, start: str, day: str) -> dict | None:
+    """{from (the first market day after it), what}: the latest supply change on the calendar (type respawn_change)
+    inside the kit median's window, start..day (market days, ISO); None without one or without a calendar."""
+    try:
+        cal = Calendar.load(cal_path)
+    except (OSError, KeyError, ValueError, TypeError, yaml.YAMLError):
+        return None
+    best = None
+    for ev in cal.events:
+        if ev.type != "respawn_change" or ev.recurring:
+            continue
+        md = (ev.start - timedelta(hours=MARKET_DAY_HOUR)).date()     # the market day it fell in
+        first = (md + timedelta(days=1)).isoformat()
+        if start < first <= day and (best is None or first > best["from"]):
+            best = {"from": first, "what": ev.short or ev.name}
+    return best
+
+
 def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as_of: date) -> dict:
     """Everything the page says, as numbers (copper, dates) and short texts; None where an input is missing."""
     primary = settings.primary_house
@@ -421,7 +440,12 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
         samples = plan_mod.xp_samples(ledger_mod.load_income(store, "progress"), name)
     except Exception:  # noqa: BLE001  a damaged log only loses his own rate, never the page
         samples = []
-    lv_now = datetime.combine(as_of, datetime.min.time(), timezone.utc) + timedelta(hours=12)
+    # the run's own clock on the day it is built (Dec 20: noon UTC is 5 am in Phoenix, so the day's later play counted
+    # against five hours of it: 17.9 hours a week here, 16.5 on the plan's bar); noon of a past day otherwise
+    lv_now = min(datetime.now(timezone.utc),
+                 datetime.combine(as_of, datetime.min.time(), timezone.utc) + timedelta(days=1))
+    if lv_now.date() < as_of:
+        lv_now = datetime.combine(as_of, datetime.min.time(), timezone.utc) + timedelta(hours=12)
     tz = ZoneInfo(str(settings.get("time.timezone", "America/Phoenix") or "America/Phoenix"))
     r["played"] = plan_mod.played_week(plan_mod.played_days(store, name), lv_now, tz=tz)
     r["leveling"] = plan_mod.leveling_status([[d.isoformat(), v] for d, v in lvl], lv_now,
@@ -475,6 +499,12 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
             lo, hi = min(per_house, key=per_house.get), max(per_house, key=per_house.get)
             r["kit_range"] = {"lo": per_house[lo], "lo_h": lo, "hi": per_house[hi], "hi_h": hi, "n": len(per_house)}
         start = (date.fromisoformat(day) - timedelta(days=KIT_MEDIAN_DAYS - 1)).isoformat()
+        # a change to supply on the calendar (respawn_change: Dec 17, every herb node gives twice the herbs) moves the
+        # kit's level for good, so its median counts only the market days after it: the core sat 35% under a 30-day
+        # median made of pre-hotfix days and the page said "cheap, buy two weeks" every day of the new normal
+        shift = kit_shift(Path(config_dir) / "calendar.yaml", start, day)
+        if shift:
+            start, r["kit_median_from"] = shift["from"], shift
         hist = [v for d in days if d >= start for v in [kit_cost(px, primary, core, d)[0]] if v is not None]
         r["kit_median_days"] = len(hist)
         if len(hist) >= KIT_MEDIAN_MIN_DAYS:
@@ -497,7 +527,9 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
                            if r["income60"] else ("assumed at 60", AT60_INCOME_G * C))
     # the income at 60 starts the day he reaches 60 (the 7-day level pace's date, else the 21-day one), and until
     # then he saves at his measured pace (the 7-day one, else the 21-day one): never the level-60 income at level 45
-    at60_day = r["level_eta"].get(7) or r["level_eta"].get(21)
+    bar = r.get("leveling") or {}
+    at60_day = ((date.fromisoformat(bar["eta"]) if bar.get("eta") and bar.get("basis") == "hours" else None)
+                or r["level_eta"].get(7) or r["level_eta"].get(21))
     pre60 = p7 if p7 is not None else p21
     r["cases"] = [
         {"name": "his 21-day pace", "per_day": p21},
@@ -511,7 +543,9 @@ def build(store: Store, settings: Settings, config_dir: Path, pred_dir: Path, as
         r["rates"] = rates.build(store, settings, Path(config_dir),
                                  datetime.combine(as_of, datetime.min.time(), timezone.utc) + timedelta(hours=12), inv,
                                  income60.Pricer(px, store.load_items_meta(), primary, day))
-        r["rates_fc"] = rates.forecasts(r["rates"], as_of, r["gold"], settings, goal_numbers(settings), char, at60_per)
+        bar60 = (r.get("leveling") or {}).get("eta") if (r.get("leveling") or {}).get("basis") == "hours" else None
+        r["rates_fc"] = rates.forecasts(r["rates"], as_of, r["gold"], settings, goal_numbers(settings), char, at60_per,
+                                        date.fromisoformat(bar60) if bar60 else None)
     except Exception:  # noqa: BLE001  a damaged log loses this section, never the page
         r["rates"] = r["rates_fc"] = None
     mfc = (r.get("rates_fc") or {})
@@ -818,7 +852,8 @@ def render(r: dict) -> str:
         late, mid, early = (date.fromisoformat(x) for x in hrs["dates"])
         lo, _m, hi = hrs["week"]
         src = (hrs.get("rate_from") or "").replace("your ", "his ")
-        rate = ("his own" if hrs["rate"] == "measured" else f"his own, from {src or 'his /played history'}"
+        rate = ("his own, a logged-in hour, AFK included" if hrs["rate"] == "logged"
+                else "his own" if hrs["rate"] == "measured" else f"his own, from {src or 'his /played history'}"
                 if hrs["rate"] == "played" else "a guide's, until his XP samples sync")
         if hrs.get("week_from") == "played":
             need = hrs.get("need_week")
@@ -894,8 +929,11 @@ def render(r: dict) -> str:
     a(f"- Core on {kr['n']} houses: {g(kr['lo'])} ({kr['lo_h']}) to {g(kr['hi'])} ({kr['hi_h']})." if kr
       else f"- Core on the seven houses: {UNKNOWN}.")
     med = r["kit_median"]
-    a(f"- 30-day median of the core: {g(med)}" + (f" (today {pct(core / med - 1)})." if med and core else
-                                                    f" ({r['kit_median_days']} priced days)."))
+    sh = r.get("kit_median_from")
+    a((f"- Median of the core since {sh['what']} ({say_short(date.fromisoformat(sh['from']))} on): "
+       if sh else "- 30-day median of the core: ")
+      + (f"{g(med)} (today {pct(core / med - 1)})." if med and core else
+         f"{g(med) if med else 'not yet'} ({r['kit_median_days']} priced days; {KIT_MEDIAN_MIN_DAYS} needed)."))
     shares = []
     for w in PACE_WINDOWS:
         p = r["pace"][w]
