@@ -1602,3 +1602,7 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   Same day (owner: consumables for both Holy and Shadow until 60): one Well Fed at a time, so Sage's Tea is the Holy
   food and Lobster Stew the Shadow one; Wicked Smoothie and Bat Hachee made optional; Wizard Oil added as optional.
   Tooltips from Wowhead's Forever tooltip endpoint, Dec 25: Shadow Power and Arcane Elixir last an hour.
+- Dec 25 (owner: "spend a bunch more tokens ingesting endgame minmaxing guide content ... dont rely on classic - forever
+  is the game ... ensure future conversations have the true real picture"): priest advice now starts from one checked
+  page, `research/priest/README.md`; a fact not on it is unknown in Forever until a Forever tooltip or his client shows
+  it. The leveling kit was rebuilt from it for both specs, ranked by effect per silver at house 114 prices.
