@@ -12,7 +12,15 @@
 --   talents  {tabs = {{n = tree name, p = points spent, r = {[talent name] = rank}}}, free = unspent points},
 --            talentsAt
 --   currency {[currency id] = {n = name, q = quantity, m = max (0 = no cap)}}, currencyAt
---   sheetApi {gear = "...", talents = "...", currency = "..."}: which client call answered, or "missing"
+--   legacy   {e = Legacy points earned (account), max = points that exist, q = unspent on this character,
+--             s = spent on this character, t = {[tree id] = spent in that tree}}, legacyAt
+--   ach      {cats = {[category id] = {n = name, p = parent id}},
+--             a = {[achievement id] = {n = name, c = category id, d = 1 done on the account, me = 1 earned by this
+--             character, lp = Legacy points it gives, on = "y-m-d" earned, k = {criteria done, criteria},
+--             m = {{n = a criterion still open, q = progress, r = needed}}}}}, achAt
+--   explored {[zone map id] = {n = zone name, o = areas uncovered on its map}}, exploredAt
+--   sheetApi {gear = "...", talents = "...", currency = "...", legacy = "...", ach = "...", explored = "..."}:
+--            which client call answered, or "missing"
 
 local ADDON, ns = ...
 local WG = ns.WG
@@ -199,10 +207,175 @@ function S.ScanCurrency()
 	api("currency", how)
 end
 
+-------------------------------------------------------------------------------- Legacy points
+-- Forever's Legacy system (Blizzard_LegacySystem): the points earned are the renown level of the Legacy reward
+-- track, the points that exist are C_Traits.GetMaxAvailableTraitCurrency, and what this character has spent is the
+-- trait currency of the three Legacy trees. The ids are the client's own Constants.LegacyConsts (build 71542),
+-- read from the client when it has them.
+S.LEGACY = { faction = 2802, currency = 4225, trees = { 1187, 1188, 1189 } }
+local function legacyConst(name, fallback)
+	local k = rawget(_G, "Constants") and Constants.LegacyConsts
+	return (type(k) == "table" and num(k[name])) or fallback
+end
+
+function S.ScanLegacy()
+	local c = WG.Char and WG.Char()
+	if not c then return end
+	local L, how = {}, {}
+	local MF, T = rawget(_G, "C_MajorFactions"), rawget(_G, "C_Traits")
+	if MF and MF.GetCurrentRenownLevel then
+		L.e = num(call(MF.GetCurrentRenownLevel, legacyConst("LEGACY_REWARD_TRACK_FACTION_ID", S.LEGACY.faction)))
+		if L.e then table.insert(how, "renown") end
+	end
+	if T and T.GetMaxAvailableTraitCurrency then
+		L.max = num(call(T.GetMaxAvailableTraitCurrency, legacyConst("LEGACY_POINTS_TRAIT_CURRENCY_ID", S.LEGACY.currency), false))
+	end
+	if T and T.GetConfigIDByTreeID and T.GetTreeCurrencyInfo then
+		local names = { "LEGACY_TREE_PROFESSIONS_ID", "LEGACY_TREE_ADVENTURE_ID", "LEGACY_TREE_PROGRESSION_ID" }
+		for i, fallback in ipairs(S.LEGACY.trees) do
+			local tree = legacyConst(names[i], fallback)
+			local config = num(call(T.GetConfigIDByTreeID, tree))
+			local info = config and call(T.GetTreeCurrencyInfo, config, tree, false)
+			local ci = type(info) == "table" and info[1]
+			if type(ci) == "table" then
+				-- the three trees spend one currency: unspent and spent are the same in each, spentInTree is its own
+				L.q, L.s = L.q or num(ci.quantity), L.s or num(ci.spent)
+				L.t = L.t or {}
+				L.t[tree] = num(ci.spentInTree) or 0
+			end
+		end
+		if L.t then table.insert(how, "C_Traits") end
+	end
+	if #how == 0 then api("legacy", (MF or T) and "no answer" or "missing"); return end
+	c.legacy, c.legacyAt = L, now()
+	api("legacy", table.concat(how, "+"))
+end
+
+-------------------------------------------------------------------------------- achievements (Legacy challenges)
+-- Every achievement the client lists, by category: done on the account, earned by this character, the Legacy
+-- points it gives, and for one this character hasn't earned, the criteria still open (for "Explore <zone>": the
+-- areas not yet found). The calls are the ones Blizzard_LegacySystem makes; nothing is tracked, searched or shown.
+S.ACH_CAP, S.CAT_CAP, S.CRIT_CAP, S.MISS_CAP = 2500, 400, 120, 60
+S.ACH_DELAY = 5                -- seconds after an achievement or criterion before the list is read again
+
+local function pack(fn, ...)
+	if type(fn) ~= "function" then return nil end
+	local r = { pcall(fn, ...) }
+	if r[1] then return r end
+	return nil
+end
+local function text(v, cap) return type(v) == "string" and v ~= "" and v:sub(1, cap or 80) or nil end
+
+local function readCriteria(id, row)
+	local total = math.min(num(call(GetAchievementNumCriteria, id)) or 0, S.CRIT_CAP)
+	if total == 0 then return end
+	local done, miss = 0, {}
+	for j = 1, total do
+		-- name, type, completed, quantity, needed
+		local r = pack(GetAchievementCriteriaInfo, id, j)
+		if r then
+			if r[4] then
+				done = done + 1
+			elseif #miss < S.MISS_CAP then
+				local m = { n = text(r[2]) or ("criterion " .. j) }
+				if num(r[6]) and r[6] > 1 then m.q, m.r = num(r[5]) or 0, r[6] end
+				table.insert(miss, m)
+			end
+		end
+	end
+	row.k = { done, total }
+	if #miss > 0 then row.m = miss end
+end
+
+local function readAchievement(cat, index, legacyCurrency)
+	-- id, name, points, completed, month, day, year, description, flags, icon, reward, isGuild, wasEarnedByMe
+	local r = pack(GetAchievementInfo, cat, index)
+	local id = r and num(r[2])
+	if not id then return nil end
+	local row = { n = text(r[3]), c = cat, d = r[5] and 1 or nil, me = r[14] and 1 or nil }
+	if r[5] and num(r[8]) and num(r[6]) and num(r[7]) then row.on = r[8] .. "-" .. r[6] .. "-" .. r[7] end
+	local T = rawget(_G, "C_Traits")
+	if T and T.GetTraitCurrencyForAchievement then
+		local lp = num(call(T.GetTraitCurrencyForAchievement, legacyCurrency, id))
+		if lp and lp > 0 then row.lp = lp end
+	end
+	if not (row.d and row.me) and GetAchievementNumCriteria and GetAchievementCriteriaInfo then readCriteria(id, row) end
+	return id, row
+end
+
+function S.ScanAchievements()
+	local c = WG.Char and WG.Char()
+	if not c then return end
+	if not (GetCategoryList and GetCategoryNumAchievements and GetAchievementInfo) then api("ach", "missing"); return end
+	local list = call(GetCategoryList)
+	if type(list) ~= "table" then api("ach", "no categories"); return end
+	local legacyCurrency = legacyConst("LEGACY_POINTS_TRAIT_CURRENCY_ID", S.LEGACY.currency)
+	local cats, a, n = {}, {}, 0
+	for ci, cat in ipairs(list) do
+		if ci > S.CAT_CAP or n >= S.ACH_CAP then break end
+		if num(cat) then
+			local name, parent = call(GetCategoryInfo, cat)
+			cats[cat] = { n = text(name, 60), p = num(parent) }
+			-- true: the ones a later achievement replaces are listed too
+			local total = num(call(GetCategoryNumAchievements, cat, true)) or 0
+			for i = 1, total do
+				if n >= S.ACH_CAP then break end
+				local ok, id, row = pcall(readAchievement, cat, i, legacyCurrency)
+				if ok and id and not a[id] then a[id] = row; n = n + 1 end
+			end
+		end
+	end
+	-- no achievement at all is a client that hasn't loaded them yet: keep the last reading
+	if n == 0 then api("ach", "empty"); return end
+	c.ach, c.achAt = { cats = cats, a = a }, now()
+	api("ach", "GetAchievementInfo " .. n)
+end
+
+-------------------------------------------------------------------------------- explored zones
+-- How much of each zone's map is uncovered: the number of explored overlays C_MapExplorationInfo answers for it
+-- (0: he has not set foot there). The client does not say how many a zone has in all, so the areas still missing
+-- come from the "Explore <zone>" achievements above; this is the reading that works without them.
+S.WORLD_MAPS = { { 947 }, { 1414, 1415 } }      -- Azeroth; else Kalimdor and the Eastern Kingdoms
+S.ZONE_CAP = 150
+S.EXPLORE_DELAY = 5
+
+function S.ScanExplored()
+	local c = WG.Char and WG.Char()
+	if not c then return end
+	local M, E = rawget(_G, "C_Map"), rawget(_G, "C_MapExplorationInfo")
+	if not (M and M.GetMapChildrenInfo and E and E.GetExploredMapTextures) then api("explored", "missing"); return end
+	local zoneType = (rawget(_G, "Enum") and Enum.UIMapType and Enum.UIMapType.Zone) or 3
+	local zones, n = {}, 0
+	for _, roots in ipairs(S.WORLD_MAPS) do
+		for _, root in ipairs(roots) do
+			local kids = call(M.GetMapChildrenInfo, root, zoneType, true)
+			for _, z in ipairs(type(kids) == "table" and kids or {}) do
+				local id = type(z) == "table" and num(z.mapID)
+				if id and not zones[id] and n < S.ZONE_CAP then
+					local tex = call(E.GetExploredMapTextures, id)
+					zones[id] = { n = text(z.name, 60), o = type(tex) == "table" and #tex or 0 }
+					n = n + 1
+				end
+			end
+		end
+		if n > 0 then break end
+	end
+	if n == 0 then api("explored", "no zones"); return end
+	c.explored, c.exploredAt = zones, now()
+	api("explored", "C_MapExplorationInfo " .. n)
+end
+
+function S.ScanProgress()
+	WG.Try("sheet:legacy", S.ScanLegacy)
+	WG.Try("sheet:ach", S.ScanAchievements)
+end
+
 function S.ScanAll()
 	WG.Try("sheet:gear", S.ScanGear)
 	WG.Try("sheet:talents", S.ScanTalents)
 	WG.Try("sheet:currency", S.ScanCurrency)
+	S.ScanProgress()
+	WG.Try("sheet:explored", S.ScanExplored)
 end
 
 -------------------------------------------------------------------------------- events
@@ -223,6 +396,21 @@ function handlers.CHARACTER_POINTS_CHANGED() WG.Try("sheet:talents", S.ScanTalen
 handlers.PLAYER_TALENT_UPDATE = handlers.CHARACTER_POINTS_CHANGED
 function handlers.PLAYER_LEVEL_UP() WG.After(1, "sheet:talents", S.ScanTalents) end
 function handlers.CURRENCY_DISPLAY_UPDATE() WG.Try("sheet:currency", S.ScanCurrency) end
+-- an achievement or one of its criteria earned: read the list again once, a few seconds later (a zone found fires
+-- a criterion, and finishing a zone fires several at once)
+function handlers.ACHIEVEMENT_EARNED()
+	if S.achPending then return end
+	S.achPending = true
+	WG.After(S.ACH_DELAY, "sheet:ach", function() S.achPending = nil; S.ScanProgress() end)
+end
+handlers.CRITERIA_EARNED = handlers.ACHIEVEMENT_EARNED
+function handlers.MAJOR_FACTION_RENOWN_LEVEL_CHANGED() WG.Try("sheet:legacy", S.ScanLegacy) end
+handlers.TRAIT_TREE_CURRENCY_INFO_UPDATED = handlers.MAJOR_FACTION_RENOWN_LEVEL_CHANGED
+function handlers.MAP_EXPLORATION_UPDATED()
+	if S.explorePending then return end
+	S.explorePending = true
+	WG.After(S.EXPLORE_DELAY, "sheet:explored", function() S.explorePending = nil; S.ScanExplored() end)
+end
 
 frame:SetScript("OnEvent", function(_, event, ...)
 	local h = handlers[event]
