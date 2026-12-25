@@ -131,6 +131,7 @@ he reads is the project document "Priest route 53 to 60: quests and dungeons in 
 - Not settled, asked of him: what Galamav offers after Disharmony of Flame, whether Blood of Morphaz gives all three
   rewards, whether RestedXP has a Forever route for 50 to 60.
 - Nothing in the toolkit reads this page yet; the plan's leveling step still names zones from `config/`.
+
 ### Dec 25: where his logged-in time goes (thread "Find lost leveling time")
 - Every minute online since Dec 14 (41.0 hours on the priest, Accountant Classic) put in one bin from his own logs:
   `research/studies/lost_time.py`, write-up `research/studies/2026-12-25-lost-time.md`. A study: no screen, setting
