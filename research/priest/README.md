@@ -37,7 +37,7 @@ quest rewards worth taking, each from its tooltip) is in `route-53-60.md`.
 | Potions share one 2-minute cooldown; Dark/Demonic Rune, Healthstone, Night Dragon's Breath and Whipper Root share another | T for each cooldown, B for the grouping |
 | "Stat elixirs last an hour": every elixir tooltip read on Dec 25 says 1 hour | T (was graded A on a hotfix post nobody could re-find) |
 | Low ranks keep coefficient x clamp((32 + the rank's max level - his level) / 20, 0.1, 1); the base amount is untouched. Whole at 60: Greater Heal 2+, Flash Heal 5+, Renew 7+; Heal 4 keeps 55% | B-measured (wowsims EV-0243, 727 log points) |
-| World buffs fall off at a raid's door (Nov 23 hotfix); they work in dungeons | B (four guides quote it) |
+| World buffs fall off at a raid's door (Nov 23 hotfix); they work in dungeons | A + T (Blizzard's text and the buff tooltips, Dec 25) |
 | Spell hit: miss 4% on an equal-level mob, 5% at +1, 6% at +2, 17% on a boss. Hit is worth nothing while questing | B |
 | Enchants cannot be sold on the auction house: scroll items exist in the client and none has ever been listed on our seven houses | OWN |
 
@@ -156,8 +156,8 @@ Wail of Death 54.2, Lunar Wand 56.8 (59), Brilliant Wand 59.6 (enchanter-made, b
 
 **At 60** (see notes 05 and 06 for the slot tables): the guides split between the Virtuous set (T0.5; set bonuses T:
 8 mp5 at 3, 5% chance of 200 mana at 4, +23 at 6) and crafted Mooncloth / Truefaith Vestments (T: 73 / 25, 16 Spi, 14
-Sta; Tailoring 295, priest only). Reals pieces need 60. T0.5 is not a no-gold route (level 58, Argent Dawn Honored, about
-220g: section 9); the free route is dungeon drops, quests and Reals.
+Sta; Tailoring 295, priest only). Reals pieces need 60. T0.5 is not a no-gold route (level 58, about 496g for the whole chain, Argent Dawn
+Honored for its last stage: `research/endgame/README.md`); the free route is dungeon drops, quests and Reals.
 
 ## 5. Enchants (notes 04)
 
@@ -295,7 +295,8 @@ that night: the best he can use, fewer kinds.
 - Stormcloth Vest (10020, T: 58 / 10, req 40, bind on equip, Tailoring 190); pattern 254683, source unknown.
 - Random-suffix greens: "of Healing" up to 55 on hat, chest, legs at 53; "of Shadow Wrath" up to 36. Prices unknown.
 - Bad Hat's tooltip has no level requirement (T). Trinkets for long fights: Mindtap Talisman + Burst of Knowledge.
-- T0.5: level 58, Argent Dawn Honored, about 220g (Warcraft Tavern, B). Truefaith: about 335g of materials.
+- T0.5: level 58; about 496g for the whole chain at Dec 24 prices (220g is the fees alone); Argent Dawn Honored only
+  for the last stage (`research/endgame/README.md`). Truefaith: about 335g of materials.
 - Realistic free set at 60: 544 healing with 37 mp5, or 605 healing.
 
 **Raids and PvP.** Jan 12 is only the weekly reset. Raids were nerfed Dec 10, 15, 16. Tier set Vestments of
@@ -308,14 +309,17 @@ numbers hidden in combat). Built-in click casting and mouseover keys; HealKit ha
 
 **Still open (his client).** Both talent panes; the character sheet in each spec; ten kills each way for the rotation;
 hover Improved Mind Flay and Litany of Light; the Mongoose test; "of Healing" / "of Shadow Wrath" / Stormcloth prices;
-Greater Mageblood's duration (one tooltip copy says 30 minutes); Reals below 60 and the cap (165 or 250).
+Greater Mageblood's duration (one tooltip copy says 30 minutes); Reals below 60 (the cap is 250: tooltip).
 
 ## 10. Raid debuffs: what a priest can and cannot remove (checked Dec 25)
 
 For the raid healing playbook (project document "Raid healing playbook: Holy priest", Dec 25). **D** = Wowhead's
 Forever spell page ("Dispel type" row) or tooltip, read Dec 25 through the built-in browser; the copy's date is not
 shown, so damage numbers may predate the Dec 16 cuts. **B** = a Forever guide says so (Method's boss pages, Dec 7-22;
-Warcraft Tavern's boss pages), unchecked. A priest removes Magic and Disease only.
+Warcraft Tavern's boss pages), unchecked. **T** = tooltip or the client's spell table, read Dec 25 in the second pass
+(`research/endgame/notes-2026-12-25/02-raid-bosses.md`, which has the spell ids and the four rewritten boss cards).
+A priest removes Magic and Disease only. Mass Dispel does not exist in Forever; Shadow Protection has single-target
+ranks at 30, 42 and 56; the two Prayer books do not bind (about 1g 48s each on house 114, Dec 24).
 
 | Raid | Boss | Debuff (spell id) | Type | Source | Note |
 |---|---|---|---|---|---|
@@ -323,21 +327,26 @@ Warcraft Tavern's boss pages), unchecked. A priest removes Magic and Disease onl
 | | Elder Tangleclaw | Crushing Waters (1301177) | none (Incapacitated) | D | The bubble is killed, not dispelled |
 | | Sonya Darkhallow | Fan of Knives (1292396) | none (Bleeding) | D | |
 | | Del'lynar Songwood | Runic Tempest (1295651) | none | D | 366-384 Arcane within 5 yd for 12 s |
-| | Ravus and Darlissa | Primal Attraction (1292375) | none | D | Charm; breaks at 50% health (Method, B) |
+| | Ravus and Darlissa | Primal Attraction (1292375) | none | D | Charm with no dispel type: Dispel Magic does nothing. Breaks at 50% health (Method, B); picks the furthest non-tank player. Will of the Forsaken on it is unproven |
 | | Umbrinoth | Mark of Doom (1295704) | Curse | D | Kills at expiry; removal detonates 17,807-19,681 Shadow within 3 yd |
 | | Umbrinoth | Mark of Chaos (1295767) | Magic | D | An Infernal spawns when it ends or is dispelled: dispel only on a call |
 | Hyjal Summit | Anara Chillwind | Lunar Mark (1271351) | Magic | D | 623-655 Arcane a second until removed; removal leaves a Collapsing Star |
-| | Anara Chillwind | Umbral Mark (1271352) | Magic | B | Removal leaves a pull-in pool |
-| | Bandalar | Entangling Roots | Magic | B | 5 players, 3-5 s before Heaven's Wrath |
-| | Ancient of Decay | Mycosis | Disease | B | Removal drops a mushroom patch: cure only in the agreed spot |
-| | Time-Lost Battalion | Fel Kindling; Arcane Bloom | Magic | B | Arcane Bloom explodes on removal |
-| | Time-Lost Battalion | Curse of the Mountain; Poison Spear | Curse; Poison | B | |
-| | Sylvestris / Stormwraith | Ruination (1272973) | Curse | B | Tooltip (D): 8,669-10,075 Shadow after 15 s |
-| | Kathris | Tortured Mind | Curse | B | Mind control after 12 s |
+| | Anara Chillwind | Umbral Mark (1271352) | Magic | T | Removal leaves a pull-in pool |
+| | Bandalar | Entangling Roots | Magic | T | 5 players, 3-5 s before Heaven's Wrath |
+| | Ancient of Decay | Mycosis | Disease | T | Removal drops a mushroom patch: cure only in the agreed spot |
+| | Time-Lost Battalion | Fel Kindling; Arcane Bloom | Magic | T | Arcane Bloom explodes on removal |
+| | Time-Lost Battalion | Curse of the Mountain; Poison Spear | Curse; Poison | T | |
+| | Sylvestris / Stormwraith | Ruination (1272973) | Curse | T | Tooltip (D): 8,669-10,075 Shadow after 15 s |
+| | Kathris | Tortured Mind | Curse | T | Mind control after 12 s |
 | | Kathris | Soul Rip (1269555) | do not dispel | D (tooltip) | "When the Phantasm is dispelled it will cause damage to the dispeller" |
-| | Elder Minderel | Wither; Bloom; Enfeeble | Disease; Poison; Curse | B | Prismatic Affliction picks one |
-| | Council of Thorns | Moonfire (Starsong); Mass Insect Swarm | Magic; Poison | B | Rejuvenation on the bosses is dispelled offensively |
-| | The Wild King | Dreadful Screech; Malignancy | Magic (a fear); Poison | B | |
+| | Elder Minderel | Wither; Bloom; Enfeeble | Disease; Poison; Curse | T | Prismatic Affliction picks one; Wither is his to remove. Moonfire and Faerie Fire on this boss cannot be dispelled |
+| | Council of Thorns | Moonfire (Starsong); Mass Insect Swarm | Magic; Poison | T | Rejuvenation on the bosses is dispelled offensively |
+| | The Wild King | Dreadful Screech; Malignancy | Magic (a fear); Poison | T | The fear lands on 5 random players: Dispel Magic is the answer; Fear Ward should block it (data), untested |
 
 Wowhead's bot check stopped the spell-page reads after about 25 pages: tooltips (nether.wowhead.com) kept answering,
 spell pages did not. Space page reads out, and do not retry through the check.
+
+## 11. Life at 60: the second pass (Dec 25)
+`research/endgame/README.md` holds what was corrected about raid entry, the boss cards, Reals, Tier 0.5, reputations,
+level 60 dungeons, PvP, Forever's other systems and the guild scene, each graded, with what is still unknown and the
+checks only he can make. Where it differs from sections 9 and 10 above or from the notes of Dec 25, it wins.

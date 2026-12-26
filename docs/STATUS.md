@@ -65,6 +65,7 @@ that night's own work (181 to 191).
 | PR | What | Waits on |
 |----|------|----------|
 | 193 | Level log repair (addon 0.11.1) and one Arcane potion on the raid list | its thread, CI |
+| 198 | Life at 60, second pass: `research/endgame/` (nine notes and a summary), the Forever systems checklist rewritten, raid readiness and gear config corrected (15-quest Onyxia chain, Reals cap 250, Tier 0.5 about 496g, Wild King -40%) | the 24-hour veto: merges after Dec 26, 6:30 pm Phoenix unless he says no |
 
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
