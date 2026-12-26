@@ -1785,3 +1785,25 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
 - **Raid list**: Greater Arcane Protection Potion, 1, among the extras (Amethrax; boss guides, unchecked in a raid).
   Sacred Candles and a second Fire potion a kill stay off: he asked for a short list (Dec 14).
 - **Undo**: the line in `config/shopping.yaml`; `ahead` in `WG:CopyLevelLog`.
+
+## Dec 25, 2026 (evening): the priest's guesses replaced by checked answers
+Owner: "keep pushing to fill gaps in your knowledge ... fill ALL GAPS". Nine research passes over the simulator's game
+data, Forever's interface code, his synced data and 90 Forever tooltips. The summary is `research/priest/README.md`
+section 11; the reports are `research/priest/notes-2026-12-26-gaps/`.
+- **His sheet**: the healing of 400 was 304 of his own (289 on item lines, 15 from three armor kits), 16 from Jewel of
+  the Guard Captain's forest bonus and 80 from the world buff Rallying Cry of the Dragonslayer. Raid plans use 304
+  and about 6% crit. Both models are rerun on his own stats and his synced talents (no Wand Specialization,
+  Meditation 3/3, Dark Inspiration 3/5): Holy weights fall about 6%, cast to the kill gains 5.2% over a light wand
+  finish, Shadow consumables are worth half the earlier figures.
+- **Talents**: 51 points is the cap and he has them all at 58. Inner Focus for the free Holy point. End builds
+  16/35/0 and 17/0/34, no reset.
+- **Consumables**: Elixir of the Mongoose is the crit elixir (same aura as the Owl; game data). The kit asks for 2 and
+  the raid list swaps the Whale for it. The mage's Major Healing Potion line starts at 45 (tooltip).
+- **Suffix greens**: every suffix is known and priced from his Auctionator database; "of Healing" head and legs are
+  55 healing each for about 6.4g together.
+- **Not changed, waiting for his word (addon)**: the stats scan at logout stores zeros; the per-item healing reading
+  over-reads Devout pieces; `WowGold.lua:776` errors on system messages. `wowgold quests` now treats an all-zero
+  sheet as no reading.
+- **Not changed, another thread's call**: `gear.py` weights and `config/gear.yaml` picks (the gear-goals thread was
+  sent the findings).
+- **Undo**: revert the pull request; the Mongoose lines are in `config/consumables.yaml` and `config/shopping.yaml`.

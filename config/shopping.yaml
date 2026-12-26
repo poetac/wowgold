@@ -49,8 +49,9 @@ lists:
     # elixir adds nothing to a stat a class buff already gives: Fortitude, Divine Spirit, Arcane Intellect) and the
     # item tooltips. Out: Elixir of the Sages (18 Intellect and Spirit, both covered by Arcane Intellect and his own
     # Divine Spirit), Major Mender's Potion (88 healing for 30 sec on the same 2-minute cooldown as a 1,350-2,250 mana
-    # potion), Magic Resistance Potion (one guide: no stack with a shaman's resistance totem). In: Elixir of the Whale,
-    # for its 2% crit only. Since the Dec 11 hotfix stat elixirs last an hour, so 2 a night is two hours of each.
+    # potion), Magic Resistance Potion (one guide: no stack with a shaman's resistance totem). In: a crit elixir, for
+    # its 2% crit only (Dec 26: Elixir of the Mongoose, whose crit is the Whale's and Owl's aura in the game data, at
+    # about a quarter of the price; research/priest/README.md section 11). Since the Dec 11 hotfix stat elixirs last an hour, so 2 a night is two hours of each.
     # Why each: research/coach-2026-12-14/priest-consumables.md.
     note: Two raid nights as a Holy priest. The extras only when gold allows.
     lines:
@@ -63,7 +64,7 @@ lists:
       - {item: Sage's Tea, qty: 12, group: core, note: 6 a night}
       - {item: Lesser Mana Oil, qty: 2, group: core, note: 1 a night}
       - {item: Greater Cleric's Elixir, qty: 4, group: extra, note: 2 a night}
-      - {item: Elixir of the Whale, qty: 2, group: extra, note: 1 a night; only its 2% crit counts beside Divine Spirit (Owl if cheaper)}
+      - {item: Elixir of the Mongoose, qty: 2, group: extra, note: 1 a night; +2% spell crit, the same crit as the Owl and Whale for about a quarter of the price}
       - {item: Major Healing Potion, qty: 2, group: extra, note: 1 a night for a bad pull}
       - {item: Greater Nature Protection Potion, qty: 1, group: extra, note: "Barrow Deeps' spider bosses (poison); Hyjal's nature bosses"}
       - {item: Greater Frost Protection Potion, qty: 1, group: extra, note: Chillhowl's Blizzard (Barrow Deeps)}

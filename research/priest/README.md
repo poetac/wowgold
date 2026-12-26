@@ -27,11 +27,11 @@ quest rewards worth taking, each from its tooltip) is in `route-53-60.md`.
 | Spiritual Guidance: 25% of Spirit as healing, **8%** as spell damage (not 25% for both, as our older notes said) | T (spell 14901) |
 | Meditation: 50% of mana regeneration while casting. Spirit Tap: +100% Spirit for 15 s after a kill that gives XP, and 50% regeneration while casting for that time; a target dying under Vampiric Embrace also triggers it | T |
 | Shadowform: +10% Shadow damage, Shadow spells cost 50% less, Shadow crits hit twice as hard, 15% less physical damage, no healing spells | T |
-| Elixirs: one per kind counts, and the kinds are separate: healing, mana regeneration, Intellect, Spirit, armor, max health, spell damage, each school's damage, the 2% crit. No battle/guardian split | B (Wowhead's table, Dec 9; three sites copy it) |
-| An elixir adds nothing to a stat a class buff gives (Intellect under Arcane Intellect, Spirit under Divine Spirit). Its second effect (the 2% crit of Owl, Whale, Sages) still counts | B |
-| Elixir of Fortitude raises max health, not Stamina, so Power Word: Fortitude should not cancel it | T for the wording, C for the stacking; untested |
+| Elixirs: the game files hold no stacking table. An elixir's kind is the first aura of its spell, one elixir per kind, and each stat counts once at the strongest amount (healing, mana regeneration, Intellect, Spirit, armor, max health, spell damage, each school's damage, the 2% crit). No battle/guardian split | B-sim (simulator ruling R-0054 and EV-0185: in-game reads, no combat log) |
+| Only three class buffs overwrite an elixir's stat: Arcane Intellect, Divine Spirit and Power Word: Fortitude (Stamina only). Mark of the Wild, Inner Fire, food, flasks, oils and camp buffs stack. The second effect (the 2% crit) still counts. At 53 the buff ranks are: Arcane Intellect +22 from a mage of 42-55 and +31 from 56 on, his Divine Spirit +33, Fortitude +56, Inner Fire 1,170 armor (game data); whether a +25 Intellect elixir adds 3 over a rank 4 Arcane Intellect is unknown | B-sim for the rule, game data for the ranks |
+| Elixir of Fortitude raises max health, not Stamina, so Power Word: Fortitude should not cancel it | T for the wording; B-sim for the stacking (Fortitude overwrites Stamina only); untested in game |
 | Elixir of Greater Defense (+450 armor) works beside Inner Fire | OWN (his in-game test, Dec 25) |
-| One Well Fed. The teas and smoothies are drinks that also give Well Fed, so they replace a food buff. Every Well Fed food gives +5% kill XP | T |
+| One Well Fed. The teas and smoothies are drinks that also give Well Fed, so they replace a food buff. The +5% kill XP is a separate buff (Well Fed XP Boost, spell 1243969); the tooltips of Sage's Tea and Lobster Stew both carry its line (read Dec 26); other foods are unchecked | T |
 | Food, alcohol and Blasted Lands buffs do stack with class buffs | B |
 | A weapon oil has **5 charges** of 30 minutes each; one oil on the main hand at a time | T |
 | Potions share one 2-minute cooldown; Dark/Demonic Rune, Healthstone, Night Dragon's Breath and Whipper Root share another | T for each cooldown, B for the grouping |
@@ -44,14 +44,22 @@ quest rewards worth taking, each from its tooltip) is in `route-53-60.md`.
 ## 2. His undead and priest tools (all T)
 
 - **Cannibalize**: 7% of health **and** mana every 2 s for 10 s, 2-minute cooldown, humanoid or undead corpse.
-- **Dark Sacrifice**: rank 4 (his, T): 1,330 health over 15 s for 1,330 + Spirit mana, 10-minute cooldown; the level 60
-  rank is 1,600 in the simulator's data and 1,640 on an older tooltip copy.
+- **Dark Sacrifice**: rank 4 (his) is 258 a tick plus 1 a level from 50, five ticks: **1,305 health at 53** for
+  1,305 + Spirit mana, rising to 1,330 at 58 (the tooltip shows the level 58 number); rank 5, trained at 60, is 1,600.
+  10-minute cooldown, on the global cooldown, cannot be cancelled, allowed in Shadowform (game data). The "1,640" in
+  older notes was rank 5 read at level 68.
+- **Touch of Weakness** is his other undead priest spell; Desperate Prayer is Dwarf only (game data).
+- **Shadowform bars a fixed list of spells** (game data, `sim/core/shapeshift.go:22-34`): Lesser Heal, Heal, Greater
+  Heal, Flash Heal, Renew, Prayer of Healing, Prayer of Mending, Holy Nova, Desperate Prayer, Penance. Not barred:
+  Power Word: Shield, Dispel Magic, Cure and Abolish Disease, Fear Ward, Dark Sacrifice, Inner Focus, Resurrection,
+  bandages, potions, the wand. Re-entering costs 40% of base mana. Cannibalize in Shadowform is still unknown: its
+  row is not in the data (section 11's checks).
 - **Will of the Forsaken**: removes charm, fear and sleep; 2-minute cooldown; no immunity afterwards.
 - **Shadow Word: Death**: 18 s cooldown; if the target lives, he takes 30% of his max health. A finisher only.
 - **Devouring Plague**: 24 s cooldown, heals him. **Devouring Contagion**: half its mana cost, and it jumps to 2
   enemies within 10 yards when the target dies. **Improved Mind Flay**: each tick 18% (1/2) or 35% (2/2) stronger than the last (the game's per-rank text; Wowhead
-  shows a generic 20%), so the third tick is 44% of a channel: never cut a Mind Flay short. **Dark Inspiration**: Mind Blast or a full Mind Flay gives him and his party +15%
-  Spirit for 10 s. **Early Demise**: +30% crit for Shadow Word: Death under 20% health.
+  shows a generic 20%), so the third tick is 44% of a channel: never cut a Mind Flay short. **Dark Inspiration**: Mind Blast or a full Mind Flay gives him and his party +3% Spirit a rank
+  for 10 s: +9% at his 3/5, +15% at 5/5. **Early Demise**: +30% crit for Shadow Word: Death under 20% health.
 - **Vampiric Embrace**: the party is healed for 10% of his Shadow damage, he for twice that.
 - **Inner Fire**: rank 6 is +1,395 armor, 20 charges, 10 minutes; no spell power.
 - **Fear Ward**: every priest, level 20, 3-minute cooldown. **Power Infusion**: +20% damage and healing for 15 s on
@@ -71,10 +79,10 @@ quest rewards worth taking, each from its tooltip) is in `route-53-60.md`.
 | Wicked Smoothie (249876) | 45 | drink; Well Fed +20 Spirit | 17s | loses to Sage's Tea on our weights |
 | Bat Hachee / Pulled Raptor / Soaring Pamplona | 45 | Well Fed +20 Intellect | 9s | loses to Sage's Tea |
 | Lesser Mana Oil (20747) | 40 | 10 mana per 5 s, +20 healing, 5 charges | 14s | 3s a half hour |
-| Brilliant Mana Oil (20748) | 45 | 15 mana per 5 s, +30 healing | never listed | reportedly not craftable before Zul'Gurub (B) |
+| Brilliant Mana Oil (20748) | 45 | 15 mana per 5 s, +30 healing | never listed | in the game files; its formula needs Zandalar Tribe Friendly and Enchanting 300 (T), and the simulator marks it not in phase 1 |
 | Flask of Distilled Wisdom (13511) | 50 | +2,000 mana, 2 h, survives death | 15g (was 34g Dec 14) | raid luxury |
 | Elixir of the Owl / Whale / Sages (250337 / 250348 / 250338) | 55 | +25 Int or Spirit, +2% crit | 1g 16s-1g 37s | only the crit counts for him in a raid |
-| Elixir of the Mongoose (13452) | 46 | +25 Agility, +2% "chance to get a critical hit" | 30s | **test**: if it moves spell crit it is the Owl's crit for a quarter of the price |
+| Elixir of the Mongoose (13452) | 46 | +25 Agility, +2% "chance to get a critical hit" | 30s | **the crit elixir**: its second effect is the same crit aura as the Owl, Whale and Sages (game data: spell 17538, all spells and attacks), for a quarter of the price |
 | Major / Superior / Greater Mana Potion | 49 / 41 / 31 | 1,350-2,250 / 900-1,500 / 700-900 | 84s / 31s / 1.6s | Greater while leveling |
 | Dark Rune (20520); Demonic Rune (12662) binds on pickup | - | 900-1,500 mana for 600-1,000 health | 1g 40s | raids |
 | Major Mender's Potion (250949) | 55 | +88 healing for 30 s, on the potion cooldown | 50s | skip: costs a mana potion |
@@ -98,12 +106,12 @@ quest rewards worth taking, each from its tooltip) is in `route-53-60.md`.
 **Both specs**
 | Item (id) | Level | Effect | Price |
 |---|---|---|---|
-| Elixir of Greater Intellect (9179) | 37 | +25 Intellect, 1 h (nothing under a mage's buff) | 26s |
+| Elixir of Greater Intellect (9179) | 37 | +25 Intellect, 1 h (nothing under a level 56+ mage's Arcane Intellect, +31; a 42-55 mage's is +22) | 26s |
 | Elixir of Intellect (250354); Elixir of the Sages (13447) | 45 / 38 | +10 Int; +18 Int and Spirit (Spirit lost under Divine Spirit) | 8s / 31s: not worth drinking beside the Greater |
 | Elixir of Greater Defense (13445); Elixir of Defense (8951) | 43 / 29 | +450 / +250 armor, 1 h | 7s / 3s |
 | Elixir of Fortitude (250334) / Greater (250335) | 45 / 55 | +200 / +400 max health, 1 h | 16s / 27s |
 | Elixir of the Phalanx (250329) | 55 | +400 health and +500 armor, 1 h (takes both kinds) | 41s |
-| Scroll of Intellect IV (10308) | 50 | +16 Intellect, 30 min | 5s; guides disagree on whether a scroll counts beside an elixir or class buff: untested |
+| Scroll of Intellect IV (10308) | 50 | +16 Intellect, 30 min | 5s; cannot be used under Arcane Intellect (EV-0329, an in-game check); beside an Intellect elixir still unknown (the simulator rules strongest only, its one in-game read said they add) |
 | Mystic Thick Armor Kit (252462) | 40 | +5 spell power and 32 armor on chest, legs, hands or feet, for good | 60s; he has it on chest, legs and gloves (enchant 8489) |
 | Greater Fire / Frost / Nature / Shadow / Arcane Protection Potion | 48 | absorbs 1,950-3,250, lasts 2 min, potion cooldown | 43s / 25s / 95s / 80s / 50s |
 | Limited Invulnerability Potion (3387) | 45 | immune to physical attacks for 6 s | 73s |
@@ -168,7 +176,10 @@ Sta; Tailoring 295, priest only). Reals pieces need 60. T0.5 is not a no-gold ro
   skill 140; formula from the Merchant's Favor vendor), Bracer Greater Spellpower +16 and 2H Mighty Spell Power +55
   (both Runed Arcanite Rod, about 103g of materials), Gloves Minor Haste +1% attack and casting speed (250).
 - Chest enchants at 60: pay another enchanter (the Greater Stats formula is 390g on our house).
-- Everything else on Method's enchant list is B and unchecked; do not quote a number from it without a tooltip.
+- Method's enchant list, checked Dec 26: all 24 quoted effects match the game files. Not in the game yet: Gloves
+  Healing Power and Shadow Power, Cloak Subtlety (Ahn'Qiraj), Chest Living Stats, the Zul'Gurub head and shoulder
+  enchants (0 of 3,055 logged raiders wear them, EV-0282). Armor kits go on chest, legs, hands, feet, not the head.
+  Details: notes-2026-12-26-gaps/07-enchants.md.
 
 ## 6. Talents and play (guide claims, B, unless marked)
 
@@ -186,7 +197,8 @@ Sta; Tailoring 295, priest only). Reals pieces need 60. T0.5 is not a no-gold ro
   healing 1, Spirit 0.25; when it runs out, Spirit 2.0, Intellect 1.6, 1 mp5 5.7.
 - **Shadow questing**: Shield, Mind Blast, Shadow Word: Pain, Devouring Plague on a tough mob, Mind Flay to the end
   of the channel, wand to finish. Shadow Word: Death only as the killing blow. On packs, kill the plagued target first
-  so the plague jumps. Wands need half a second standing still (one guide).
+  so the plague jumps. A wand's first shot comes 0.5 s after pressing Shoot or one full
+  wand speed after the last cast, whichever is later (simulator code, no log). Spell power adds nothing to a wand.
 - **Shadow builds**: Timesaver (Dec 23) leveling 17/0/34, raid 15/3/33; no guide gives a point order for 40-60.
   His own talents do not sync (the addon cannot read them), so ask before advising on points.
 - **Raids open**: The Barrow Deeps (10), Hyjal Summit (20), Onyxia's Lair (40; the only attunement). No Molten Core.
@@ -209,7 +221,8 @@ Sta; Tailoring 295, priest only). Reals pieces need 60. T0.5 is not a no-gold ro
 - **Cozy Sleeping Bag**: he has it and keeps it up; +3% applies to quest XP too (OWN: 92 of 107 turn-ins at base x 1.03).
 - Carry: 20 Basic Campfire Kits (1s 20c each) and 20 Fish Bowls (1s 81c); optionally 10 Camp Tents (2s 27c) to hand
   to a leatherworker in the group. Skip the bigger kits and every blueprint.
-- Unknown: whether camp buffs survive a raid door or a battleground (no source confirms; test once).
+- Fires and features both stand 15 minutes; the one-minute sit breaks on moving; the tent needs 30 s (game data).
+- Unknown: whether camp buffs survive a raid door or a battleground (the game data has no flag either way; test once).
 
 ## 7. Corrections to what earlier sessions told him
 
@@ -228,13 +241,12 @@ Sta; Tailoring 295, priest only). Reals pieces need 60. T0.5 is not a no-gold ro
 
 ## 8. In-game checks that would settle what no source does
 
-1. Drink an Elixir of the Mongoose (30s) and read spell crit on the character sheet before and after.
+1. (Settled Dec 26 from the game data: Mongoose's crit is the Owl's aura. Section 11.)
 2. Drink Elixir of Fortitude under his own Fortitude: does max health rise by 200?
 3. Use a Scroll of Intellect IV with Elixir of Greater Intellect up: does Intellect rise by 16?
 4. Read his own tooltips for Spirit Tap (the chance), Litany of Light and Holy Binding, and tell a session his two
    talent builds.
-5. Hover "of the Channeler", "of the Elder", "of the Prophet", "of Healing" and "of Shadow Wrath" greens on the
-   auction house: what does each suffix give?
+5. (Settled Dec 26: every suffix is in the game data and matches his own three greens. Section 11.)
 6. Cannibalize in Shadowform: does it work?
 7. Camp buffs: do they survive entering a raid and a battleground? Does lying in the sleeping bag beside a fire count
    as sitting at it?
@@ -254,8 +266,8 @@ item and consumable with its exclusive group, `docs/evidence/EV-*.md` 317 measur
 evidence notes with a stated measurement. Neither is our own reading. Wowhead's talent tooltips show one generic line
 per talent, and the fetch tool can serve stored copies: a per-rank number comes from the simulator data or his client.
 
-**Shadow questing (model, B-sim inputs; rerun Dec 25 on his synced talents 14/0/32 and sheet: spell power 325 as
-worn and buffed, Spirit 245, Intellect 253, mana 4,753).**
+**Shadow questing (model, B-sim inputs). The numbers in this block were run on the Dec 25 sheet, which carried two
+world buffs (section 11); the rerun on his own stats is in section 11 and replaces them.**
 - Cast to the kill: Mind Blast, Shadow Word: Pain, Devouring Plague, then Mind Flay / Mind Blast; Shadow Word: Death as
   the killing blow only (+3.4%). 28,180 kill XP/h against 27,040 for "two Flays then wand", 24,200 for "one Flay then
   wand" and 14-16.5k for wand-heavy: at his real spell power the gain over a light wand finish is 4% to 16%.
@@ -266,7 +278,8 @@ worn and buffed, Spirit 245, Intellect 253, mana 4,753).**
   +0.6%, Greater Arcane +0.5%, Lobster Stew +0.4%, Spotted Yellowtail +0.3%, Wizard Oil +0.3%, the whole kit +1.8%; wand dps, Spirit, armor 0%.
 - His build already has Meditation 3, Inner Focus, Shadow Focus 5 and Dark Inspiration 3; next points Mental Agility.
 
-**Holy (model, B-sim).**
+**Holy (model, B-sim). The weights in this block used healing 400 and crit 16%, which were world buffs; section 11
+has the rerun.**
 - Prayer of Mending (rank 3 at 60: 390 mana, 413 + 0.429 x healing, five heals, 10 s) and Penance (rank 4: 385 mana,
   3 x 850, 12 s) give about 8 healing per mana against Greater Heal's 3.8: on cooldown, top rank. A recast deletes the
   old Mending chain. Greater Heal ranks cost the same per point: size to the hole. Flash Heal 2.6 per mana; Shield 1.8
@@ -286,14 +299,16 @@ worn and buffed, Spirit 245, Intellect 253, mana 4,753).**
 
 **Consumable rules (B-sim rulings; replaces rows in section 1).** One elixir per stat, the strongest; a scroll counts
 as its stat's elixir and cannot be used under Arcane Intellect (EV-0329); the five crit elixirs (Mongoose, Grizzly,
-Owl, Whale, Sages) are one aura and apply to spells, one counts: the Mongoose test in section 8 is still worth doing.
+Owl, Whale, Sages) are one aura and apply to spells, one counts: settled from the game data Dec 26 (section 11).
 Elixir of the Sages 13447 (+18 Int and Spirit, no crit; T) is not Elixir of Sages 250338 (2% crit). Well Fed from
-Sage's Tea and Lobster Stew lasts 15 minutes (T). No Brilliant oil exists in the data. Natural flasks (274273-274276,
+Sage's Tea and Lobster Stew lasts 15 minutes (T). Brilliant oils are in the data but not obtainable in phase 1 (section 3). Natural flasks (274273-274276,
 level 55) work only in Hyjal and the Barrow Deeps. The kit in `config/consumables.yaml` follows the owner's rule of
 that night: the best he can use, fewer kinds.
 
 **Gear (B-sim item database; drop chances are not in it).**
-- His true gear healing is 289 (the addon reads 322: it adds the inactive Devout set line).
+- His gear's item lines sum to 289 healing and 172 spell damage; three Mystic Thick Armor Kits make it **304 and 187
+  as worn** (Dec 25 gear). The addon's per-item reading adds the inactive Devout 3-piece line to each Devout piece and
+  misses the kits.
 - Free now: Theka's Last Breath (bank, 6 mp5) for Rune of the Guard Captain when healing; Devout Gloves at 54 (3-piece
   +18 damage and healing, T). Swap the trio only when two replacements are held.
 - Blackrock Depths covers six slots at 53: Senior Designer's Pantaloons, Soot Encrusted Footwear, Mantle of Lost Hope,
@@ -306,7 +321,7 @@ that night: the best he can use, fewer kinds.
 
 **Raids and PvP.** Jan 12 is only the weekly reset. Raids were nerfed Dec 10, 15, 16. Tier set Vestments of
 Conviction (T): 2 +10 Spirit, 3 Fear Ward 2 min, 4 +26 healing, 5 Penance and Mending -1 s. Umbrinoth's big hit is
-Fire. PvP: Honor Points buy gear (cap 25,000); Champion's Investiture (rare, level 55, no rank) gives +44 healing at
+Fire. PvP: Honor Points buy gear (cap 25,000); Champion's Investiture (rare, level 55; no rank line on the tooltip, cost unknown) gives +44 healing at
 two pieces; no reason to queue before 60 (about 4,300 XP a game against 8,700 questing).
 
 **Interface.** Forever runs the modern client with its addon restrictions (no WeakAuras, no combat log for addons,
@@ -348,3 +363,143 @@ Warcraft Tavern's boss pages), unchecked. A priest removes Magic and Disease onl
 
 Wowhead's bot check stopped the spell-page reads after about 25 pages: tooltips (nether.wowhead.com) kept answering,
 spell pages did not. Space page reads out, and do not retry through the check.
+
+## 11. Gap pass, Dec 26: what was a guess and is now settled (owner: "fill ALL GAPS")
+
+Nine research passes over the simulator's game data (`wowsims/forever`, `db.json`, `tooltips.json`,
+`tooltips_extra.json`), Forever's interface code (`Gethe/wow-ui-source`, branch `forever`), his synced data and 90
+Forever tooltips read on Dec 26. Full reports with evidence lines: `notes-2026-12-26-gaps/` (start at its README).
+Grades here: **M** measured on his own data, **G** game data or a Forever tooltip, **S** simulator code or its
+evidence notes, **U** still unknown. Where this section and an earlier one differ, this one wins.
+
+**His sheet (the "400 against 289" question).**
+- The 111 is 15 + 16 + 80 (M + G). Three Mystic Thick Armor Kits give +5 each. Jewel of the Guard Captain gives 8,
+  tripled to 24 "in Forest and Grassland areas" (T), and he was in Azshara and Ashenvale. The last 80 is the world
+  buff Rallying Cry of the Dragonslayer: "+80 spell damage and healing, 10% crit, 140 attack power, 2 hours, no effect
+  while in a raid instance" (T). The reconstruction hits all five Dec 25 readings exactly (400 in forest zones, 384
+  in Orgrimmar). Warchief's Blessing (300 health, 15% haste, 10 mp5; T) fits the haste 15 and mp5 12 on the same
+  readings. The addon does not record buffs, so the buff names are a fit, not a reading.
+- **His own numbers at 53 are healing 304 and spell damage 187 as worn (320 and 203 in forest and grassland zones),
+  crit about 6%, 2 mp5.** Holy adds Spiritual Guidance (25% of Spirit). Raid plans use these, not 400 and 16%.
+- The Jewel is 24/24 in Felwood, Winterspring, the Plaguelands, Un'Goro, Dire Maul, Blackmaw Hold and the
+  battlegrounds, and 8/8 in Blackrock Depths, Sunken Temple and cities (G: `areaStats`, `areaTypes`).
+- Formulas (M on his sheet to the last digit, code lines in note 01): mana 15 per Intellect above 20, base 958 at 53
+  (1,096 at 60, S; 54-59 unknown); health 15 per Stamina above 20; Spirit regeneration 6.25 + Spirit/8 mana a second;
+  Meditation 3/3 keeps exactly 50% while casting; mp5 is never paused; crit about 52 Intellect per 1% at 53 (59.5 at
+  60, S). 14 crit rating or 10 hit rating is 1% at 60. Mental Strength 5/5 is 15% Intellect (T).
+- The sheet's "Healing" is `GetSpellBonusHealing()` and leaves out damage-only bonuses; "Spell Power" is the lowest
+  school; the mana regeneration line shows the casting value per 5 seconds. Our synced `regen` fields are per second.
+- Addon faults found (not fixed here: addon changes wait for his word): the stats scan at logout stores zeros (five of
+  ten readings since 0.11.0), the per-item healing over-reads Devout pieces, and `WowGold.lua:776` errors on system
+  messages in his client.
+
+**Talents.**
+- The cap is 51 points and Talented only brings them earlier (T: "starting at level 5 ... not more than 51"). He has
+  46 at 53 and gets the 51st at 58; **levels 59 and 60 give no point**. Plans that spend points at 59-60 are wrong.
+- All 52 priest talents with per-rank values are in note 03. Wowhead's one-line text is wrong for 13 of them.
+  Corrections to our notes: Litany of Light 5 / 10%; Improved Mind Flay 18 / 35%; Blackout 2% a rank, 3 s stun;
+  Improved Inner Fire +15 / 30 / 45% armor and +4 / 8 / 12 charges; Twin Disciplines does cover Devouring Plague;
+  Shadow Weaving raises only his own Shadow damage; Spirit Tap and Meditation add (S).
+- His builds have no mistake worth a reset. The unspent Holy point goes to **Inner Focus** (reachable at 13
+  Discipline points; a free Greater Heal or Prayer of Healing with +25% crit every 3 minutes; it does not help
+  periodic spells, T).
+- Exact end builds (G for every talent's existence and numbers; the ranking between close builds is a simulator model):
+  deep Holy 16/35/0 from where he is, no reset: Inner Focus now, Mental Agility 2 at 54-55, Holy Specialization to 4
+  at 56-58. Shadow 17/0/34 at 58: Mental Agility 3 at 54-56, Dark Inspiration to 5 at 57-58. Penance hybrid 21/30/0
+  for a later second slot; Penance and Prayer of Mending cannot both be taken (52 points). "17/34/0" and "18/33/0"
+  were never itemised by any source. The "zug zug" Holy build could not be read (U) and no longer matters: his points
+  sync.
+- Switching spec is a 5 s cast (T). The reset price is sent by the trainer (U). A Legacy perk "Adaptability" (6 s
+  cast, 4 h cooldown, resets talents; T) exists in the data; whether he can buy it is U.
+
+**Spells.**
+- Spell miss against mobs is 4 / 5 / 6 / 17% at +0 / +1 / +2 / +3 levels with no 1% floor (S, measured in EV-0301).
+  With Shadow Focus 5/5 his Shadow miss is 0 / 0 / 1 / 12%: hit gear is worth nothing for questing, and the "1% floor"
+  and "+4 = 28%" in note 02 are wrong. Heals have no hit roll. Mob level adds no resistance; mob Shadow resistances
+  are U.
+- Each hit on an unshielded Mind Flay removes a tick, the 44% tick first (S, EV-0240). Ticks of Pain, Flay, Plague,
+  Renew and Holy Fire can crit (G). Vampiric Embrace lasts 30 s on a 30 s cooldown and never heals off a wand.
+  Prayer of Mending: 10 s cooldown, five heals, 42.9% each. Shield coefficient 0.10; Penance 0.19 a bolt (G).
+- His Shadow spec has **no Wand Specialization** (M): his wand is 50.0 dps, not 62.5. By their aura types Shadowform
+  and Darkness reach a Shadow wand only (S, no log).
+
+**Models rerun on his own stats (model output; inputs graded in note 02; files in `notes-2026-12-25-minmax/model/`).**
+- Wrong inputs fixed: Shadow had Wand Specialization on, Meditation and Twin Disciplines off, Dark Inspiration 15%,
+  Pain 18 s (24 s), spell power 325 (203), casting regeneration as the larger of Spirit Tap and Meditation instead of
+  the sum; Holy lacked Improved Renew 3/3 and used healing 400, 12 mp5 and a 30-minute Well Fed.
+- Holy weights (healing = 1), 5-minute mana-limited fight at 53-55: Spirit 1.48, Intellect 0.89, mp5 2.98, 1% crit 3.3
+  (was 1.6 / 0.95 / 3.2 / 3.5). When mana lasts: 0.25 / 0.10 / 0 / 4.7. At 60 with Mending and his Improved Renew:
+  1.06 / 0.63 / 2.00 / 4.2 (the older 1.34 / 0.84 / 2.7 / 5.4 holds only without Improved Renew): treat 60 as a
+  range, its stat block is still assumed. Sage's Tea still beats Wicked Smoothie at every fight length.
+- Shadow: cast to the kill is +5.2% kill XP an hour over "two Flays then wand" at his pace (+9% in a dense camp,
+  +19-23% over one Flay then wand). Best is no Shield: Mind Blast, Pain, Plague, Flay and Blast to the end. Spirit and
+  mp5 are worth 0 for questing (never mana-limited), a point of spell damage 0.02% XP an hour, wand upgrades 0.0%.
+  Shadow consumables are worth half the earlier figures (Shadow Power +0.7%, Greater Arcane +0.6%, Lobster Stew
+  +0.5%). "Mobs one level up +6.1%" does not come from spell miss; treat it as unexplained model output.
+
+**Consumables.**
+- Elixir of the Mongoose's 2% crit is the same aura as the Owl, Whale, Sages and Grizzly, and the Camp Chair's text
+  for that aura reads "all spells and attacks" (G). It is the crit elixir from 46 at about a quarter of the price.
+- Greater Mageblood is 20 mp5 for 1 hour (G). Cleric's are +10 / 20 / 30 / 40 healing at levels 5 / 25 / 45 / 55.
+  Major Healing Potion needs 45. Flasks need level 50 and stack with elixirs: Distilled Wisdom +2,000 mana, 2 hours,
+  survives death. Night Dragon's Breath is 394-456 mana and 492-570 health on the rune timer.
+- Oils: 30 minutes, 5 charges, separate from the permanent enchant (G). Recipes: Lesser Wizard 200, Lesser Mana 250,
+  Wizard 275. His synced recipes hold Lesser Wizard Oil only: he cannot make Lesser Mana Oil at 225 (M).
+- Sage's Tea restores 3,525 mana on the tooltip (the game-file row says 3,666; the tooltip is what he sees).
+- Strongest Holy kit: at 53, +94 healing, 16 mp5, 2% crit (Sage's Tea, Lesser Mana Oil, Cleric's, Lesser Mageblood,
+  Mongoose); at 55 and 60, +104 healing, 30 mp5, 2% crit (Greater Cleric's, Greater Mageblood). Strongest Shadow kit:
+  +127 Shadow damage and 2% crit. Greater Arcane and spell-damage food give nothing to healing.
+
+**Random-suffix greens.**
+- Every suffix is in the game data (269 rows, 49 names): a stat is round(allocation x the item's random points /
+  10,000). His three worn greens match (M) and five Wowhead tooltips with bonus ids match (T, Dec 26).
+- Per point on cloth: "of Healing" is healing 2.2 with a third as damage and nothing else; "of Shadow Wrath" is
+  Shadow damage 1.43; Prophet is Intellect, healing, Spirit; Elder is Intellect, Spirit, damage and healing;
+  Channeler is Stamina, Spirit, damage and healing. No cloth suffix gives mp5. Only Channeler and Defender are
+  Forever's own.
+- At required level 53: head, chest, legs 55 healing or 36 Shadow; shoulder, hands, waist, feet 40-42 or 26-27; back,
+  wrist, off hand 31 or 20; wand 18 or 11. At 58-60: 62-64 / 46 / 33-35 / 20. Green rings and necks cannot roll
+  Healing or Shadow Wrath; their cheap suffix is "of Concentration", 6 mp5 (T).
+- Prices: the Blizzard snapshots keep only the item id, so they cannot price a suffix. His Auctionator database can
+  (`gr:<item>:<suffix code>`; our importer mislabels the code as an item level and drops it). Dec 19-25 medians of
+  the daily low on his house: Councillor's Pants of Healing 3.65g, Councillor's Circlet 2.77g, Mystical Armor 4.53g,
+  Celestial Slippers 3.80g, Resplendent Belt 2.45g, Celestial Handwraps 3.99g, Councillor's Shoulders 4.01g. "of
+  Shadow Wrath" is dear: 13-40g a piece at 53, hundreds at 58-60. Codes 20 (Healing) and 45 (Shadow Wrath) are
+  inferred from order and price pattern; twelve other codes are measured from his own purchases.
+
+**Gear and enchant facts corrected.**
+- Healing items give a third as damage and "damage and healing" items give full value to both (G, 705 items). One set
+  for both specs holds: buy healing pieces, do not buy Shadow-only pieces.
+- Devout: Bracers from Stratholme trash, Belt from Blackrock Spire trash, Gloves from Archivist Galford. Bonuses: 2 =
+  +8 resistances, 3 = +18 damage and healing, 4 = 488 shield, 5 = 5% for 200 mana, 6 = 8 mp5. His Devout Gloves are in
+  his bags, not the bank (M, Dec 25 23:12 UTC); Theka's Last Breath is in the bank.
+- Crafted Conviction pieces are weaker than notes 05 and 06 said: Pauldrons 32 healing / 11 Intellect / 13 Spirit;
+  Handguards 20 healing, 12 Intellect, 11 Spirit, 5 mp5. The tooltip says "Unique-Equipped: Artisan's Tier (1)"; the
+  simulator's row says 2: the tooltip stands until he hovers one.
+- Tarnished Undermine Real: Unique (250) (T), not 165. Its items need 60. Prices and drop rules are U.
+- Felcloth Boots are +17 Fire, not Shadow (T). Satyr's Touch shows plain damage with no school (T). Woestave (Blood of
+  Morphaz) is a 51.3 dps Shadow wand with +11 Shadow; Blessed Prayer Beads 11 healing and a 583-713 heal on use.
+- Mooncloth Shoulders need Tailoring 275. Stormcloth Vest's pattern has no known source and the vest was never
+  listed on his house: `get: ah` in gear.yaml is unsupported (U).
+- Formula: Enchant Bracer - Lesser Healing Power (+16 healing, +6 damage, skill 205) needs Exalted with the Magram or
+  Honored with the Gelkis centaurs (T): gear.yaml was right. Bracer Healing Power needs Argent Dawn Revered, Mana
+  Regeneration Honored. 2H Major Spirit and Major Intellect are skill 300 with the Arcanite rod. Weapon Healing Power's
+  formula binds on pickup and drops in the raids. Necklace Healing Power is +11 healing; its tooltip lists 2 Large
+  Radiant Shards while Blizzard's live recipe table lists 5: U until he reads his own recipe.
+- Battleground items do carry standings on the tooltip (Lei of the Lifegiver Exalted, Battle Healer's Cloak Honored
+  with the Warsong Outriders, Advisor's Ring Honored). Note 18's standings are each one step too high.
+- He stands Unfriendly with Timbermaw Hold, 300 into Neutral with the Cenarion Circle, 550 Neutral with the Argent
+  Dawn, 90 Favor with Durotar Supply and Logistics (M, Dec 25).
+
+**Still unknown, each a check of under a minute in his client.**
+1. Buff bar while questing: are Rallying Cry of the Dragonslayer and Warchief's Blessing on it?
+2. Cannibalize while in Shadowform: does it start?
+3. Elixir of Fortitude under his own Fortitude: does max health rise by 200?
+4. Scroll of Intellect IV with an Intellect elixir up and no mage buff: does Intellect rise by 16?
+5. Camp buff (Fish Bowl) at a dungeon door: is it still there inside?
+6. Enchanting window, Necklace - Healing Power: how many Large Radiant Shards?
+7. A crafted Pauldrons of Conviction on the auction house: the number after "Unique-Equipped: Artisan's Tier".
+8. Class trainer: the price to reset talents.
+9. Legacy pane: is "Adaptability" there, and what does it cost?
+10. Blood of Morphaz in the quest log: is the reward a choice of one or all three?
+11. Search the auction house for "of Healing" and hover one piece: does it read healing only, as the table says?
