@@ -2077,6 +2077,11 @@
    },
    "posted": "2026-12-25T21:26:49.544000+00:00",
    "target": "spike:264078:2026-12-25"
+  },
+  "1586252427298873490": {
+   "kind": "alert",
+   "posted": "2026-12-26T05:20:49.813000+00:00",
+   "target": "vendor_arb:5530:2026-12-26"
   }
  },
  "cursor": "1586252427298873490",
@@ -2097,20 +2102,10 @@
   "12-23 09:45 reading alert <id>: GET /channels/<id>/messages/<id>: rate limited (0.7s)"
  ],
  "greeted": true,
- "last_change": "2026-12-26T05:22:52.257100+00:00",
+ "last_change": "2026-12-26T05:22:57.833767+00:00",
  "notes_posted": [
   "2026-11-28-overnight.md"
  ],
- "outbox": {
-  "decided": [],
-  "replies": [],
-  "report": {
-   "applied": [],
-   "failed": [],
-   "skipped": []
-  },
-  "summary": []
- },
  "posted": {
   "research:R20261128-0619-01": "1576121059164426344",
   "research:R20261128-0619-02": "1576121061563699221",
