@@ -1,6 +1,6 @@
 {
  "addon_version": "0.11.1",
- "addon_written": 1798240338.0,
+ "addon_written": 1798249888.0,
  "chars": {
   "Edgarr": {
    "ach": {
@@ -2512,23 +2512,22 @@
      }
     }
    },
-   "achAt": 1798238545.0,
+   "achAt": 1798249146.0,
    "auctions": {
     "at": 1798238240,
     "list": []
    },
    "bags": {
-    "at": 1798238544,
+    "at": 1798249747,
     "bound": {
      "10465": 1,
      "10466": 1,
      "10479": 1,
      "10540": 1,
      "10830": 3,
-     "12567": 1,
+     "12565": 1,
      "12907": 1,
      "13140": 1,
-     "15879": 1,
      "17048": 3,
      "211527": 1,
      "238501": 1,
@@ -2539,28 +2538,24 @@
      "6948": 1,
      "9323": 1
     },
-    "free": 33,
+    "free": 42,
     "items": {
      "10465": 1,
      "10466": 1,
      "10479": 1,
      "10540": 1,
      "10830": 3,
-     "11083": 5,
-     "11137": 2,
      "12284": 1,
-     "12567": 1,
+     "12565": 1,
      "12907": 1,
      "13140": 1,
      "13443": 5,
-     "13444": 7,
+     "13444": 5,
      "13445": 8,
      "13446": 5,
      "13447": 11,
      "13452": 5,
      "13933": 17,
-     "14047": 2,
-     "15879": 1,
      "16692": 1,
      "17048": 3,
      "17056": 20,
@@ -2579,9 +2574,8 @@
      "279978": 10,
      "279981": 20,
      "281371": 1,
-     "3928": 15,
-     "4338": 7,
-     "5634": 15,
+     "3928": 10,
+     "5634": 5,
      "6149": 10,
      "6948": 1,
      "8766": 41,
@@ -2593,7 +2587,7 @@
     "slots": 90
    },
    "bank": {
-    "at": 1798237351,
+    "at": 1798249218,
     "bound": {
      "11122": 1,
      "11130": 1,
@@ -2618,13 +2612,16 @@
      "8529": 5
     },
     "items": {
+     "11083": 5,
      "11122": 1,
      "11130": 1,
+     "11137": 2,
      "11145": 1,
      "13443": 5,
+     "13444": 2,
      "13930": 19,
      "13933": 6,
-     "14047": 5,
+     "14047": 7,
      "14256": 2,
      "14341": 1,
      "17056": 30,
@@ -2648,9 +2645,10 @@
      "277507": 1,
      "279981": 20,
      "3434": 5,
-     "3928": 18,
+     "3928": 23,
      "4305": 1,
-     "4338": 80,
+     "4338": 87,
+     "5634": 10,
      "6050": 8,
      "6149": 8,
      "6218": 1,
@@ -2677,9 +2675,9 @@
      "quantity": 90
     }
    },
-   "currencyAt": 1798238545.0,
+   "currencyAt": 1798249146.0,
    "done": {
-    "count": 724,
+    "count": 726,
     "ids": [
      2,
      8,
@@ -3038,6 +3036,7 @@
      4449,
      4451,
      4494,
+     4505,
      4542,
      4601,
      4602,
@@ -3086,6 +3085,7 @@
      5763,
      5863,
      5881,
+     6162,
      6284,
      6321,
      6322,
@@ -3407,7 +3407,7 @@
      99582
     ]
    },
-   "doneAt": 1798238549.0,
+   "doneAt": 1798249737.0,
    "dungeonQuests": [
     709,
     914,
@@ -3706,7 +3706,7 @@
      "name": "Shen'dralas"
     }
    },
-   "exploredAt": 1798238545.0,
+   "exploredAt": 1798249146.0,
    "faction": "Horde",
    "flights": [
     "Bloodvenom Post, Felwood",
@@ -3739,7 +3739,7 @@
     "Valormok, Azshara",
     "Zoram'gar Outpost, Ashenvale"
    ],
-   "flightsAt": 1798240338.0,
+   "flightsAt": 1798249889.0,
    "gear": {
     "1": {
      "dur": 50,
@@ -3885,13 +3885,13 @@
      "quality": 3
     }
    },
-   "gearAt": 1798240335.0,
+   "gearAt": 1798249266.0,
    "guide": {
     "group": "RestedXP Forever Guide (H)",
     "name": "53-54 Felwood",
     "step": 25
    },
-   "guideAt": 1798240338.0,
+   "guideAt": 1798249889.0,
    "legacy": {
     "earned": 7,
     "max": 65,
@@ -3903,9 +3903,9 @@
     },
     "unspent": 0
    },
-   "legacyAt": 1798238545.0,
+   "legacyAt": 1798249146.0,
    "level": 53,
-   "levelAt": 1798238539.0,
+   "levelAt": 1798249732.0,
    "levelLog": {
     "11": {
      "f": 36828.0,
@@ -4571,7 +4571,7 @@
      "quest": {
       "Azshara": 53403,
       "Burning Steppes": 5253,
-      "Felwood": 9579,
+      "Felwood": 20239,
       "Orgrimmar": 2626,
       "Tanaris": 4841,
       "Thunder Bluff": 2626
@@ -4581,17 +4581,17 @@
      "ws": 1798182900.0
     }
    },
-   "levelLogAt": 1798240338.0,
+   "levelLogAt": 1798249888.0,
    "lockouts": [],
-   "lockoutsAt": 1798240338.0,
+   "lockoutsAt": 1798249889.0,
    "mail": {
-    "at": 1798238498,
+    "at": 1798249152,
     "expires": {},
     "items": {},
     "money": 0
    },
-   "money": 28792,
-   "moneyAt": 1798238544,
+   "money": 97809,
+   "moneyAt": 1798249732,
    "name": "Edgarr",
    "perks": {
     "1187": {
@@ -4613,12 +4613,12 @@
      "ranks": {}
     }
    },
-   "perksAt": 1798238547.0,
+   "perksAt": 1798249148.0,
    "played": {
-    "level": 19897,
-    "total": 832699
+    "level": 21696,
+    "total": 834498
    },
-   "playedAt": 1798238541.0,
+   "playedAt": 1798249142.0,
    "professions": [
     {
      "max": 300,
@@ -4646,9 +4646,9 @@
      "rank": 289
     }
    ],
-   "profsAt": 1798240338.0,
+   "profsAt": 1798249888.0,
    "questlog": {
-    "count": 39,
+    "count": 38,
     "max": 40,
     "quests": [
      {
@@ -4953,19 +4953,6 @@
       "zone": "Burning Steppes"
      },
      {
-      "id": 6162,
-      "level": 51,
-      "objectives": [
-       {
-        "done": true,
-        "text": "1/1 Overlord Ror's Claw"
-       }
-      ],
-      "ready": true,
-      "title": "A Husband's Last Battle",
-      "zone": "Felwood"
-     },
-     {
       "id": 5157,
       "level": 52,
       "objectives": [
@@ -4976,6 +4963,19 @@
       ],
       "ready": true,
       "title": "Collection of the Corrupt Water",
+      "zone": "Felwood"
+     },
+     {
+      "id": 4506,
+      "level": 54,
+      "objectives": [
+       {
+        "done": false,
+        "text": "Return the corrupted cat to Winna Hazzard"
+       }
+      ],
+      "ready": false,
+      "title": "Corrupted Sabers",
       "zone": "Felwood"
      },
      {
@@ -5002,19 +5002,6 @@
       "ready": false,
       "tag": "Elite",
       "title": "Verifying the Corruption",
-      "zone": "Felwood"
-     },
-     {
-      "id": 4505,
-      "level": 54,
-      "objectives": [
-       {
-        "done": true,
-        "text": "1/1 Filled Flasket"
-       }
-      ],
-      "ready": true,
-      "title": "Well of Corruption",
       "zone": "Felwood"
      },
      {
@@ -5253,7 +5240,7 @@
      }
     ]
    },
-   "questlogAt": 1798238544.0,
+   "questlogAt": 1798249751.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -5425,7 +5412,7 @@
      "min": 9000,
      "name": "Darkspear Trolls",
      "standing": 6,
-     "value": 9751
+     "value": 9801
     },
     "576": {
      "max": -3000,
@@ -5460,21 +5447,21 @@
      "min": 9000,
      "name": "Undercity",
      "standing": 6,
-     "value": 17548
+     "value": 17673
     },
     "76": {
      "max": 21000,
      "min": 9000,
      "name": "Orgrimmar",
      "standing": 6,
-     "value": 14023
+     "value": 14148
     },
     "81": {
      "max": 21000,
      "min": 9000,
      "name": "Thunder Bluff",
      "standing": 6,
-     "value": 11070
+     "value": 11120
     },
     "87": {
      "max": -6000,
@@ -5484,8 +5471,8 @@
      "value": -23900
     }
    },
-   "repsAt": 1798238539,
-   "savedAt": 1798240338.0,
+   "repsAt": 1798249732,
+   "savedAt": 1798249888.0,
    "sheetApi": {
     "ach": "GetAchievementInfo 111",
     "currency": "C_CurrencyInfo",
@@ -5523,7 +5510,7 @@
     "sta": 0,
     "str": 0
    },
-   "statsAt": 1798240338.0,
+   "statsAt": 1798249889.0,
    "talents": {
     "active": 2,
     "free": 0,
@@ -5650,19 +5637,19 @@
      }
     ]
    },
-   "talentsAt": 1798238547.0,
+   "talentsAt": 1798249148.0,
    "where": {
     "hearth": "Orgrimmar",
     "map": null,
     "resting": false,
-    "subzone": "Valley of Strength",
-    "zone": "Orgrimmar"
+    "subzone": "Bloodvenom Post",
+    "zone": "Felwood"
    },
-   "whereAt": 1798240338.0,
-   "xp": 113666,
-   "xpAt": 1798238539,
+   "whereAt": 1798249889.0,
+   "xp": 124326,
+   "xpAt": 1798249732,
    "xpMax": 167100,
-   "xpRested": 666
+   "xpRested": 4402
   },
   "Glas": {
    "auctions": {
@@ -6110,7 +6097,7 @@
      "rank": 5
     }
    ],
-   "profsAt": 1798240338.0,
+   "profsAt": 1798249888.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -6200,7 +6187,7 @@
     }
    },
    "repsAt": 1798131468,
-   "savedAt": 1798240338.0,
+   "savedAt": 1798249888.0,
    "sheetApi": {
     "currency": "C_CurrencyInfo",
     "gear": "GetInventoryItemLink+C_TooltipInfo",
@@ -6310,6 +6297,6 @@
   "Zoram'gar Outpost, Ashenvale>Freewind Post, Thousand Needles": 412,
   "Zoram'gar Outpost, Ashenvale>Thunder Bluff, Mulgore": 410
  },
- "flight_times_at": 1798240338.0,
- "updated": "2026-12-26T01:38:00.363000+00:00"
+ "flight_times_at": 1798249889.0,
+ "updated": "2026-12-26T01:52:31.053837+00:00"
 }
