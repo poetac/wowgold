@@ -6,7 +6,9 @@
 # Each number is a three-case range, [low, mid, high]: "low" is a slow, unlucky week, "mid" the plan's central guess,
 # "high" a good one. Every item named here is priced live: the daily median of the hourly lowest listing on house 114,
 # less the 5% cut (or its vendor price when that is higher). Fixed gold (coin, vendor items, quest gold) is written in
-# gold. Nothing here is measured from his own play yet: the addon's loot and quest logs (#16) replace the dungeon and
+# gold. Measured so far, below 60 only (Dec 25, 2026, research/gaps-2026-12-25/farms.md): 8 dungeon runs at 38-51
+# (6.0g a run his share, median; Dungeon Journal) and 12 questing stretches at 48-53 (8.3g an active hour: quest gold,
+# coin and loot at a merchant). Nothing at 60 yet: the addon's loot and quest logs (#16) replace the dungeon and
 # quest figures once they hold enough level-60 rows (`measured` below), and the page says which ones did.
 #
 # Grades as in research/coach-2026-12-14: A Blizzard, B Wowhead / wiki / major guide sites, C player reports and
@@ -22,18 +24,26 @@ week:
   raid_night_hours: 3
   fun_only: true               # fill the rest with fun sources only (dungeons); `farm` sources are the fallback
 
-# Disenchanting baskets: what one item gives, on the Classic table (assumed on Forever: no changed table found,
-# research/coach-2026-12-14/facts.md section 4). Expected units of each output per item disenchanted.
+# Disenchanting baskets: expected units of each output per item disenchanted. green_56_60 is Forever's observed odds;
+# blue_56_65 began as Classic's table (research/coach-2026-12-14/facts.md section 4) and is confirmed on Forever for
+# item level 57-63 (below).
 baskets:
   green_56_60:                 # a level 56-60 green, Forever's observed odds (B): 74% 1.5 Illusion Dust, 23% 1.6 Greater
                                # Eternal, 3% Large Brilliant. Wowhead's Forever counts for two such greens (254123, 305
                                # disenchants; 13864, 37), research/tailoring-2026-12-14/data/forever_disenchant_observed.json,
                                # the same table the addon's loot hint uses (PR 114). Was Classic's 61-65 row (2.625 dust,
                                # 0.30 essence, 0.05 shard) until Dec 15: more than twice the dust Forever gives.
+                               # Dec 26: Earthenweave Cuffs (254131, level 60, 62 disenchants on Wowhead Forever) agree:
+                               # pooled, 404 disenchants of level 57-60 greens give 1.13 / 0.39 / 0.03. Not for level
+                               # 61+ greens: Earthenweave Crown (254137, 17 disenchants) gave Illusion Dust in 15, 2-5 each.
     Illusion Dust: 1.15
     Greater Eternal Essence: 0.37
     Large Brilliant Shard: 0.03
-  blue_56_65:                  # a level 56-65 blue: a Large Brilliant Shard (Nexus Crystal about 0.5%)
+  blue_56_65:                  # a level 56-65 blue: a Large Brilliant Shard (Nexus Crystal about 0.5%). B for item level
+                               # 57-63 (Wowhead Forever, Dec 25-26, 2026): 340 of 340 disenchants of six blues (Devout
+                               # Bracers 16697, Belt 16696, Sandals 16691, Gloves 16692, Robe 16690, Dal'Rend's Sacred
+                               # Charge 12940) gave a Large Brilliant Shard; a Nexus Crystal in 2 of 806 on the two pages
+                               # that list it (about 0.25%: small sample, 0.5% kept). Item level 64-65 unread.
     Large Brilliant Shard: 0.995
     Nexus Crystal: 0.005
   satchel_mats:                # the Undermine Satchel's non-gold rolls: one of these (mmonerds, C)
@@ -52,11 +62,19 @@ sources:
                                # last, before forming or travel; the 50+ dungeons are longer and 10% harder since Dec 1
                                # (A). Was [75, 60, 45] (D), shorter than any long run he has done.
                                # research/studies/2026-12-15-addon-history-redteam.md
-    gold: [1.5, 3.0, 5.0]      # D: his share of the coin, the greys and the BoP leftovers sold to a merchant
-    costs: [1.0, 0.7, 0.4]     # D: repairs as the healer
-    items:                     # his share a run (one of five on greed rolls); priced live
+                               # Dec 25: his four runs at 47-51 took 63, 56, 99 and 29 minutes before forming
+                               # (Dungeon Journal); foreverdb's medians are Zul'Farrak 48 min (20 group runs) and
+                               # Maraudon 99 min (5): a guide's, unchecked.
+    gold: [1.5, 3.0, 5.0]      # D at 60: his share of the coin, the greys and the BoP leftovers sold to a merchant.
+                               # Measured below 60 (8 runs at 38-51, Dungeon Journal, to Dec 24): coin alone 0.9 / 1.85 /
+                               # 3.9g a run, so the mid is not high. (His merchant value, 1.7 to 11.9g a run, holds
+                               # greens and blues the baskets below count again.)
+    costs: [1.0, 0.7, 0.4]     # D: repairs as the healer. Accountant's repairs on his three run days (Dec 19, 20, 23):
+                               # 0, 1.09g, 1.20g, with the same days' questing in them: the log can't split a run's
+    items:                     # his share a run (one of five on greed rolls); priced live. D: no drop counts read
       Runecloth: [6, 10, 15]
-      Righteous Orb: [0.1, 0.25, 0.5]        # Stratholme live side; vendor 2g, so never worth less (meta `sell`)
+      Righteous Orb: [0.1, 0.25, 0.5]        # Stratholme live side; vendor 2g (Wowhead Forever tooltip, item 12811), so
+                                             # never worth less (meta `sell`)
       Essence of Undeath: [0.3, 0.8, 1.5]    # Stratholme undead side, Scholomance
     baskets:                   # greens and blues he wins and disenchants (an enchanter's share is often larger)
       green_56_60: [0.4, 0.7, 1.2]
@@ -64,15 +82,25 @@ sources:
                                     # Dec 15). Mid kept under that: some are upgrades he wears, and 50+ drops are
                                     # not yet seen. Was [0.1, 0.3, 0.5]
     lottery: [0.0, 1.0, 3.0]   # D: rare BoE epics and patterns (the Truefaith Vestments pattern 170g, Flask of Distilled Wisdom 250g
-                               # US listings, timesaver Nov 13, B): a few percent a run, averaged; the mid keeps it small
+                               # US listings, timesaver Nov 13, B): a few percent a run, averaged; the mid keeps it small.
+                               # House 114, Dec 18-24: 0 certain sales a day for every Dire Maul book and the Ace of
+                               # Elementals (5 to 12 listings a day leave the book): a one-off sale, never an hourly rate
     grade: C
     sources:
       - "player reports: about 8g a player a run (research/coach-2026-12-14/facts.md section 7)"
       - https://timesaver.gg/blog/wow-forever-best-dungeons-for-gold
       - https://us.forums.blizzard.com/en/wow/t/how-are-folks-level-60-and-with-over-1k-gold-in-3-weeks/2430888
+    # The note's sources (read Dec 25, 2026): Blizzard's hotfix thread, section "November 20, 2026"
+    # (us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-18-2026/2403040/14): the quoted line; none of the
+    # 29 hotfix posts (Nov 6 to Dec 19) names a character, account or daily cap. Golem Heart: Wowhead Forever tooltip
+    # item 273127, Sell Price 50s (our item table agrees). No Blizzard post says "80% less": it is the instant-carry
+    # blog's reading of hotfix data, six boss materials only (Golem Heart, Maker's Spark, Essence of Anarchy, Bottled
+    # Screams, Undeath Engine, Lich's Index Finger). Boss blues still sell for 0.5g to 5.6g.
     note: >-
-      Forever caps instances at 5 an hour (Nov 20 hotfix, A). Dungeon crafting materials sell to a vendor for 80%
-      less since Dec 9 (Golem Heart 2.5g to 50s, C), so the old vendor value of a run is gone.
+      Blizzard, Nov 20: "Players can now reset and enter each dungeon a maximum of 5 times per hour (was 10)" (A for
+      the text; whether the count is per dungeon, character or account is unknown). Six endgame boss materials (Golem
+      Heart and five more) sell to a vendor for 50s (Wowhead tooltip, B); that they were 2g 50s until about Dec 9 is
+      a blog's datamining with no Blizzard post (C). It is not a general cut of dungeon vendor loot.
 
   - id: in_demand
     name: Weekly "In Demand" quest (Pix Xizzix, Booty Bay)
@@ -128,8 +156,12 @@ sources:
     kind: pool
     fun: true
     pool_hours: [8, 15, 25]    # D: zones he skipped (Winterspring, Silithus, the Plaguelands); used up once
-    gold_per_hour: [5, 9, 14]  # D: quest gold (raised at 48+ on Nov 10, A; no XP-to-gold at 60 on Forever) and loot
-    grade: D
+    gold_per_hour: [6, 8, 14]  # C (his own, Dec 20-25): 12 questing stretches at 48-53, 12.2 active hours: 8.3g an
+                               # active hour pooled (quest gold 4.5, coin 0.65, loot at a merchant 3.2), quartiles 6.1
+                               # to 16.6. Per logged-in hour, AFK included, about 3.2g. Level 55-60 quests are
+                               # unmeasured. Quest gold was raised at 48+ on Nov 10 (A); no XP-to-gold at 60 on
+                               # Forever. Was [5, 9, 14] (D). research/gaps-2026-12-25/farms.md section 2
+    grade: C
 
   - id: enchant_services
     name: Enchanting for others in town (tips)
@@ -147,7 +179,9 @@ sources:
     unit: hour
     minutes: [60, 60, 60]
     gold: [5, 9, 14]           # C: forevergold.dad's Horde estimates (13-23 g/h, US Normal prices, Dec 13) for a
-                               # steady killer, roughly halved for a Holy priest's kill speed
+                               # steady killer, roughly halved. He has Shadow on dual spec since Dec 24; his kill
+                               # speed at 60 is unmeasured (questing at 48-53, not farming: 39 kills an hour, 3.8g an
+                               # hour in coin and merchant loot)
     grade: C
     sources:
       - https://forevergold.dad/farm/level-60
@@ -158,11 +192,56 @@ sources:
     fun: false
     unit: hour
     minutes: [60, 60, 60]
-    gold: [20, 35, 45]         # C: conquestcapped's 45 g/h from drop math (9g a run, 5 runs an hour); needs a
-                               # Shadow spec: he has dual spec since Dec 24 (Holy and Shadow), so no respec fee
+    gold: [23, 33, 45]         # C: 3 / 4 / 5 runs an hour (assumed: a guide's 10-12 minutes a run, nobody measured his)
+                               # x 7.75 / 8.2 / 9.0g a run. 7.75g is the three bosses' blues at a merchant (Rotgrip
+                               # 1.99g, Gizlock 2.44g, Princess Theradras 3.32g: Wowhead Forever tooltips, drop % x Sell
+                               # Price, B; the percents carry no sample counts), +0.4g recipes and greens (foreverdb's
+                               # counts, 9-15 kills, C); 9g is the guide's run total. All boss blues bind on pickup.
+                               # He holds the Scepter of Celebras (bank; quest 7046 turned in Dec 23) and has Shadow
+                               # on dual spec since Dec 24. Was [20, 35, 45]. Read Dec 25, 2026:
+                               # research/gaps-2026-12-25/farms.md
     grade: C
     sources:
       - https://conquestcapped.com/guides/wow-forever/priest-gold-farm/
+      - https://conquestcapped.com/guides/wow-forever/maraudon-solo-farm/
+
+  - id: zul_farrak
+    name: Solo Zul'Farrak boss resets as Shadow
+    kind: hourly
+    fun: false                 # a farm: never part of his fun-only week (owner, Dec 13-14); only the "farming" line
+    unit: hour
+    minutes: [60, 60, 60]
+    gold: [34, 52, 65]         # C: 3 runs of blues only / 4 x 13.0g / 5 x 13.0g (5 an hour is the reset cap as guides
+                               # read it). 11.3g is seven bosses' blues at a merchant (Antu'sul 1.65g, Theka 0.96g,
+                               # Zum'rah 1.62g, Ruuzlu 1.68g, Ukorz 2.44g, Velratha 1.23g, Gahz'rilla 1.55g: Wowhead
+                               # Forever tooltips, drop % x Sell Price, B; Zum'rah's three from foreverdb's 20, 18 and
+                               # 13 of 51 kills), +1.7g greens and recipes (foreverdb, 45-53 kills a boss, C). Assumed,
+                               # all from guides: 9-12 minutes a run; Theka turns immune to Shadow; a wall jump onto
+                               # the Chief's terrace (a grey area: his call). Gahz'rilla needs the Mallet of
+                               # Zul'Farrak, which is not in his bags or bank (Dec 25): without it 9.7g + 1.5g a run.
+                               # Boss coin and trash not counted. Read Dec 25, 2026: research/gaps-2026-12-25/farms.md
+    grade: C
+    sources:
+      - research/gaps-2026-12-25/farms.md
+      - https://foreverdb.net (dungeon loot counts, players' addon data: a guide, unchecked)
+
+  - id: dire_maul_east
+    name: Solo Dire Maul East boss resets as Shadow
+    kind: hourly
+    fun: false                 # a farm, as above
+    unit: hour
+    minutes: [60, 60, 60]
+    gold: [21, 33, 60]         # C: 2.5 x 8.5g / 3.5 x 9.5g / 4 x 15g. 8.5g a run is the blues of Zevrim, Hydrospawn,
+                               # Lethtendris and Pimgib at a merchant (1.93 + 2.49 + 2.92 + 0.60g: Wowhead Forever
+                               # tooltips, B), the pieces under 1.95g disenchanted instead (a Large Brilliant Shard
+                               # nets 1.95g on house 114, 98 certain sales a day, Dec 18-24); +0.5 to 1.4g Essence of
+                               # Water (14% a guide's, 3 of 8 on foreverdb). The high is the guide's 15g a run, which
+                               # rests on books, the Ace of Elementals and trash with no drop rate from any source:
+                               # unchecked. Assumed: 15-20 minutes a run (guide), pre-raid gear.
+                               # Read Dec 25, 2026: research/gaps-2026-12-25/farms.md
+    grade: C
+    sources:
+      - research/gaps-2026-12-25/farms.md
 
   - id: battlegrounds
     name: Battlegrounds

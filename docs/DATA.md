@@ -57,7 +57,7 @@ data in another form.
 | sold_sure | the part of `sold_lo` no cancel can explain: units taken from a commodity listing that is still there. The rest of `sold_lo` is whole listings gone from the bottom of the book with time left (sold, or cancelled by the seller). From Nov 29, 2026; blank in older rows, -1 = no diff. The same under both counts. `wowgold sales-check` also reports `sold_chain`, the whole listings gone ahead of a certain fill (sold unless cancelled inside the hour; about half of `sold_lo` on that pair): computed, not stored yet. It also reports `repost_units` (`snapshot.diff_snapshots` computes it for every pair): the units of `sold_lo` whose whole listing has a twin among the hour's new listings (same good and quantity, at its price or up to 5% under), the mark a cancel-and-repost leaves. Not stored and not subtracted: on the raw pairs of Nov 29 and 30 the mark sat on about 11% of the whole listings counted as sold and on 16-18% of listings partly bought in the same hour (certain sales), so it does not tell a repost from a sale (research/AGENDA.md S2 says what would put it in the rows) |
 
 Houses (from Dec 2, 2026; `game.houses.hourly`): all seven. 114 Horde Normal (primary) keeps the whole tracked list
-(`state/tracked.json`, up to `tracking.max_hourly_items`, ~1,200 items) with every column, as plain CSV. Every other
+(`state/tracked.json`, up to `tracking.max_hourly_items`: 1,438 items on Dec 25, 2026, cap 1,500) with every column, as plain CSV. Every other
 house keeps the first `tracking.secondary_hourly_items` (1,500: the whole list) of the same list. 117 Blackwater
 Normal keeps every column (the Blackwater view, its anomaly checks and the item pages read them; the top 300 only
 until Dec 2; the live advice that reads 117, the Blackwater view behind the anomaly checks and item pages, still reads only the first `tracking.secondary_advice_items` (300) of the list, `pipeline.advice_rows`). The compact houses (`game.houses.hourly_compact`: 111, 113, 120, 124, 116, hourly from Dec 2; daily
@@ -120,9 +120,23 @@ Auctionator backfill days: `min_med` = midpoint of the day's lowest and highest 
 Houses: 114, 117, 111, 113, 120, 124, 116 (every collected house, hourly or not; unchanged by the Dec 2 move), and
 the Hardcore houses from the day they open (the Hardcore watch above).
 
+**Gear and weapons are in these rows.** The tracked list follows about 280 pieces of gear; a market day on 114 lists
+about 4,950 (measured Dec 18-24, 2026: two of every three items listed). `wowgold gear-search --type leather
+--max-level 38` (`gearsearch.py`) reads them by slot, type, required level, quality and name: the newest market day,
+or his newest Auctionator scan when that is newer, beside the median of the 7 days before. A row is keyed by the base
+item: a piece with a random suffix ("of the Monkey") is priced at the cheapest of all its suffixes. Auctionator keys
+such a piece `gr:<item>:<suffix>` and also under its plain id (all suffixes together); `backfill/` folds those into
+the base item: the cheapest price, and the plain key's units (until Dec 26, 2026 the suffix keys' units were added on
+top, so `qty` of a suffix piece on a backfill day read about twice the real count). Since Dec 26, 2026 the import
+also keeps one row a suffix (`backfill/auctionator/<realm-key>/suffix/`, below): `wowgold gear-search --suffix owl`
+(or a number, `--suffix 12`, or `--suffix all`) lists each suffix at its own lowest price on his newest scan day
+beside the median of its 7 scan days before. The item table has no stats.
+
 ### Release assets
 - `archive-YYYY-MM/h<house>_<YYYY-MM-DD>.csv.gz`: hourly rows (hourly schema) for **every** item on every collected
   house (the Hardcore houses too, once open), uploaded when the day closes; kept 30 days. The source for `wowgold rebuild-daily` within that window.
+  From a session: `gh api -H "Accept: application/octet-stream" repos/poetac/wowgold/releases/assets/<id> > file`
+  (`gh release download` is refused there); so any item, gear included, can be read hour by hour for the last 30 days.
 - `raw-YYYY-MM/raw<house>_<YYYY-MM-DD>.csv.gz` and `rawb<house>_<YYYY-MM-DD>.csv.gz`: the first two snapshots of
   each market day on 114, every auction as listed (`id, item, qty, unit, tl, kind, ts`: `ts` is the snapshot's
   time), for repairs and for checking the sales estimate, which is made from two snapshots in a row (only the first
@@ -156,6 +170,22 @@ gain items another account saw; today and yesterday are replaced by newer import
 rows with `mkt_avg` = midpoint, sales unknown (-1), rescaled to our level where our own days overlap.
 Source files: the owner's `Auctionator.lua`, uploaded by the Mac sync to the `sync-auctionator` release
 (`Auctionator-acct-<hash>.lua`, replaced each time) and fetched by `collect` into the run cache.
+
+### `backfill/auctionator/<realm-key>/suffix/<YYYY-MM-DD>.csv` and `static/suffix_items.json` (from Dec 26, 2026)
+`item, suffix, min_low, min_high, qty`: one row per random suffix of a gear piece per Auctionator day (owner's yes,
+Dec 25, 2026: "start saving auction prices by suffix"). `item` is the base item, `suffix` the third part of
+Auctionator's key `gr:<item>:<suffix>` as text: its number of the suffix name (`38`), or the name itself in older
+keys (`of the Sorcerer`). `min_low` / `min_high` are that suffix's lowest and highest observed minimum of the day,
+`qty` its units. Written by the same import and the same day rule as the day files above (a closed day only gains
+the item-and-suffix pairs it lacks; today and yesterday are replaced pair by pair); the day files themselves are
+unchanged and `load_backfill` does not read this folder. Read with `auctionator.load_suffixes`. Size, measured on
+the upload of Dec 25, 2026: 22,500 to 34,800 rows and 0.49 to 0.75 MB a full scan day; the first import wrote the 30
+days Auctionator still held (484,998 rows, 10.5 MB). His own data, so it is kept (not under the 30-day rule).
+`static/suffix_items.json` is the sorted list of base item ids ever seen with a suffix (1,621 on Dec 25);
+`gear-search` marks them "any suffix".
+The numbers' names: seven are measured from his own posts matched to his mail (`auctionator.SUFFIX_NAMES`: 4 = of
+the Owl, 6 = of the Whale, 11 = of the Wolf, 16 = of Stamina, 17 = of Strength, 30 = of the Sorcerer, 38 = of the
+Defender); the other 45 seen are unknown and print as "suffix 12" (`research/gaps-2026-12-25/gear.md` row 6).
 
 ### `state/`
 `last_modified.json` (per house; also each half's auction count and a suspect streak: a half that's missing, empty

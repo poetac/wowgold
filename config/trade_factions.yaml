@@ -34,7 +34,9 @@ favor_per_crate:
 
 # Bundles each crate accepts (any one fills it). wowforever.ninja (client files of build 1.60.1.70755, read Dec 13),
 # with the Dec 8 fix that Wool, Silk, Mageweave, Runecloth and Golden Power Core stock the right tier. Grade B for the
-# tiers seen in play, C for the rest. Required level: Apprentice and Journeyman 10, Expert 20, Artisan 35.
+# tiers seen in play, C for the rest. Required level: Apprentice and Journeyman 10, Expert 20, Artisan 35 (guides;
+# Wowhead Forever's rank spells, e.g. 3464, 11611, 12656, show skill 50 / 125 / 200 and the fees only, no level line:
+# the level is unchecked, Dec 25-26, 2026).
 crates:
   "Waylaid Crate: Apprentice Herbs": {tier: apprentice, bundles: {Peacebloom: 20, Silverleaf: 20, Earthroot: 10, Mageroyal: 10, Briarthorn: 10}}
   "Waylaid Crate: Apprentice Ore": {tier: apprentice, bundles: {Copper Ore: 20, Tin Ore: 20}}
@@ -103,9 +105,11 @@ favor_targets:
   - {name: "Enchant Necklace - Healing Power", favor: 120, standing: friendly, profession: Enchanting, skill: 210,
      why: "+11 healing on the neck: no other source"}
   - {name: "Twisting Essence Jar", favor: 120, standing: friendly, profession: Enchanting, skill: 220,
-     why: "off-hand +8 Sta +8 Spi +19 healing (crafted, sellable)"}
-  - {name: "Recipe: Wicked Smoothie", favor: 90, standing: honored, profession: Cooking, skill: null,
-     why: "Spirit drink on Icy Veins' holy priest raid list; he cooks"}
+     why: "off-hand +8 Sta +8 Spi +19 healing (crafted, binds when picked up: own use)"}   # Wowhead Forever tooltip, Dec 25, 2026:
+                                                    # the Jar binds when picked up; Enchanting 220, Friendly. Was "sellable"
+  - {name: "Recipe: Wicked Smoothie", favor: 90, standing: honored, profession: Cooking, skill: 250,
+     why: "Spirit drink on Icy Veins' holy priest raid list; he cooks"}   # Cooking 250, Honored (Wowhead Forever
+                                                    # tooltip, Dec 25, 2026): 3,525 mana, +20 Spirit 15 min, +5% kill XP
   - {name: "Pattern: Nethergeld Cuffs", favor: 60, standing: friendly, profession: Tailoring, skill: 205,
      why: "+20 healing bracers (cost disputed: Wowhead lists 0 Favor)"}
   - {name: "Pattern: Gilded Sandals", favor: 90, standing: honored, profession: Tailoring, skill: 235,

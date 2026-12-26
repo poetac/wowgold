@@ -212,8 +212,12 @@ with totals, and at a merchant one chat line (once a visit) names the pieces wor
 quick sell doesn't lose them. Nothing is clicked for you. Settings: "Disenchant, auction or vendor on gear" (on).
 - **Disenchant**: the expected outputs (`Loot.lua`: the Classic table by quality and item level; green 46-50 uses
   Forever's observed odds, 84/14/2% instead of 75/20/5%, from Wowhead's Forever counts in
-  `research/tailoring-2026-12-14/data/forever_disenchant_observed.json`, which match Classic closely at 26-45 and
-  51-60) priced at the synced market (the lower of typical and lowest listing, like the Bags page; Auctionator's scan
+  `research/tailoring-2026-12-14/data/forever_disenchant_observed.json`, which match Classic closely at 26-45; from
+  0.11.3 greens of item level 51 and up use the observed odds too: 51-55 Dream Dust 73% x3.6, Lesser Eternal 24%
+  x1.65, Small Brilliant 3%; 56-60 Illusion Dust 74% x1.55, Greater Eternal 23% x1.6, Large Brilliant 3%; 61-65
+  Illusion Dust 74% x3.5, Greater Eternal 22% x2.5, Large Brilliant 3% (Wowhead Forever disenchant lists, Dec 25-26,
+  2026, n = 1,561 / 404 / 806, `research/gaps-2026-12-25/enchanting.md`; owner's yes, Dec 25; numbers only, no new
+  line or button) priced at the synced market (the lower of typical and lowest listing, like the Bags page; Auctionator's scan
   when the sync has none), less the 5% cut. Weapons swap dust and essence chances; that and blues are Classic, not
   seen on Forever. Epics are never called for disenchanting.
 - **Auction**: Auctionator's last scan of that exact item (its link, so the suffix counts), less the cut; called only
@@ -252,7 +256,7 @@ guess (Dec 18: class training 48-60 about 60g, somewhere between 40g and 110g).
   and whether its window lists the unavailable ranks to 60.
 
 **The quest reward pick** (`Rewards.lua`). At a quest that offers a choice of rewards, one line: "Reward: most gold
-is [Leather Vest of the Monkey], ~94s 21c disenchanted; Wrist of the Owl 66s 50c, Peacebloom 25c. But [Hood of the
+is [Leather Vest of the Monkey], ~1g 3s disenchanted; Wrist of the Owl 66s 50c, Peacebloom 25c. But [Hood of the
 Eagle] (item level 52 against your 50) may be an upgrade." The values are the gear tooltip's (the client's merchant
 price; the disenchant table at synced prices less the cut, only with Enchanting; the auction house only for a
 reward that doesn't bind and clearly beats the rest); anything that isn't gear counts at its merchant price times

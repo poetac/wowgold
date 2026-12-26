@@ -1,0 +1,24 @@
+# Session update, Dec 26, 2026: it files one owner fact (his answer to proposal B1). The run's 17 data findings
+# were taken out by hand before commit so they are not sent to him as cards; the weekly run (Sundays) makes them again.
+created: '2026-12-26T01:42:29.704429+00:00'
+trigger: session
+data_as_of: '2026-12-25T23:15:00+00:00'
+findings:
+  - title: From level 54 he trains the healing ranks only (his word, Dec 25)
+    summary: "Owner, Dec 25, 2026, 6:35 pm Phoenix, asked whether he means to keep buying every rank (Shadow's too) or only
+      the healing ones from 54: \"I'll stick to healing ranks only now\". Up to 52 he bought every rank: his bills were 11g
+      61s at 48 (Dec 20), 16g 20s at 50 (Dec 22) and 19g 49s at 52 (Dec 24), against 9g 18s for the healing ranks of those
+      levels. So the healing-ranks table of capital.goals.gold.budget stays the budget for 54-60 (14g 40s), and the gold study's
+      \"50g to 75g for 54-60\" goes back to 14g 40s. Filed as an owner fact; no budget value changes."
+    evidence: {}
+    confidence: 1.0
+    impact: medium
+    patch:
+      - op: set
+        file: config/settings.yaml
+        path: owner.class_training
+        value: healing_ranks
+    type: external
+    status: accepted
+    id: R20261226-0142-18
+    decided_at: '2026-12-26T01:44:50.885481+00:00'

@@ -4,10 +4,12 @@
 -- (once a visit), so a quick sell-everything doesn't throw them away. It reads and prints only (rule 3).
 --
 -- Where the numbers come from (docs/ADDON.md "Disenchant, auction or vendor"):
---   disenchant  the Classic disenchant table below (by quality and item level), except green 46-50, which uses
---               Forever's observed odds. Forever's outcomes for 31 items (Wowhead's Forever counts,
---               research/tailoring-2026-12-14/data/forever_disenchant_observed.json) match Classic within a few
---               points at 26-45 and 51-60; at 46-50 they show more dust and fewer essences. Weapons (more essence,
+--   disenchant  the Classic disenchant table below (by quality and item level), except greens of item level 46
+--               and up, which use Forever's observed odds. Forever's outcomes for 31 items (Wowhead's Forever
+--               counts, research/tailoring-2026-12-14/data/forever_disenchant_observed.json) match Classic within
+--               a few points at 26-45; at 46-50 they show more dust and fewer essences, and from 51 up fewer
+--               shards (3%, not 5%) and a little more essence (Wowhead Forever disenchant lists, Dec 25-26, 2026,
+--               n = 1,561 / 404 / 806: research/gaps-2026-12-25/enchanting.md). Weapons (more essence,
 --               less dust), blues and epics are Classic only, not seen on Forever. There is no skill gate on
 --               Forever: Enchanting 1 disenchants anything green or blue (Forever guides, Dec 15). Each output is priced at the synced market price (the data file's
 --               `prices`, the lower of the typical and the lowest listing, like the Bags page) or, when the sync
@@ -53,9 +55,12 @@ L.GREEN = {
 	-- 46-50, the tier he loots most now: Forever's observed odds (3 items, 219 disenchants: more dust, fewer
 	-- essences and shards than Classic's 75/20/5, about 17% less value)
 	{ 50, 150, { DREAM, 0.84, 1.55 }, { GNETHER, 0.14, 1.5 }, { LRAD, 0.02, 1 } },
-	{ 55, 175, { DREAM, 0.75, 3.5 }, { LETERNAL, 0.20, 1.5 }, { SBRIL, 0.05, 1 } },
-	{ 60, 200, { ILLUSION, 0.75, 1.5 }, { GETERNAL, 0.20, 1.5 }, { LBRIL, 0.05, 1 } },
-	{ 65, 225, { ILLUSION, 0.75, 3.5 }, { GETERNAL, 0.20, 2.5 }, { LBRIL, 0.05, 1 } },
+	-- 51 and up: Forever's observed odds (Wowhead Forever disenchant lists, Dec 25-26, 2026: n = 1,561 at 51-55,
+	-- 404 at 56-60, 806 at 61-65; research/gaps-2026-12-25/enchanting.md 2c). About 3% shards where Classic has 5%,
+	-- a little more essence. At 61-65 the lists give counts per roll as ranges only, so Classic's 3.5 and 2.5 stay.
+	{ 55, 175, { DREAM, 0.73, 3.6 }, { LETERNAL, 0.24, 1.65 }, { SBRIL, 0.03, 1 } },
+	{ 60, 200, { ILLUSION, 0.74, 1.55 }, { GETERNAL, 0.23, 1.6 }, { LBRIL, 0.03, 1 } },
+	{ 65, 225, { ILLUSION, 0.74, 3.5 }, { GETERNAL, 0.22, 2.5 }, { LBRIL, 0.03, 1 } },
 }
 -- Rare (blue), Classic: one shard (a Nexus Crystal now and then at 56+).
 L.BLUE = {

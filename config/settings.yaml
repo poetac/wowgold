@@ -69,6 +69,10 @@ owner:
   # twice because both spellings occur (research/studies/2026-12-15-addon-history-redteam.md).
   flight_paths: [Booty Bay, Brackenwall Village, Camp Mojache, Camp Taurajo, Crossroads, The Crossroads, Freewind Post, Gadgetzan, "Grom'gol Base Camp", Hammerfall, Orgrimmar, Ratchet, "Rog'mar", Shadowprey Village, Splintertree Post, Stonard, Sun Rock Retreat, Tarren Mill, The Sepulcher, Thunder Bluff, Undercity, "Zoram'gar Outpost"]
   walk_minutes: 60
+  # Which class ranks he buys at the trainer. Owner, Dec 25, 2026: "I'll stick to healing ranks only now" (from level
+  # 54; to 52 he bought every rank: 11g 61s at 48, 16g 20s at 50, 19g 49s at 52). The budget's training line
+  # (capital.goals.gold.budget) is the healing-ranks table, so nothing reads this yet: it is the record of his word.
+  class_training: healing_ranks
 time:
   timezone: America/Phoenix   # you; no DST
   # A "market day" starts at 10:00 UTC (3am Phoenix, 5am ET): the quietest hour, so US evenings are not split.
@@ -220,6 +224,13 @@ capital:
       #    (he is Honored with Undercity, Orgrimmar and Darkspear). It replaces the Dec 19 estimate from two guides
       #    (57.7g for the same heals): those carried Classic Era's prices, which run about 1.5x Forever's (2g 80s a
       #    rank at 60 against Era's 4g 60s). His own bill at the trainer (/gl train) still wins when it syncs.
+      #    Owner, Dec 25, 2026 (6:35 pm Phoenix), asked whether he means to keep buying every rank: "I'll stick to
+      #    healing ranks only now". So from 54 the healing-ranks table below is the budget: 14g 40s for 54-60 (2g 25s
+      #    at 54, 4g 68s at 56, 2g 43s at 58, 5g 4s at 60). Up to 52 he bought every rank, Shadow's too, and paid far
+      #    more than the table's 9g 18s for 48-52: 11g 61s at 48 (Dec 20), 16g 20s at 50 (Dec 22) and 19g 49s at 52
+      #    (Dec 24), measured from Accountant Classic and his gold log (research/gaps-2026-12-25/goldplan.md, section
+      #    4). Those three levels are paid and stay in the table as the healing ranks' price, not as what he spent.
+      #    Filed as `owner.class_training` above.
       # 3. Enchanting to 225: 3g, and a Legacy point. After the first Mooncloth sells.
       # 4. The raid kit's core once his pace reaches 58 by the raid date: not due while 60 is forecast for February.
       # Deferred until after the raid date: Enchanting 225-250 (8g 50s with the Artisan rank; no Legacy point before
@@ -237,6 +248,8 @@ capital:
           - {id: tailoring, name: the Tailoring switch, goal: tailoring_switch, done_with: tailoring230}
           - id: training
             name: class training
+            # healing ranks only (owner, Dec 25, 2026); 54-60 is 14g 40s. What he paid at 48, 50 and 52 when he
+            # bought every rank is in the comment above (11g 61s, 16g 20s, 19g 49s).
             levels: {48: 1.62, 50: 5.4, 52: 2.16, 54: 2.25, 56: 4.68, 58: 2.43, 60: 5.04}
           - {id: enchanting, name: Enchanting to 225, gold: 3.05, done: true}   # 225 on Dec 24 (his sync)
           - {id: raid-core, name: the raid kit's core, shopping: raid-week-1, groups: [core], from_level: 58}
