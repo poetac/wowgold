@@ -1807,3 +1807,9 @@ section 11; the reports are `research/priest/notes-2026-12-26-gaps/`.
 - **Not changed, another thread's call**: `gear.py` weights and `config/gear.yaml` picks (the gear-goals thread was
   sent the findings).
 - **Undo**: revert the pull request; the Mongoose lines are in `config/consumables.yaml` and `config/shopping.yaml`.
+- **Addon 0.11.2, on his word** ("fix the bugs", Dec 25, 6:13 pm): the sheet scan keeps the last reading when the
+  client answers zeros at logout, and the per-item healing reading skips set-bonus lines (each Devout piece read 29
+  for a true 11). The third fault reported, the error at `WowGold.lua:776` on system messages, was already fixed in
+  0.9.1 on Dec 10: the twelve errors in his sync are all from Dec 10 and none is newer. Not tried in his client; it
+  joins the in-game check of 0.10.0 and 0.11.0. The armor kits' +5 is still not counted per item (its tooltip line was
+  not read); the sheet's own healing number is the one to trust.

@@ -106,7 +106,7 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] **The wager odds correction in settings** (R20261214-1827-03: cap 90%, fill haircut 8%, already on by the
       code's default): a bet setting, so it waits for his word. The other six older findings were decided Dec 20
       under the 24-hour veto (Log, Dec 19).
-- [ ] **Install and check Goblin Ledger 0.11.1 (it carries 0.10.0 and 0.11.0; PR 186 added the quest log and the rest of the
+- [ ] **Install and check Goblin Ledger 0.11.2 (0.11.2 keeps the last good sheet at logout and stops counting set-bonus lines as an item's healing; it carries 0.10.0 and 0.11.0; PR 186 added the quest log and the rest of the
       character, untested in game: after one login and `/reload`, a session runs `wowgold quests` and reads
       `sheetApi`) and Goblin Scout 0.3.1 in game** (merged Dec 25 before the in-game
       test, on his word): `git pull` in his clone, quit the game, `./mac/install.sh`, start the game, tick Goblin
