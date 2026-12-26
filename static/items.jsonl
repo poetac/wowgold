@@ -21215,3 +21215,5 @@
 {"binding": "ON_EQUIP", "buy": 5225, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-12-26", "id": 1462, "inv_type": "FINGER", "level": 25, "name": "Ring of the Shadow", "quality": "UNCOMMON", "req_level": 20, "sell": 1306, "stackable": false, "subclass": "Miscellaneous", "subclass_id": 0}
 {"fetched": "2026-12-26", "id": 273945, "missing": true}
 {"fetched": "2026-12-26", "id": 3022, "missing": true}
+{"fetched": "2026-12-26", "id": 2020, "missing": true}
+{"fetched": "2026-12-26", "id": 2021, "missing": true}
