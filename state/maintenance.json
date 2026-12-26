@@ -1,0 +1,5 @@
+{
+ "derived_files": 112,
+ "squashed": "2026-12-26",
+ "why": "raw rows on a rolling 30 days, history included (docs/DATA.md, Retention)"
+}
