@@ -370,6 +370,9 @@ class Store:
             if p.name[:10] < cutoff:
                 p.unlink()
                 removed += 1
+        for p in sorted((self.root / "gear" / "hourly").glob("*/*/*.csv*")):     # the gear watch's raw rows too
+            if p.name[:10] < cutoff:
+                p.unlink()
         for d in sorted(hdir.glob("*/*")) if hdir.exists() else []:
             if d.is_dir() and not any(d.iterdir()):
                 d.rmdir()

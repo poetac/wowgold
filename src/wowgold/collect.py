@@ -229,6 +229,18 @@ def collect_house(
             log.warning("own listings not written: %s", type(exc).__name__)
             store.warnings.append(f"own listings {house}: {type(exc).__name__}")
 
+    n_gear = None
+    if house == settings.primary_house and isinstance(r_items.data, dict):
+        # the gear watch (gearwatch.py): the pieces players look for, each random suffix apart, from this snapshot's
+        # own payload (the parsed listings keep no suffix). A derived extra like the fates.
+        try:
+            from .gearwatch import record as record_gear
+            n_gear = record_gear(store, house, r_items.data, snap_ts,
+                                 keep_days=int(settings.get("tracking.hourly_keep_days", 30)))
+        except Exception as exc:  # noqa: BLE001
+            log.warning("gear watch not written: %s", type(exc).__name__)
+            store.warnings.append(f"gear watch {house}: {type(exc).__name__}")
+
     day = settings.market_day(snap_ts)
     closed_day = None
     # yesterday's archive -> its daily rows (F13); on the primary house also the tracked items' order-book shape
@@ -287,6 +299,7 @@ def collect_house(
         "closed_day": closed_day,
         "flips": n_flips,
         "fates": n_fates,           # cells of listing fates written for the hour (None: not counted)
+        "gear_rows": n_gear,        # rows the gear watch wrote for the hour (None: not his house, or no list)
         "own_listings": n_own,      # rows of his own listings written for the hour (None: not his house, not counted)
         "baseline": baseline,       # none (first snapshot / cache lost), stale (cache older than the data), ok
         "_stats": stats,  # in-memory only (used by the tracked-set refresh), stripped before writing
