@@ -1461,6 +1461,7 @@ def test_wager_page_numbers_first_sections_sorting_and_decisions(wow):
     g = wow.globals()
     wow.execute(QUEST_DATA)
     login(wow)
+    wow.execute("WowGold.UI().collapsed.w_watch = false")   # Watching opens folded; open it to read it
     g.SlashCmdList["GOBLINLEDGER"]("wagers")
     rows = _list(wow.eval("LEDGER()"))
     assert rows[0].startswith("Odds check: too early (3 of 20 wagers graded so far).")
@@ -1854,6 +1855,7 @@ def test_paused_war_chest_offers_no_wagers_but_keeps_the_cards(wow):
       WowGoldData.plan.wc = { b = 50000, x = 0, a = 0, p = { u = "riding40", n = "Apprentice riding + first mount (level 40)", g = 900000, s = "riding" } }
     """)
     login(wow)
+    wow.execute("WowGold.UI().collapsed.w_watch = false")   # Watching opens folded; open it to read it
     assert _list(wow.eval("WowGold.BuyList()")) == [] and wow.eval('WowGold.QuestLog.Badge("wagers")') == 0
     g.SlashCmdList["GOBLINLEDGER"]("wagers")
     rows = _list(wow.eval("LEDGER()"))
@@ -1867,7 +1869,8 @@ def test_paused_war_chest_offers_no_wagers_but_keeps_the_cards(wow):
     assert not any(q.startswith("## Wagers to place") or q.startswith("## Long shots") for q in quests)
     assert not any("decide" in PLAIN(wow, l) for l in _list(wow.eval("WowGold.SummaryLines()")))
     g.FIRE("AUCTION_HOUSE_SHOW")
-    assert _list(wow.eval("PANEL()"))[0] == "War Chest opens after riding; the training dummy keeps learning."
+    # the panel says it once, above its tabs, not again in the list
+    assert not any("War Chest" in r for r in _list(wow.eval("PANEL()")))
     assert PLAIN(wow, wow.eval("GoblinLedgerAHPanel.chest.text_value")) == "War Chest opens after riding"
     assert wow.eval('AUC.lists["Goblin Ledger buys"]') is None   # nothing went into Auctionator's list
 
@@ -1889,6 +1892,7 @@ def test_your_own_wagers_lead_the_wagers_page_with_what_you_paid(wow):
         t = 917, by = 1797508800, ph = 0.168, up = 612, dn = -85, ev = 173, tr = 40, dc = "place", hq = 80, hc = 14846 })
     """)
     login(wow)
+    wow.execute("WowGold.UI().collapsed.w_watch = false")   # Watching opens folded; open it to read it
     g.SlashCmdList["GOBLINLEDGER"]("wagers")
     rows = _list(wow.eval("LEDGER()"))
     assert rows[0] == "## Your wagers | 2"
@@ -2324,6 +2328,7 @@ def test_data_file_round_trip_for_the_quest_log(wow, tmp_path):
                                      "items": [{"i": 8173, "n": "Thick Armor Kit", "q": 1, "p": 1486}]}
     assert p["n10"]["steps"][1] == {"k": "riding", "t": "Riding", "d": ""} and p["n10"]["riding"] == {"g": 1000000, "h": 140000, "e": 12.4}
     login(wow)
+    wow.execute("WowGold.UI().collapsed.w_watch = false")   # Watching opens folded; open it to read it
     texts = [W_PLAIN(wow, r) for r in _arr(wow.eval('WowGold.QuestLog:Lines("wagers")'))]
     assert texts[0] == "War Chest opens after riding; the training dummy keeps learning."
     assert texts[1].startswith("Odds check: too optimistic. The cards said 50%, 31% happened (25 graded).")
@@ -2548,3 +2553,20 @@ def test_the_odds_line_says_what_too_early_is_waiting_for(wow):
     wow.execute('WowGoldData = { dataAsOf = T, plan = { headline = "x", oc = { v = "too early", g = 60, n = 50, w = "two", wn = 4 } } }')
     assert wow.eval("WowGold.W.Plain(WowGold.QuestLog.OddsLine())") == "Odds check: too early (60 wagers graded so far)."
     assert _list(wow.eval("WowGold.dataDropped")) == ["data.plan.oc.w (string)"]
+
+
+def test_arena_and_scout_tabs_show_only_when_something_waits(wow):
+    """Owner, Dec 26: "Clean up the in game addon ui". The Arena and Scout tabs hide while they hold nothing to decide;
+    /gl arena and /gl scout still open them, and the tab shows while it is open."""
+    g = wow.globals()
+    wow.execute(QUEST_DATA + "WowGoldData.scout = {}; WowGoldData.arena = { glad = {} }")
+    login(wow)
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    shown = {t: wow.eval(f"WowGold.QuestLog.TabShown('{t}')") for t in ("quests", "wagers", "flips", "bags", "arena", "scout")}
+    assert shown == {"quests": True, "wagers": True, "flips": True, "bags": True, "arena": False, "scout": False}
+    assert not wow.eval("GoblinLedgerQuestLog.tabButtons[5].shown") and not wow.eval("GoblinLedgerQuestLog.tabButtons[6].shown")
+    g.SlashCmdList["GOBLINLEDGER"]("scout")
+    assert wow.eval("GoblinLedgerQuestLog.tabButtons[6].shown") and not wow.eval("GoblinLedgerQuestLog.tabButtons[5].shown")
+    g.SlashCmdList["GOBLINLEDGER"]("quests")
+    wow.execute("WowGoldData.scout = { { id = 'f1', t = 'a finding' } }; WowGold.QuestLog:Render()")
+    assert wow.eval("GoblinLedgerQuestLog.tabButtons[6].shown")

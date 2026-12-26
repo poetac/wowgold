@@ -1793,5 +1793,13 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   count waiting): the flip trial line, *Bargains*, *Merchant flips* and the Search flips button. Search all searches
   the open tab only. The flip toast stays (setting `toast`); a click on it opens the panel's Flips tab instead of the
   ledger. The ledger's own Flips page is unchanged.
+- **The rest of the cleanup** (same PR; the coordinator passed on that he wanted the whole UI gone through, read on
+  his own synced data in the mocked client): the Arena and Scout tabs show only while something waits there
+  (Gladiators to hire, findings to decide; `/gl arena`, `/gl scout` still open them); the Wagers page's *Watching*
+  section opens folded (a dozen dense lines with nothing to do while the War Chest is paused); the minimap tooltip
+  drops "Bought without Place" while the War Chest is paused; the panel's Buy & sell tab no longer repeats the
+  paused line its header already shows.
+- **Not changed, for him to decide**: the Quests page's first step (from the toolkit's plan) reads "Vendor your
+  Lesser Wizard Oil ... ~4g 47s" when 4g 37s of that is merchant flips; the plan's wording, not the addon's.
 - **Not tried in his client**: it waits for his in-game check (Dec 15 rule: no new in-game feature merges before it).
-- **Undo**: revert the PR; nothing is saved but `WowGoldDB.ui.ahTab`.
+- **Undo**: revert the PR; nothing is saved but `WowGoldDB.ui.ahTab` (and a fold he clicks).

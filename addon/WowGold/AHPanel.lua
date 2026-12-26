@@ -77,8 +77,7 @@ function P.BuyRows()
 	local nothing
 	local buys = WG.BuyList()
 	if WG.ChestPaused() then
-		table.insert(rows, { kind = "note", text = W.Color(W.YELLOW, WG.PausedText() .. "."),
-			detail = "Nothing to buy with the War Chest until then; the Flips tab's bargains and merchant flips are still free gold." })
+		-- nothing: the line above the tabs already says the War Chest is waiting
 	elseif #buys == 0 then
 		nothing = { kind = "note", text = W.Color(W.GRAY, "Nothing to buy with the War Chest today.") }
 		table.insert(rows, nothing)

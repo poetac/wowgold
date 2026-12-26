@@ -88,7 +88,7 @@ Lists build only the rows that fit and scroll with the wheel or the bar.
   item for the same card are one line, "x12 paid 35s 44c", with the range each cost in the tooltip; a purchase you
   never clicked Place for reads "target 2g 37s by Dec 4", the card's for that item when you bought it), then *Settled*
   (sold wagers with their result), the odds check (how honest the cards' chances have been), then *Wagers to place*,
-  *Long shots* and *Watching* (no stake). A card on an item you already hold a wager on reads "yours x80" and
+  *Long shots* and *Watching* (no stake; folded until you open it, Dec 26). A card on an item you already hold a wager on reads "yours x80" and
   "today's estimate": it is never offered again. Place records the numbers the card showed (they change every run). Each card is two lines, numbers first: `trust 38 · 44% · +1g 92s / bad week — · expected
   +1g 47s`, then `Thorium Shells x256  buy max 36c, sell 1s 17c by Dec 8` (and "not on offer now (35%)" when the
   price rarely comes down to yours). The chance is coloured (green likely, amber a coin flip, orange a long shot); the
@@ -100,9 +100,9 @@ Lists build only the rows that fit and scroll with the wheel or the bar.
   scan still has one under the price) and *Under the merchant floor* (below). Each with a Search button.
 - **Bags**: everything every character holds (bags always; bank and mail as of when you last opened them): count,
   market price each, value, and a tag (sell / vendor it / hold). Sort by value, count or name.
-- **Arena**: Gladiators waiting to be hired (**Hire** / **Pass**), the top challengers with their steadiness (green when
+- **Arena** (its tab shows only while Gladiators wait; `/gl arena` opens it any time): Gladiators waiting to be hired (**Hire** / **Pass**), the top challengers with their steadiness (green when
   it beats the murloc line) and return.
-- **Scout**: research findings waiting for your decision (**Accept** / **Ignore**), exactly like ticking the GitHub
+- **Scout** (its tab shows only while findings wait; `/gl scout` opens it any time): research findings waiting for your decision (**Accept** / **Ignore**), exactly like ticking the GitHub
   issue.
 
 Tabs carry a count of what's waiting (wagers to decide, findings, Gladiators, confirmed flips). A "Send now" button
