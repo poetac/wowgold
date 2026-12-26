@@ -111,13 +111,18 @@ shows after you decide something: it reloads the interface so the Mac sync uploa
 ## At the auction house
 A slim panel docks beside the auction house window (right of it, or left when the screen has no room; both the
 current `AuctionHouseFrame` and the classic `AuctionFrame`): the War Chest left (live: today's buys from the purchase
-log come off it), the reserve goal's bar when there is one, then *Buy today* (the same list as the Quests page and Auctionator's shopping list,
-✓ when you placed it), *Bargains*, *Merchant flips* and *Sell today*, each with a Search button, plus **Search all**
-(the day's buys, bargains and flips in one Auctionator search) and **Open ledger**. Its close button hides it until
-the next visit (`/gl panel` brings it back). After a search the "now" prices update. A toast pops up for a big merchant
-flip (at least 50s in all, or 20s a unit, confirmed by the game's own vendor price and a fresh scan) or, failing that,
-a big bargain Auctionator sees still listed: click it for the Flips page, right-click to dismiss; it goes after 12
-seconds, once per visit. Auctionator's "Goblin Ledger buys" list is rebuilt from the same buy list on every visit and
+log come off it), the reserve goal's bar when there is one, then two tabs (0.12.0; owner, Dec 26: "Remove flips from
+ah page or move to their own tab"), remembered between visits:
+- **Buy & sell**: *Buy today* (the same list as the Quests page and Auctionator's shopping list, ✓ when you placed
+  it), the consumables kits and *Sell today*, each with a Search button, and the **Wager** and **Restock** buttons.
+- **Flips** (its tab shows how many wait, "Flips (3)"): the flip trial line, *Bargains* and *Merchant flips*, each
+  with a Search button, and the tall **Search flips** button.
+
+Under both: **Search all** (the open tab's items in one Auctionator search) and **Open ledger**. Its close button
+hides it until the next visit (`/gl panel` brings it back). After a search the "now" prices update. A toast pops up
+for a big merchant flip (at least 50s in all, or 20s a unit, confirmed by the game's own vendor price and a fresh
+scan) or, failing that, a big bargain Auctionator sees still listed: click it for the panel's Flips tab, right-click
+to dismiss; it goes after 12 seconds, once per visit. Auctionator's "Goblin Ledger buys" list is rebuilt from the same buy list on every visit and
 after every Place or Skip, so a skip anywhere takes the item off it.
 
 **Consumables (0.5.0; owner, Dec 14).** Under *Buy today* the panel lists the consumables kits for your class and the
@@ -134,7 +139,7 @@ need this to probably dont need this"): **Need**, **Worth it**, **Nice to have**
 file's `tier`; the last is optional), and `/gl kit` prefixes each line with it. The mage alt has its own kit.
 
 **Restock (0.6.0; owner, Dec 14: "an easier experience purchasing the highest value consumables ... when I stop back in
-a city").** A tall **Restock** button sits above Search flips whenever a kit applies: it names the next thing to buy
+a city").** A tall **Restock** button sits at the foot of the Buy & sell tab whenever a kit applies: it names the next thing to buy
 ("Restock: Superior Healing Potion x10"), top of the list first (the most value for each gold). A click searches that
 one item in Auctionator, capped 25% over its usual price, and the status line says how many and the most to pay; you
 buy in Auctionator's window, the count updates and the button moves to the next line. Right-click skips a line until
@@ -158,7 +163,7 @@ for tailoring) stays a plain purchase, as `capital.link: placed_only` wants, but
 a **Place** button (`via: "ask"`). Right-click passes over a card until the auction house closes (not a Skip of the
 card). Nothing is bought for you: the search is your click and the buying is Auctionator's window (rule 3).
 
-**Flips you take yourself (owner, Nov 28; built for a phone over remote desktop).** The panel's tall **Search
+**Flips you take yourself (owner, Nov 28; built for a phone over remote desktop).** The Flips tab's tall **Search
 flips** button looks up the flip watch list in one Auctionator search: the items the hourly snapshots most often find
 listed under what a merchant pays (`learn/flips/`, ranked by gold per look), each capped at the client's merchant
 price less 5% (`MultiSearchAdvanced`, exact names), so whatever Auctionator shows is a flip. When the auction house

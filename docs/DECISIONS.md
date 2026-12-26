@@ -1785,3 +1785,13 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
 - **Raid list**: Greater Arcane Protection Potion, 1, among the extras (Amethrax; boss guides, unchecked in a raid).
   Sacred Candles and a second Fire potion a kill stay off: he asked for a short list (Dec 14).
 - **Undo**: the line in `config/shopping.yaml`; `ahead` in `WG:CopyLevelLog`.
+
+### Dec 26, 2026: flips get their own tab on the auction house panel (addon 0.12.0)
+- **Why**: owner, Dec 26: "Clean up the in game addon ui", then "Remove flips from ah page or move to their own tab".
+- **What**: the panel beside the auction house has two tabs, remembered between visits. *Buy & sell* (opens first):
+  today's wager buys, the consumables kits, *Sell today*, the Wager and Restock buttons. *Flips* (its tab shows the
+  count waiting): the flip trial line, *Bargains*, *Merchant flips* and the Search flips button. Search all searches
+  the open tab only. The flip toast stays (setting `toast`); a click on it opens the panel's Flips tab instead of the
+  ledger. The ledger's own Flips page is unchanged.
+- **Not tried in his client**: it waits for his in-game check (Dec 15 rule: no new in-game feature merges before it).
+- **Undo**: revert the PR; nothing is saved but `WowGoldDB.ui.ahTab`.

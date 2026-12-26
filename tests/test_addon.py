@@ -1003,9 +1003,10 @@ def test_merchant_floor_trusts_the_clients_vendor_price(wow):
     assert any("vendor your 35, don't post them" in l for l in lines)
     assert any("Item 2589: buy on the AH, sell to a merchant: +5c each" in l for l in lines)  # the client's name wins
     assert any("Mystery" in l and "not confirmed in game" in l for l in lines)
-    # with the auction house panel on (the default) the flips are on the panel, not in chat
+    # with the auction house panel on (the default) the flips are on the panel's Flips tab, not in chat
     g.FIRE("AUCTION_HOUSE_SHOW")
     assert "Merchant floor:" not in (g.PRINTED or "")
+    wow.execute("WowGold.AHPanel:SetTab('flips')")
     panel = _list(wow.eval("PANEL()"))
     assert any(l.startswith("## ") and "Merchant flips" in l for l in panel), panel
     assert any("Item 4375" in l and "vendor your 35" in l for l in panel) and not any("Mystery" in l for l in panel)
@@ -1662,6 +1663,10 @@ AH = """
 """
 
 
+def GoblinLedgerAHPanel_tab(wow):
+    return (PLAIN(wow, wow.eval("GoblinLedgerAHPanel.tabBuy.text_value")), PLAIN(wow, wow.eval("GoblinLedgerAHPanel.tabFlips.text_value")))
+
+
 def test_auction_house_panel_docks_and_lists_buys_flips_and_sells(wow):
     g = wow.globals()
     wow.execute(CLIENT_PRICES + QUEST_DATA + AH + """
@@ -1675,15 +1680,27 @@ def test_auction_house_panel_docks_and_lists_buys_flips_and_sells(wow):
     assert pt[1] == "TOPLEFT" and wow.eval("GoblinLedgerAHPanel.points[1][2] == AuctionHouseFrame") and pt[3] == "TOPRIGHT" and f.h == 538
     assert PLAIN(wow, wow.eval("GoblinLedgerAHPanel.chest.text_value")) == "War Chest (play money): 4g left"
     rows = _list(wow.eval("PANEL()"))
+    # the Buy & sell tab opens first: buys and sells, no flips
+    assert wow.eval("WowGold.AHPanel.Tab()") == "buy" and GoblinLedgerAHPanel_tab(wow) == ("Buy & sell", "Flips (2)")
     assert rows[0] == "## Buy today | 2" and rows[1].startswith("Peacebloom x20 | max 12s, sell 15s by ")
     assert rows[1].endswith("[Search]") and any("Iron Ore x3  long shot" in r for r in rows)
-    assert "## Merchant flips | 2" in rows and any(r.startswith("Item 2589 | AH 8c -> merchant 13c | +5c | [Search]") for r in rows)
-    assert "## Sell today | 1" in rows
-    # Search buttons look it up in Auctionator; Search all sends the day's buys and flips together
+    assert "## Sell today | 1" in rows and not any("flip" in r.lower() for r in rows)
+    assert wow.eval("GoblinLedgerAHPanel.flips.shown") is False
+    # Search buttons look it up in Auctionator; Search all sends the tab's items together
     assert wow.eval('CLICK("search", "Peacebloom")')
     assert _list(wow.eval("AUC.searches")) == ["Peacebloom"]
     wow.execute("GoblinLedgerAHPanel.all.scripts.OnClick(GoblinLedgerAHPanel.all)")
-    assert _list(wow.eval("AUC.searches"))[-1] == "Peacebloom|Iron Ore|Item 4375|Item 2589"   # flips by gold each
+    assert _list(wow.eval("AUC.searches"))[-1] == "Peacebloom|Iron Ore"
+    # the Flips tab: the merchant flips and the Search flips button, remembered for the next visit
+    wow.execute("GoblinLedgerAHPanel.tabFlips.scripts.OnClick(GoblinLedgerAHPanel.tabFlips)")
+    rows = _list(wow.eval("PANEL()"))
+    assert wow.eval("WowGold.AHPanel.Tab()") == "flips" and wow.eval("GoblinLedgerAHPanel.tabFlips.disabled")
+    assert "## Merchant flips | 2" in rows and any(r.startswith("Item 2589 | AH 8c -> merchant 13c | +5c | [Search]") for r in rows)
+    assert not any(r.startswith("## Buy today") or r.startswith("## Sell today") for r in rows)
+    assert wow.eval("GoblinLedgerAHPanel.flips.shown") and not wow.eval("GoblinLedgerAHPanel.restock.shown")
+    wow.execute("GoblinLedgerAHPanel.all.scripts.OnClick(GoblinLedgerAHPanel.all)")
+    assert _list(wow.eval("AUC.searches"))[-1] == "Item 4375|Item 2589"   # flips by gold each
+    wow.execute("GoblinLedgerAHPanel.tabBuy.scripts.OnClick(GoblinLedgerAHPanel.tabBuy)")
     # buying today's buys spends the War Chest live (from the log), and the panel says so
     wow.execute("C_AuctionHouse.StartCommoditiesPurchase(2447, 20)")
     g.FIRE("COMMODITY_PRICE_UPDATED", 1100, 22000)
@@ -1731,8 +1748,10 @@ def test_big_merchant_flip_gets_a_toast_once_per_visit(wow):
     g.FIRE("AUCTION_HOUSE_CLOSED")
     g.FIRE("AUCTION_HOUSE_SHOW")     # a new visit
     assert wow.eval("GoblinLedgerToast.shown")
-    wow.execute("GoblinLedgerToast.scripts.OnClick(GoblinLedgerToast, 'LeftButton')")
-    assert wow.eval("WowGold.QuestLog.tab") == "flips" and wow.eval("GoblinLedgerQuestLog.shown")
+    wow.execute("GoblinLedgerAHPanel.close.scripts.OnClick(GoblinLedgerAHPanel.close)")
+    wow.execute("GoblinLedgerToast.scripts.OnClick(GoblinLedgerToast, 'LeftButton')")   # the panel's Flips tab, back open
+    assert wow.eval("WowGold.AHPanel.Tab()") == "flips" and wow.eval("GoblinLedgerAHPanel.shown")
+    assert "## Merchant flips | 2" in _list(wow.eval("PANEL()"))
     # small flips don't toast (the bags' 35 at +50c each is 17s 50c in all)
     wow.execute("SELL[2589] = 13; SELL[4375] = 1250")
     g.FIRE("AUCTION_HOUSE_CLOSED")
@@ -1768,6 +1787,7 @@ def test_search_flips_looks_up_the_watch_list_capped_at_the_merchant_price(wow):
     wow.execute(CLIENT_PRICES + AH + FLIPS)
     login(wow)
     g.FIRE("AUCTION_HOUSE_SHOW")
+    wow.execute("WowGold.AHPanel:SetTab('flips')")
     b = wow.eval("GoblinLedgerAHPanel.flips")
     assert PLAIN(wow, b.text_value) == "Search flips: 2 items" and not b.disabled and b.h == 36
     assert _list(wow.eval("AUC.advanced")) == []                       # nothing searched until you click
@@ -1982,6 +2002,7 @@ def test_bargains_sit_next_to_the_merchant_flips(wow):
     """)
     login(wow)
     g.FIRE("AUCTION_HOUSE_SHOW")
+    wow.execute("WowGold.AHPanel:SetTab('flips')")
     rows = _list(wow.eval("PANEL()"))
     i = rows.index("## Bargains: grab now if listed | 2")
     assert rows[i + 1].startswith("Iron Ore x12 | under 5s (usually 11s) · listed now | +5s 60c | [Search]"), rows[i + 1]
@@ -2167,7 +2188,7 @@ def test_debug_report_describes_every_screen_for_the_sync(wow):
     g.SlashCmdList["GOBLINLEDGER"]("debug")
     rep = _to_py(wow.eval("WowGoldDB.uiReport"))
     lines = rep["lines"]
-    assert lines[0] == "Goblin Ledger 0.11.1 on client 1.60.1 (build 70399, interface 16001)"
+    assert lines[0] == "Goblin Ledger 0.12.0 on client 1.60.1 (build 70399, interface 16001)"
     assert any(l.startswith("templates used: ") and "ButtonFrameTemplate" not in l for l in lines)  # the ledger isn't open yet
     for section in ("== login summary", "== quests: ", "== wagers: ", "== flips: ", "== bags: ", "== arena: ", "== scout: ", "== auction house panel"):
         assert any(l.startswith(section) for l in lines), section
