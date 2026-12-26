@@ -26,6 +26,7 @@ import csv
 import os
 import zlib
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from pathlib import Path
 
 import pandas as pd
@@ -46,10 +47,19 @@ def config_dir() -> Path:
 
 
 def load_watch(cfg: Path) -> dict[tuple[int, int], dict]:
-    """(item, suffix id or 0) -> {uses, best, req, slot} from config/gear_watch.csv; {} without the file."""
+    """(item, suffix id or 0) -> {uses, best, req, slot} from config/gear_watch.csv; {} without the file.
+
+    The file is read once until it changes (30,000 lines, asked for at every snapshot); callers do not edit the dict."""
     p = Path(cfg) / WATCH_FILE
-    if not p.exists():
+    try:
+        st = p.stat()
+    except FileNotFoundError:
         return {}
+    return _read_watch(p, st.st_mtime_ns, st.st_size)
+
+
+@lru_cache(maxsize=2)
+def _read_watch(p: Path, mtime_ns: int, size: int) -> dict[tuple[int, int], dict]:
     with p.open(encoding="utf-8", newline="") as fh:
         return {(int(r["item"]), int(r["sfx"])): {"uses": int(r["uses"]), "best": int(r["best"]),
                                                   "req": int(r["req"]), "slot": r["slot"]} for r in csv.DictReader(fh)}
