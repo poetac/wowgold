@@ -18,6 +18,10 @@ is unknown in Forever: do not fill it in from Classic.
 **The leveling route** from 53 to 60 (dungeon quests with their Forever XP and minimum levels, the pickup order, and the
 quest rewards worth taking, each from its tooltip) is in `route-53-60.md`.
 
+**Best in slot at 60** (every item he can wear, scored per raid zone on the game data of Dec 25, Holy and Shadow full
+sets, loot priority, trinkets by raid): `bis-60.md` (Dec 26). Raid items were upgraded around Dec 15: tooltips and guides
+from before then show the old numbers.
+
 ## 1. Rules that decide most questions
 
 | Rule | Grade |
