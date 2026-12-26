@@ -21217,3 +21217,5 @@
 {"fetched": "2026-12-26", "id": 3022, "missing": true}
 {"fetched": "2026-12-26", "id": 2020, "missing": true}
 {"fetched": "2026-12-26", "id": 2021, "missing": true}
+{"fetched": "2026-12-26", "id": 273909, "missing": true}
+{"binding": null, "buy": 200, "class": "Miscellaneous", "class_id": 15, "equippable": false, "fetched": "2026-12-26", "id": 3177, "inv_type": "NON_EQUIP", "level": 1, "name": "Tiny Fang", "quality": "POOR", "req_level": 0, "sell": 50, "stackable": true, "subclass": "Junk", "subclass_id": 0}
