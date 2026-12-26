@@ -1,1 +1,1 @@
-{"flips": [], "generated": "2026-12-26T19:30:40+00:00", "house": 114, "margin": 0.05, "suspect": [], "ts": "2026-12-26T19:15:00+00:00"}
+{"flips": [{"buy_under": 475, "cheapest": 400, "confirmed": true, "item": 8146, "listings": 1, "name": "Wicked Claw", "profit": 200, "share": 0.004, "units": 2, "vendor": 500}], "generated": "2026-12-26T20:23:51+00:00", "house": 114, "margin": 0.05, "suspect": [], "ts": "2026-12-26T20:16:00+00:00"}
