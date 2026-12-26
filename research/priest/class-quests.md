@@ -23,7 +23,7 @@ comment, **D** the simulator's item data (Forever's, but not read on a tooltip).
 | **Blood of Morphaz** | 52 (min 50) | Blessed Prayer Beads, Circle of Hope, Woestave (T) | yes, all three are BoP and quest-only (D) | **in his log, not done** |
 | **Holy Bologna: What the Light Won't Tell You** | 60 (book needs 54) | Royal Seal of Eldre'Thalas (T) | yes, trinket is BoP; the book is sold on the house | not started |
 | The Valthalak chain's priest steps, then Mokvar's four quests (An Earnest Proposition, Just Compensation, Anthion's Parting Words, Saving the Best for Last) | 58-60 | Forever's tier 0.5 for priests, Vestments of the Virtuous (D) | yes | not started; at 60 |
-| Armaments of War (Silithus, after The Calling) | 60 (min 58) | Cenarion Reservist's Pants and Desert Bloom Gloves, priest versions (D) | yes | not started; at 58+ |
+| Armaments of War (Silithus, after The Calling) | 60 (min 58) | Cenarion Reservist's Pants and Desert Bloom Gloves, priest versions (T) | yes | not started; at 58+ |
 | A Warning, The Balance of Light and Shadow (Eris Havenfire) | 60 | Splinter of Nordrassil, a part of Benediction (T) | yes, but useless now | **not possible**: Benediction also needs The Eye of Divinity, which has no source in Forever (no Molten Core; D: phase 2, no source) |
 | Eye of Zuldazar, Paragons of Power (Zandalar), Oracle (AQ40), Infinite Wisdom (AQ20), Faith (Naxxramas), Prophetic Aura, Atiesh | 60 | raid-tier priest items | yes | **not in the game now**: all are phase 2 in Forever's item data (D); Forever's raids are Barrow Deeps, Hyjal Summit and Onyxia |
 
@@ -83,18 +83,19 @@ those can be had by an Undead.
   rubbings) and Breaking the Code (three silithid brains) -> Unraveling the Mystery -> The Calling (Crystal Unlocking
   Mechanism) -> **Armaments of War** (Geologist Larksbane). Quest min level 58 is player-seen on ForeverDB; the order
   and the rest are QuestieDB's, not yet confirmed on Forever.
-- Priest rewards, both given (D, wowsims stats, not read on a tooltip): **Desert Bloom Gloves** (healing +51, damage +17,
-  +5 Sta, +5 Int, +5 Spi) and **Cenarion Reservist's Pants** (healing +29, damage +10, +13 Sta, +25 Nature resistance).
-  If the gloves' numbers hold on a tooltip, they are among the best healing gloves he can get before raids. Read both
-  tooltips before advising a trip; it overlaps the thread on level 58+ quest rewards.
+- Priest rewards, both given (Polestar; tooltips read Dec 26, T): **Desert Bloom Gloves** (ilvl 63, BoP, healing +51,
+  damage +17, +5 Sta, +5 Int, +5 Spi) and **Cenarion Reservist's Pants** (ilvl 63, BoP, healing +29, damage +10, +13 Sta,
+  +25 Nature resistance). The gloves are among the best healing gloves he can get before raids. Whether the Silithus
+  chain can be finished on Forever today is not confirmed; it overlaps the thread on level 58+ quest rewards.
 
 ## 5. Not quests, but priest-only and seen on the way
 
-- **Penitent's Cinch** (priest only, level 60 belt: healing +23, damage +8, Sta 14, Spi 24; D) is sold by Pix Xizzix,
+- **Penitent's Cinch** (priest only, level 60 belt: healing +23, damage +8, Sta 14, Spi 24; T) is sold by Pix Xizzix,
   the Undermine Trader (Reals). Not checked against the Reals list in `research/endgame/`.
-- **Twisted Bough of the World Tree** (priest, shaman, druid; healing +176 staff) drops from Nythus the Dreambound in
-  Hyjal Summit. Forever's data has two stronger versions, Bough of the World Tree and Taldramir, the Whispering Wood,
-  with **no source listed**: probably an upgrade path (quest or otherwise). Unchecked.
+- **Twisted Bough of the World Tree** (priest, shaman, druid; healing +176 staff; T) drops from Nythus the Dreambound in
+  Hyjal Summit. Its use: "Commune with slumbering druids within the Stormrage Barrow Dens" (T), so it is upgraded in
+  Barrow Deeps into Bough of the World Tree (healing +184) and then Taldramir, the Whispering Wood (healing +188, and a
+  wisp heal-over-time proc) (T). How many steps and what each asks is unchecked.
 - **Truefaith Vestments** (priest only robe, Tailoring) is a craft, not a quest; its pattern source is not on this page.
 
 ## In-game checks
