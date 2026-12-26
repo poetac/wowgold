@@ -96,7 +96,7 @@ def test_cli_prints_from_a_data_directory(tmp_path, monkeypatch, capsys):
 
     from wowgold.cli import main
     (tmp_path / "static").mkdir()
-    (tmp_path / "static" / "items.jsonl").write_text("\n".join(json.dumps(r) for r in META.values() if "name" in r))
+    (tmp_path / "static" / "items.jsonl").write_text("\n".join(json.dumps(r) for r in META.values() if "name" in r), encoding="utf-8")
     (tmp_path / "daily" / "114").mkdir(parents=True)
     full = DAILY.assign(mkt_last=DAILY["mkt_avg"], p50_avg=DAILY["mkt_avg"], qty_max=DAILY["qty_avg"], n_avg=1,
                         sold_lo=0, sold_hi=0, new_qty=0, hours_covered=24.0, sold_sure=0)
