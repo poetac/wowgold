@@ -1086,3 +1086,16 @@
 {"c": "Edgarr", "coin": 152, "items": [{"i": 14047, "q": 1}], "key": "eb48cf3717c52c43", "lvl": 53, "npc": 7118, "src": "creature", "sub": "Shadow Hold", "t": 1798236374, "zone": "Felwood"}
 {"c": "Edgarr", "items": [{"i": 4584, "q": 1}], "key": "5b9ce8238331ade8", "lvl": 53, "npc": 7126, "src": "creature", "sub": "Shadow Hold", "t": 1798236382, "zone": "Felwood"}
 {"c": "Edgarr", "coin": 32, "items": [{"i": 14047, "q": 1}], "key": "b6ce0c2ac3b5d397", "lvl": 53, "npc": 7114, "src": "creature", "sub": "Shadow Hold", "t": 1798236427, "zone": "Felwood"}
+{"c": "Edgarr", "items": [{"i": 15295, "q": 1}], "key": "2de1f3efa92f45d8", "lvl": 53, "npc": 9879, "src": "creature", "sub": "Shatter Scar Vale", "t": 1798253947, "zone": "Felwood"}
+{"c": "Edgarr", "items": [{"i": 7910, "q": 1}], "key": "968de9e3e9b3081a", "lvl": 53, "npc": 9878, "src": "creature", "sub": "Shatter Scar Vale", "t": 1798254010, "zone": "Felwood"}
+{"c": "Edgarr", "items": [], "key": "a62bc97e4c078591", "lvl": 53, "src": "other", "sub": "Shatter Scar Vale", "t": 1798254108, "zone": "Felwood"}
+{"c": "Edgarr", "items": [{"i": 11409, "q": 1}], "key": "a174ad59ceaeef08", "lvl": 53, "npc": 8958, "src": "creature", "sub": "Shatter Scar Vale", "t": 1798254215, "zone": "Felwood"}
+{"c": "Edgarr", "items": [{"i": 12208, "q": 1}, {"i": 4584, "q": 1}], "key": "e0738961297a6b5d", "lvl": 53, "npc": 8960, "src": "creature", "sub": "Shatter Scar Vale", "t": 1798254238, "zone": "Felwood"}
+{"c": "Edgarr", "items": [], "key": "c5f7a10272f0b874", "lvl": 53, "src": "other", "sub": "Shatter Scar Vale", "t": 1798254355, "zone": "Felwood"}
+{"c": "Edgarr", "items": [{"i": 12203, "q": 1}, {"i": 4583, "q": 1}], "key": "24ecd788f3166514", "lvl": 53, "npc": 8960, "src": "creature", "sub": "Irontree Woods", "t": 1798254406, "zone": "Felwood"}
+{"c": "Edgarr", "items": [{"i": 12203, "q": 1}, {"i": 4584, "q": 1}], "key": "d65e225a8f1a48b6", "lvl": 53, "npc": 8960, "src": "creature", "sub": "Irontree Woods", "t": 1798254407, "zone": "Felwood"}
+{"c": "Edgarr", "items": [{"i": 12203, "q": 1}, {"i": 277959, "q": 1}], "key": "6051ba1f938f4484", "lvl": 53, "npc": 8960, "src": "creature", "sub": "Irontree Woods", "t": 1798254452, "zone": "Felwood"}
+{"c": "Edgarr", "items": [{"i": 4583, "q": 1}, {"i": 277959, "q": 1}], "key": "9afaf23cd3461a63", "lvl": 53, "npc": 8960, "src": "creature", "sub": "Irontree Woods", "t": 1798254456, "zone": "Felwood"}
+{"c": "Edgarr", "items": [{"i": 4584, "q": 1}, {"i": 12203, "q": 1}, {"i": 277959, "q": 1}], "key": "633490df986110eb", "lvl": 53, "npc": 8961, "src": "creature", "sub": "Irontree Woods", "t": 1798254517, "zone": "Felwood"}
+{"c": "Edgarr", "coin": 472, "items": [{"i": 11503, "q": 1}, {"i": 3819, "q": 1}], "key": "c698805d82b20b2d", "lvl": 53, "npc": 7101, "src": "creature", "sub": "Irontree Woods", "t": 1798254605, "zone": "Felwood"}
+{"c": "Edgarr", "coin": 475, "items": [{"i": 11503, "q": 1}], "key": "618b5a28a8d92815", "lvl": 53, "npc": 7101, "src": "creature", "sub": "Irontree Woods", "t": 1798254640, "zone": "Felwood"}

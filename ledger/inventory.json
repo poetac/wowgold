@@ -1,6 +1,6 @@
 {
  "addon_version": "0.11.1",
- "addon_written": 1798249888.0,
+ "addon_written": 1798254761.0,
  "chars": {
   "Edgarr": {
    "ach": {
@@ -2512,19 +2512,20 @@
      }
     }
    },
-   "achAt": 1798249146.0,
+   "achAt": 1798253473.0,
    "auctions": {
     "at": 1798238240,
     "list": []
    },
    "bags": {
-    "at": 1798249747,
+    "at": 1798254641,
     "bound": {
      "10465": 1,
      "10466": 1,
      "10479": 1,
      "10540": 1,
      "10830": 3,
+     "11503": 2,
      "12565": 1,
      "12907": 1,
      "13140": 1,
@@ -2534,28 +2535,34 @@
      "246683": 1,
      "268520": 1,
      "277958": 1,
+     "277959": 3,
      "281371": 1,
      "6948": 1,
      "9323": 1
     },
-    "free": 42,
+    "free": 33,
     "items": {
      "10465": 1,
      "10466": 1,
      "10479": 1,
      "10540": 1,
      "10830": 3,
+     "11409": 1,
+     "11503": 2,
+     "12203": 4,
+     "12208": 1,
      "12284": 1,
      "12565": 1,
      "12907": 1,
      "13140": 1,
      "13443": 5,
      "13444": 5,
-     "13445": 8,
+     "13445": 7,
      "13446": 5,
-     "13447": 11,
+     "13447": 10,
      "13452": 5,
-     "13933": 17,
+     "13933": 15,
+     "15295": 1,
      "16692": 1,
      "17048": 3,
      "17056": 20,
@@ -2570,17 +2577,22 @@
      "250340": 5,
      "268520": 1,
      "277958": 1,
+     "277959": 3,
      "279967": 20,
      "279978": 10,
      "279981": 20,
      "281371": 1,
-     "3928": 10,
+     "3819": 1,
+     "3928": 9,
+     "4583": 2,
+     "4584": 3,
      "5634": 5,
      "6149": 10,
      "6948": 1,
-     "8766": 41,
+     "7910": 1,
+     "8766": 39,
      "9155": 3,
-     "9179": 13,
+     "9179": 12,
      "9264": 7,
      "9323": 1
     },
@@ -2675,7 +2687,7 @@
      "quantity": 90
     }
    },
-   "currencyAt": 1798249146.0,
+   "currencyAt": 1798253473.0,
    "done": {
     "count": 726,
     "ids": [
@@ -3407,7 +3419,7 @@
      99582
     ]
    },
-   "doneAt": 1798249737.0,
+   "doneAt": 1798253477.0,
    "dungeonQuests": [
     709,
     914,
@@ -3706,7 +3718,7 @@
      "name": "Shen'dralas"
     }
    },
-   "exploredAt": 1798249146.0,
+   "exploredAt": 1798254577.0,
    "faction": "Horde",
    "flights": [
     "Bloodvenom Post, Felwood",
@@ -3739,10 +3751,10 @@
     "Valormok, Azshara",
     "Zoram'gar Outpost, Ashenvale"
    ],
-   "flightsAt": 1798249889.0,
+   "flightsAt": 1798254761.0,
    "gear": {
     "1": {
-     "dur": 50,
+     "dur": 43,
      "dur_max": 50,
      "healing": 21,
      "ilvl": 50,
@@ -3751,7 +3763,7 @@
      "quality": 3
     },
     "10": {
-     "dur": 30,
+     "dur": 27,
      "dur_max": 30,
      "enchant": 8489,
      "healing": 18,
@@ -3796,7 +3808,7 @@
      "quality": 3
     },
     "16": {
-     "dur": 65,
+     "dur": 59,
      "dur_max": 65,
      "healing": 116,
      "ilvl": 54,
@@ -3812,7 +3824,7 @@
      "quality": 2
     },
     "18": {
-     "dur": 55,
+     "dur": 50,
      "dur_max": 55,
      "healing": 3,
      "ilvl": 57,
@@ -3828,7 +3840,7 @@
      "quality": 3
     },
     "3": {
-     "dur": 50,
+     "dur": 43,
      "dur_max": 50,
      "healing": 13,
      "ilvl": 53,
@@ -3837,7 +3849,7 @@
      "quality": 3
     },
     "5": {
-     "dur": 80,
+     "dur": 68,
      "dur_max": 80,
      "enchant": 8489,
      "healing": 18,
@@ -3847,7 +3859,7 @@
      "quality": 3
     },
     "6": {
-     "dur": 30,
+     "dur": 27,
      "dur_max": 30,
      "healing": 29,
      "ilvl": 58,
@@ -3856,7 +3868,7 @@
      "quality": 3
     },
     "7": {
-     "dur": 65,
+     "dur": 57,
      "dur_max": 65,
      "enchant": 8489,
      "ilvl": 52,
@@ -3865,7 +3877,7 @@
      "quality": 3
     },
     "8": {
-     "dur": 35,
+     "dur": 31,
      "dur_max": 35,
      "enchant": 911,
      "healing": 6,
@@ -3875,7 +3887,7 @@
      "quality": 2
     },
     "9": {
-     "dur": 30,
+     "dur": 26,
      "dur_max": 30,
      "enchant": 907,
      "healing": 29,
@@ -3885,13 +3897,13 @@
      "quality": 3
     }
    },
-   "gearAt": 1798249266.0,
+   "gearAt": 1798254439.0,
    "guide": {
     "group": "RestedXP Forever Guide (H)",
     "name": "53-54 Felwood",
-    "step": 25
+    "step": 28
    },
-   "guideAt": 1798249889.0,
+   "guideAt": 1798254761.0,
    "legacy": {
     "earned": 7,
     "max": 65,
@@ -3903,9 +3915,9 @@
     },
     "unspent": 0
    },
-   "legacyAt": 1798249146.0,
+   "legacyAt": 1798253473.0,
    "level": 53,
-   "levelAt": 1798249732.0,
+   "levelAt": 1798254638.0,
    "levelLog": {
     "11": {
      "f": 36828.0,
@@ -4566,7 +4578,7 @@
      "mob": {
       "Azshara": 13493,
       "Burning Steppes": 870,
-      "Felwood": 17818
+      "Felwood": 24568
      },
      "quest": {
       "Azshara": 53403,
@@ -4581,17 +4593,17 @@
      "ws": 1798182900.0
     }
    },
-   "levelLogAt": 1798249888.0,
+   "levelLogAt": 1798254761.0,
    "lockouts": [],
-   "lockoutsAt": 1798249889.0,
+   "lockoutsAt": 1798254761.0,
    "mail": {
     "at": 1798249152,
     "expires": {},
     "items": {},
     "money": 0
    },
-   "money": 97809,
-   "moneyAt": 1798249732,
+   "money": 98756,
+   "moneyAt": 1798254641,
    "name": "Edgarr",
    "perks": {
     "1187": {
@@ -4613,12 +4625,12 @@
      "ranks": {}
     }
    },
-   "perksAt": 1798249148.0,
+   "perksAt": 1798253475.0,
    "played": {
-    "level": 21696,
-    "total": 834498
+    "level": 22444,
+    "total": 835246
    },
-   "playedAt": 1798249142.0,
+   "playedAt": 1798253469.0,
    "professions": [
     {
      "max": 300,
@@ -4646,7 +4658,7 @@
      "rank": 289
     }
    ],
-   "profsAt": 1798249888.0,
+   "profsAt": 1798254761.0,
    "questlog": {
     "count": 38,
     "max": 40,
@@ -4983,23 +4995,23 @@
       "level": 54,
       "objectives": [
        {
-        "done": false,
-        "have": 0,
+        "done": true,
+        "have": 2,
         "need": 2,
-        "text": "0/2 Entropic Beast slain"
+        "text": "2/2 Entropic Beast slain"
        },
        {
-        "done": false,
-        "have": 0,
+        "done": true,
+        "have": 2,
         "need": 2,
-        "text": "0/2 Entropic Horror slain"
+        "text": "2/2 Entropic Horror slain"
        },
        {
-        "done": false,
+        "done": true,
         "text": "Explore the craters in Shatter Scar Vale"
        }
       ],
-      "ready": false,
+      "ready": true,
       "tag": "Elite",
       "title": "Verifying the Corruption",
       "zone": "Felwood"
@@ -5016,9 +5028,9 @@
        },
        {
         "done": false,
-        "have": 0,
+        "have": 3,
         "need": 10,
-        "text": "0/10 Putrescent Wolf Organs"
+        "text": "3/10 Putrescent Wolf Organs"
        }
       ],
       "ready": false,
@@ -5044,9 +5056,9 @@
       "objectives": [
        {
         "done": false,
-        "have": 0,
+        "have": 2,
         "need": 15,
-        "text": "0/15 Blood Amber"
+        "text": "2/15 Blood Amber"
        }
       ],
       "ready": false,
@@ -5240,7 +5252,7 @@
      }
     ]
    },
-   "questlogAt": 1798249751.0,
+   "questlogAt": 1798254646.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -5471,8 +5483,8 @@
      "value": -23900
     }
    },
-   "repsAt": 1798249732,
-   "savedAt": 1798249888.0,
+   "repsAt": 1798253467,
+   "savedAt": 1798254761.0,
    "sheetApi": {
     "ach": "GetAchievementInfo 111",
     "currency": "C_CurrencyInfo",
@@ -5510,7 +5522,7 @@
     "sta": 0,
     "str": 0
    },
-   "statsAt": 1798249889.0,
+   "statsAt": 1798254761.0,
    "talents": {
     "active": 2,
     "free": 0,
@@ -5637,19 +5649,18 @@
      }
     ]
    },
-   "talentsAt": 1798249148.0,
+   "talentsAt": 1798253475.0,
    "where": {
     "hearth": "Orgrimmar",
     "map": null,
     "resting": false,
-    "subzone": "Bloodvenom Post",
+    "subzone": "Irontree Woods",
     "zone": "Felwood"
    },
-   "whereAt": 1798249889.0,
-   "xp": 124326,
-   "xpAt": 1798249732,
-   "xpMax": 167100,
-   "xpRested": 4402
+   "whereAt": 1798254761.0,
+   "xp": 131076,
+   "xpAt": 1798254638,
+   "xpMax": 167100
   },
   "Glas": {
    "auctions": {
@@ -6097,7 +6108,7 @@
      "rank": 5
     }
    ],
-   "profsAt": 1798249888.0,
+   "profsAt": 1798254761.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -6187,7 +6198,7 @@
     }
    },
    "repsAt": 1798131468,
-   "savedAt": 1798249888.0,
+   "savedAt": 1798254761.0,
    "sheetApi": {
     "currency": "C_CurrencyInfo",
     "gear": "GetInventoryItemLink+C_TooltipInfo",
@@ -6297,6 +6308,6 @@
   "Zoram'gar Outpost, Ashenvale>Freewind Post, Thousand Needles": 412,
   "Zoram'gar Outpost, Ashenvale>Thunder Bluff, Mulgore": 410
  },
- "flight_times_at": 1798249889.0,
- "updated": "2026-12-26T03:12:50.923742+00:00"
+ "flight_times_at": 1798254761.0,
+ "updated": "2026-12-26T03:13:07.939719+00:00"
 }
