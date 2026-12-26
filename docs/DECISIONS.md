@@ -1785,3 +1785,23 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
 - **Raid list**: Greater Arcane Protection Potion, 1, among the extras (Amethrax; boss guides, unchecked in a raid).
   Sacred Candles and a second Fire potion a kill stay off: he asked for a short list (Dec 14).
 - **Undo**: the line in `config/shopping.yaml`; `ahead` in `WG:CopyLevelLog`.
+
+### Dec 26, 2026: flips get their own tab on the auction house panel (addon 0.12.0)
+- **Why**: owner, Dec 26: "Clean up the in game addon ui", then "Remove flips from ah page or move to their own tab".
+- **What**: the panel beside the auction house has two tabs, remembered between visits. *Buy & sell* (opens first):
+  today's wager buys, the consumables kits, *Sell today*, the Wager and Restock buttons. *Flips* (its tab shows the
+  count waiting): the flip trial line, *Bargains*, *Merchant flips* and the Search flips button. Search all searches
+  the open tab only. The flip toast stays (setting `toast`); a click on it opens the panel's Flips tab instead of the
+  ledger. The ledger's own Flips page is unchanged.
+- **The rest of the cleanup** (same PR; the coordinator passed on that he wanted the whole UI gone through, read on
+  his own synced data in the mocked client): the Arena and Scout tabs show only while something waits there
+  (Gladiators to hire, findings to decide; `/gl arena`, `/gl scout` still open them); the Wagers page's *Watching*
+  section opens folded (a dozen dense lines with nothing to do while the War Chest is paused); the minimap tooltip
+  drops "Bought without Place" while the War Chest is paused; the panel's Buy & sell tab no longer repeats the
+  paused line its header already shows.
+- **The plan's town step names both** (the coordinator's call; wording only, no gold setting changed): it read
+  "Vendor your Lesser Wizard Oil ... ~4g 47s" when 4g 37s of that was merchant flips. Now the title names the sell
+  and the flips, the larger first ("Merchant flips and vendor your Lesser Wizard Oil"); it reaches the Quests page,
+  the login line and Discord with the next synced data, no addon change (`plan.next10`).
+- **Not tried in his client**: it waits for his in-game check (Dec 15 rule: no new in-game feature merges before it).
+- **Undo**: revert the PR; nothing is saved but `WowGoldDB.ui.ahTab` (and a fold he clicks).

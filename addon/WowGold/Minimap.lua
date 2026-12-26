@@ -53,7 +53,7 @@ function WG.SummaryTooltip(tip, hints)
 	elseif c then
 		tip:AddDoubleLine("War Chest", WG.ChestFree(c), 1, 0.82, 0, 1, 1, 1)
 	end
-	if c and c.unplaced then
+	if c and c.unplaced and not c.paused then   -- while the War Chest waits, wagers are not his to think about
 		-- bought on a card's tip without Place: plain purchases, not counted in the chest or the cap on one wager
 		tip:AddDoubleLine("Bought without Place", string.format("%d buy%s, %s", c.unplaced.n, c.unplaced.n == 1 and "" or "s",
 			coins(c.unplaced.c or 0, true)), 1, 0.82, 0, 0.7, 0.7, 0.7)
