@@ -76,9 +76,11 @@ of it Tailoring crafts sold back); the auction house 184g out and 82g in after t
 professions and a spec bought at once, not low income, with one addition: consumables at 1g 21s an hour are more than
 half of what questing and loot bring. About 53 (37 to 68) logged-in hours of XP are left to 60 at his 22,500 an hour
 (1,203,134 XP left at the Dec 25 3:42 pm sync): 120g to 175g of quest gold, coin and merchant sales, two to four casts
-of Mooncloth, less class training (he buys every rank: his bills were 11g 61s at 48, 16g 20s at 50 and 19g 49s at 52,
-so 50g to 75g for 54-60 until his trainer window syncs; 14g only if he trains the healing ranks alone). The first
-version counted 35.6 hours and 14g of training. The band for the day he reaches 60 is in section 8.
+of Mooncloth, less class training: 14g 40s for 54-60, the healing ranks only (2g 25s at 54, 4g 68s at 56, 2g 43s at
+58, 5g 4s at 60: the table of `capital.goals.gold.budget`). Owner, Dec 25, 2026: "I'll stick to healing ranks only
+now". Up to 52 he bought every rank and his bills were 11g 61s at 48, 16g 20s at 50 and 19g 49s at 52 (measured), so
+the Dec 26 recheck had put 54-60 at 50g to 75g; his answer takes it back to the table. The first version counted
+35.6 hours and 14g of training. The band for the day he reaches 60 is in section 8.
 
 ## 4. Tailoring and Enchanting past where he is (`wowgold profession`, Dec 25 07:15 UTC)
 - Enchanting 225-300: 42g 93s (9g 63s to 250 with the Artisan rank). A Legacy point at 300 and his own healing
@@ -195,14 +197,18 @@ So 231 to 300 is about 180g with disenchanting, not 252g, and the 191g route is 
 | auction sales of drops | 0 | 20g | 40g | estimate: 41g in the week, part of it leather he no longer farms |
 | repairs and flights | -9g | -9g | -9g | measured, 16s an hour |
 | Mooncloth casts of Dec 28 and Jan 1 | 63g | 71g | 74g | estimate (section 1) |
-| class training 54 to 60 | -74g | -53g | -14g | high: healing ranks only; mid: every rank on the table; low: scaled by his three bills |
+| class training 54 to 60 | -14g 40s | -14g 40s | -14g 40s | the healing ranks only, the settings table (owner, Dec 25: "I'll stick to healing ranks only now"); his own bill at the trainer wins when it syncs |
 | consumables | -64g | -32g | -15g | low: the week's 5g 40s per 100,000 XP carried on |
-| **gold at 60** | **about 12g** | **about 160g** | **about 290g** | |
+| **gold at 60** | **about 71g** | **about 196g** | **about 290g** | the sum of the rows above |
+
+Before his answer the training row read -74g / -53g / -14g (every rank scaled by his three bills; every rank on the
+table; healing ranks only) and the band 12g / 160g / 290g. Only that row changed: the low rises by 59g 60s, the mid
+by 38g 60s, the high is as it was. The other rows are the recheck's, not rerun.
 
 Not counted: Tailoring 231-253 (about 11g), gear, anything he buys for the mage. The casts of Jan 5 and Jan 9 add
 about 60g before Jan 12 in every case, and the shopping list's core kit for the first raid week is 19g 54s. So "no
-farming is needed to raid" holds for the core kit in all three cases, and for the full kit with flasks (89g) only
-from the mid case up.
+farming is needed to raid" holds for the core kit in all three cases, and for the full kit with flasks (89g) from
+the mid case up at 60 itself; at the low case it takes the casts of Jan 5 and Jan 9 as well (about 71g and 60g).
 
 - **Income at 60.** The "about 130g a week after the kit" figure is the coach page's mid week. Nothing in it is
   measured from level-60 play, and 55% of it is one unmeasured line (23 hours of dungeons at 5g an hour). With every

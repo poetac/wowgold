@@ -127,7 +127,10 @@ or his newest Auctionator scan when that is newer, beside the median of the 7 da
 item: a piece with a random suffix ("of the Monkey") is priced at the cheapest of all its suffixes. Auctionator keys
 such a piece `gr:<item>:<suffix>` and also under its plain id (all suffixes together); `backfill/` folds those into
 the base item: the cheapest price, and the plain key's units (until Dec 26, 2026 the suffix keys' units were added on
-top, so `qty` of a suffix piece on a backfill day read about twice the real count). The item table has no stats.
+top, so `qty` of a suffix piece on a backfill day read about twice the real count). Since Dec 26, 2026 the import
+also keeps one row a suffix (`backfill/auctionator/<realm-key>/suffix/`, below): `wowgold gear-search --suffix owl`
+(or a number, `--suffix 12`, or `--suffix all`) lists each suffix at its own lowest price on his newest scan day
+beside the median of its 7 scan days before. The item table has no stats.
 
 ### Release assets
 - `archive-YYYY-MM/h<house>_<YYYY-MM-DD>.csv.gz`: hourly rows (hourly schema) for **every** item on every collected
@@ -167,6 +170,22 @@ gain items another account saw; today and yesterday are replaced by newer import
 rows with `mkt_avg` = midpoint, sales unknown (-1), rescaled to our level where our own days overlap.
 Source files: the owner's `Auctionator.lua`, uploaded by the Mac sync to the `sync-auctionator` release
 (`Auctionator-acct-<hash>.lua`, replaced each time) and fetched by `collect` into the run cache.
+
+### `backfill/auctionator/<realm-key>/suffix/<YYYY-MM-DD>.csv` and `static/suffix_items.json` (from Dec 26, 2026)
+`item, suffix, min_low, min_high, qty`: one row per random suffix of a gear piece per Auctionator day (owner's yes,
+Dec 25, 2026: "start saving auction prices by suffix"). `item` is the base item, `suffix` the third part of
+Auctionator's key `gr:<item>:<suffix>` as text: its number of the suffix name (`38`), or the name itself in older
+keys (`of the Sorcerer`). `min_low` / `min_high` are that suffix's lowest and highest observed minimum of the day,
+`qty` its units. Written by the same import and the same day rule as the day files above (a closed day only gains
+the item-and-suffix pairs it lacks; today and yesterday are replaced pair by pair); the day files themselves are
+unchanged and `load_backfill` does not read this folder. Read with `auctionator.load_suffixes`. Size, measured on
+the upload of Dec 25, 2026: 22,500 to 34,800 rows and 0.49 to 0.75 MB a full scan day; the first import wrote the 30
+days Auctionator still held (484,998 rows, 10.5 MB). His own data, so it is kept (not under the 30-day rule).
+`static/suffix_items.json` is the sorted list of base item ids ever seen with a suffix (1,621 on Dec 25);
+`gear-search` marks them "any suffix".
+The numbers' names: seven are measured from his own posts matched to his mail (`auctionator.SUFFIX_NAMES`: 4 = of
+the Owl, 6 = of the Whale, 11 = of the Wolf, 16 = of Stamina, 17 = of Strength, 30 = of the Sorcerer, 38 = of the
+Defender); the other 45 seen are unknown and print as "suffix 12" (`research/gaps-2026-12-25/gear.md` row 6).
 
 ### `state/`
 `last_modified.json` (per house; also each half's auction count and a suspect streak: a half that's missing, empty

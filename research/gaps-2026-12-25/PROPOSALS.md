@@ -1,11 +1,15 @@
 # Proposals from the gap-closing pass that need the owner's word (Dec 26, 2026)
 
+A1, B1 and C have his word (Dec 25, 2026, 6:35 pm Phoenix) and are applied in PR 200; each says so under its
+heading. The others are open.
+
 Not applied by the integration. Each: file, exact change, why, evidence. Source write-ups: the files beside this one
 (copied to the repo as `research/gaps-2026-12-25/`).
 
 ## A. Addon (in-game code: nothing merges before he tries it in the client)
 
 ### A1. `addon/WowGold/Loot.lua` lines 56-58: disenchant rows for greens of item level 51 and up
+**Approved by the owner Dec 25, 2026, applied in PR 200** (addon 0.11.3; numbers only).
 - Now:
   `{ 55, 175, { DREAM, 0.75, 3.5 }, { LETERNAL, 0.20, 1.5 }, { SBRIL, 0.05, 1 } },`
   `{ 60, 200, { ILLUSION, 0.75, 1.5 }, { GETERNAL, 0.20, 1.5 }, { LBRIL, 0.05, 1 } },`
@@ -39,6 +43,9 @@ Not applied by the integration. Each: file, exact change, why, evidence. Source 
 ## B. `config/settings.yaml` `capital.*` (his gold goals)
 
 ### B1. `capital.goals.gold.budget`, the `training` line (about line 238-240) and its comment (lines 214-222)
+**Approved by the owner Dec 25, 2026, applied in PR 200.** His answer to (b): "I'll stick to healing ranks only now".
+The healing-ranks table stays the budget for 54-60 (14g 40s); his bills at 48, 50 and 52 are in the comment;
+`owner.class_training: healing_ranks` filed as finding R20261226-0142-18; the gold study's band is 71g / 196g / 290g.
 - Now: `levels: {48: 1.62, 50: 5.4, 52: 2.16, 54: 2.25, 56: 4.68, 58: 2.43, 60: 5.04}` (healing ranks only: 9g 18s
   for 48-52, 23.6g for 48-60).
 - Proposed, one of: (a) replace 48 / 50 / 52 with what he paid (11.61, 16.2, 19.49) and mark 54-60 as unknown until
@@ -71,6 +78,8 @@ Not applied by the integration. Each: file, exact change, why, evidence. Source 
   section 4; `wowgold profession tailoring --from 231 --to 300 --disenchant` = 181g 35s at Dec 25 23:15 UTC.
 
 ## C. Collect: keep per-suffix Auctionator rows (changes what the data branch holds)
+**Approved by the owner Dec 25, 2026, applied in PR 200** (the suffix files, `static/suffix_items.json` and
+`gear-search --suffix`; the `probe` run named under "Related" is not part of it and stays open).
 - File: `src/wowgold/auctionator.py` `import_file`. Also write
   `backfill/auctionator/pve-horde/suffix/<day>.csv` (`item, suffix, min_low, min_high, qty`; about 23,000 to 35,000
   rows a scan day, roughly 0.6 MB) and `static/suffix_items.json` (the 1,621 suffix bases; `gear-search` already reads

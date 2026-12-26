@@ -254,3 +254,111 @@ def test_a_suffix_piece_with_a_plain_key_is_not_counted_twice():
     sfx["gr:864:11"]["a"]["2549"] = 5
     rows = A.daily_rows({**plain, **sfx}).set_index("day")
     assert rows.loc[A.day_to_date(2549).isoformat(), "qty"] == 5 and rows.loc[A.day_to_date(2550).isoformat(), "qty"] == 66
+
+
+SUFFIX_DB = {
+    "864": {"m": 9713, "h": {"2550": 9713, "2549": 9800}, "l": [], "a": {"2550": 66, "2549": 5}},
+    "gr:864:11": {"m": 9713, "h": {"2550": 9713, "2549": 9800}, "l": [], "a": {"2550": 40, "2549": 5}},
+    "gr:864:38": {"m": 29300, "h": {"2550": 29300}, "l": {"2550": 9500}, "a": {"2550": 26}},
+    "gr:15935:of the Sorcerer": {"m": 9500, "h": {"2550": 9500}, "l": [], "a": {"2550": 1}},
+    "4375": {"m": 540, "h": {"2550": 540}, "l": [], "a": {"2550": 300}},
+    "gr:864:": {"m": 99999, "h": {"2550": 99999}, "l": [], "a": {}},       # no suffix part: not a suffix row
+    "gr:864:12": {"m": 5, "h": {"junk": 5, "2550": "x"}, "l": [], "a": {}},  # garbled days drop, not the file
+}
+
+
+def _write_db(tmp_path, db, name="Auctionator.lua") -> str:
+    p = tmp_path / name
+    p.write_text("AUCTIONATOR_PRICE_DATABASE = {\n[\"__dbversion\"] = 8,\n[\"PvE Horde\"] = " + _lua_bytes(_cbor(db))
+                 + ",\n}\n", encoding="latin-1")
+    return str(p)
+
+
+def test_suffix_rows_keep_each_suffix_apart():
+    """Dec 26 (owner's yes, Dec 25): one row a suffix a day beside the per-base rows, so "of the Wolf" can be told
+    from "of the Defender". The suffix is the key's third part as text; plain keys are not suffix rows."""
+    d50, d49 = A.day_to_date(2550).isoformat(), A.day_to_date(2549).isoformat()
+    rows = A.suffix_rows(SUFFIX_DB)
+    assert list(rows.columns) == ["day", "item", "suffix", "min_low", "min_high", "qty"]
+    assert [tuple(r) for r in rows.itertuples(index=False)] == [
+        (d49, 864, "11", 9800, 9800, 5),
+        (d50, 864, "11", 9713, 9713, 40), (d50, 864, "38", 9500, 29300, 26),
+        (d50, 15935, "of the Sorcerer", 9500, 9500, 1)]
+    assert A.suffix_rows({"4375": SUFFIX_DB["4375"]}).empty
+    assert A.suffix_from_key("gr:864:38") == (864, "38") and A.suffix_from_key("864") is None
+    assert A.suffix_from_key("gr:x:38") is None and A.suffix_from_key("p:864:38") is None
+
+
+def test_suffix_names_are_the_measured_seven_and_the_rest_are_numbers():
+    assert A.SUFFIX_NAMES == {4: "of the Owl", 6: "of the Whale", 11: "of the Wolf", 16: "of Stamina",
+                              17: "of Strength", 30: "of the Sorcerer", 38: "of the Defender"}
+    assert A.suffix_label("38") == "of the Defender" and A.suffix_label(4) == "of the Owl"
+    assert A.suffix_label("12") == "suffix 12" and A.suffix_label("of the Sorcerer") == "of the Sorcerer"
+    assert A.suffix_values("12") == {"12"}
+    assert A.suffix_values("30") == {"30", "of the Sorcerer"}
+    assert A.suffix_values("owl") == A.suffix_values("Of The Owl") == {"4", "of the Owl"}
+    assert A.suffix_values("stamina") == {"16", "of Stamina"}
+    try:
+        A.suffix_values("monkey")
+    except ValueError as exc:
+        assert "4 = of the Owl" in str(exc)
+    else:
+        raise AssertionError("an unmeasured name must not be guessed")
+
+
+def test_import_writes_suffix_days_and_the_bases_and_leaves_the_base_rows_alone(tmp_path):
+    store = Store(tmp_path / "data", tmp_path / "cache")
+    d50, d49 = A.day_to_date(2550), A.day_to_date(2549)
+    rep = A.import_file(store, _write_db(tmp_path, SUFFIX_DB), today=d50)
+    assert (rep["suffix_rows"], rep["suffix_items"], rep["suffix_files_written"]) == (4, 2, 2)
+    sdir = A.suffix_dir(store)
+    assert sdir == A.backfill_dir(store) / "suffix"
+    text = (sdir / f"{d50.isoformat()}.csv").read_text(encoding="utf-8")
+    assert text.splitlines() == ["item,suffix,min_low,min_high,qty", "864,11,9713,9713,40", "864,38,9500,29300,26",
+                                 "15935,of the Sorcerer,9500,9500,1"]
+    assert store.read_json("static/suffix_items.json") == [864, 15935]
+    # the per-base day file is what it was before suffix rows existed: one row an item, the plain key's units
+    base = A.load_backfill(store)
+    assert set(base.columns) >= {"day", "item", "min_low", "min_high", "qty", "last"} and "suffix" not in base.columns
+    row = base[(base["day"] == d50.isoformat()) & (base["item"] == 864)].iloc[0]
+    assert (row["min_low"], row["min_high"], row["qty"]) == (9500, 9713, 66)
+    assert len(base[base["day"] == d50.isoformat()]) == 3          # 864, 4375, 15935: the suffix folder is not a day
+    # read back as text suffixes, the newest days first when asked
+    back = A.load_suffixes(store)
+    assert list(back.columns) == A.SUFFIX_COLUMNS and len(back) == 4 and set(back["suffix"]) == {"11", "38", "of the Sorcerer"}
+    assert set(A.load_suffixes(store, last=1)["day"]) == {d50.isoformat()}
+    # a second import of the same file changes nothing in a recent day
+    assert A.import_file(store, _write_db(tmp_path, SUFFIX_DB), today=d50)["suffix_rows"] == 4
+    assert (sdir / f"{d50.isoformat()}.csv").read_text(encoding="utf-8") == text
+
+    # later: a closed day only gains the pairs it lacks, a recent day's pairs are replaced, the bases only grow
+    later = {"gr:864:11": {"m": 1, "h": {"2549": 1, "2550": 9000}, "l": [], "a": {"2549": 9, "2550": 41}},
+             "gr:864:6": {"m": 7000, "h": {"2549": 7000}, "l": [], "a": {"2549": 2}},
+             "gr:1207:4": {"m": 9900, "h": {"2550": 9900}, "l": [], "a": {"2550": 3}}}
+    rep = A.import_file(store, _write_db(tmp_path, later, "Later.lua"), today=A.day_to_date(2551))
+    assert rep["suffix_files_written"] == 2
+    old = A.load_suffixes(store).set_index(["day", "item", "suffix"])
+    assert old.loc[(d49.isoformat(), 864, "11"), "min_low"] == 9800       # closed: kept as first written
+    assert old.loc[(d49.isoformat(), 864, "6"), "min_low"] == 7000        # closed: gained
+    assert old.loc[(d50.isoformat(), 864, "11"), "min_low"] == 9000       # yesterday: replaced
+    assert old.loc[(d50.isoformat(), 864, "38"), "min_low"] == 9500       # yesterday: a pair the new file lacks stays
+    assert store.read_json("static/suffix_items.json") == [864, 1207, 15935]
+    assert not list(sdir.glob("*.tmp"))
+
+
+def test_a_file_without_suffix_pieces_writes_no_suffix_files(tmp_path):
+    store = Store(tmp_path / "data", tmp_path / "cache")
+    rep = A.import_file(store, _write_db(tmp_path, {"4375": SUFFIX_DB["4375"]}), today=A.day_to_date(2550))
+    assert rep["items"] == 1 and rep["suffix_rows"] == 0 and rep["suffix_files_written"] == 0
+    assert not A.suffix_dir(store).exists() and store.read_json("static/suffix_items.json", None) is None
+    assert A.load_suffixes(store).empty and list(A.load_suffixes(store).columns) == A.SUFFIX_COLUMNS
+
+
+def test_a_torn_suffix_day_is_written_again(tmp_path):
+    store = Store(tmp_path / "data", tmp_path / "cache")
+    d50 = A.day_to_date(2550)
+    sdir = A.suffix_dir(store)
+    sdir.mkdir(parents=True)
+    (sdir / f"{d50.isoformat()}.csv").write_text("item,suf", encoding="utf-8")
+    A.import_file(store, _write_db(tmp_path, SUFFIX_DB), today=A.day_to_date(2560))
+    assert len(A.load_suffixes(store, last=1)) == 3

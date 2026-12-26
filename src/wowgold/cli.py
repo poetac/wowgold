@@ -599,12 +599,14 @@ def cmd_gear_search(a) -> int:
     daily = store.load_daily(house, months=2)
     scans = auctionator.load_backfill(store) if house == 114 and not a.no_scan else None
     sfx = store.read_json(gearsearch.SUFFIX_FILE, None)
+    # per-suffix rows of his scans (house 114 only: they are his Auctionator's): the newest day and the 7 before
+    per = auctionator.load_suffixes(store, last=gearsearch.USUAL_DAYS + 1) if a.suffix and house == 114 else None
     try:
         rows = gearsearch.search(
             store.load_items_meta(), daily, scans, slot=_csv(a.slot), type=_csv(a.type), kind=a.kind,
             min_level=a.min_level, max_level=a.max_level, quality=a.quality, name=a.name,
             max_price=parse_price(a.max_price) if a.max_price else None,
-            suffix_items=sfx if isinstance(sfx, list) else None, sort=a.sort, top=a.top)
+            suffix_items=sfx if isinstance(sfx, list) else None, sort=a.sort, top=a.top, suffix=a.suffix, suffixes=per)
     except ValueError as exc:
         print(exc)
         return 2
@@ -900,6 +902,8 @@ def main(argv: list[str] | None = None) -> int:
     gs.add_argument("--top", type=int, default=40)
     gs.add_argument("--house", type=int, help="default: the primary house")
     gs.add_argument("--no-scan", action="store_true", help="daily rows only (skip his Auctionator scans)")
+    gs.add_argument("--suffix", help="one row a random suffix, from his Auctionator scans: a suffix number (12), a "
+                                     "measured name (owl, 'of the Whale') or 'all'")
     gs.add_argument("--json", action="store_true")
     gs.set_defaults(fn=cmd_gear_search)
     fc = sub.add_parser("forecast", help="the forecasts' own instruments")

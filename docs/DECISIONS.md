@@ -1816,3 +1816,38 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   (safer left out: neither is on his route); Zul'Farrak's mid without the Mallet (45g an hour instead of 52g).
 - **Not decided here** (his word): the addon's disenchant rows for item level 51 and up; the class-training lines of
   `capital.goals`; the deposit-rate wording in settings; keeping per-suffix Auctionator rows on the data branch.
+
+## Dec 26, 2026: three proposals of the gap pass have his word (disenchant odds, prices by suffix, healing ranks only)
+- **Context**: the gap pass left what touches the addon's in-game code, the data branch and his gold goals as
+  proposals (`research/gaps-2026-12-25/PROPOSALS.md`). The owner answered three of them on Dec 25, 6:35 pm Phoenix:
+  "yea" to A1 and to C ("start saving auction prices by suffix, such as 'of Healing'"), and to B1 "I'll stick to
+  healing ranks only now". They ride in PR 200; the other proposals stay open.
+- **Decided** (his word; applied by a session):
+  - **A1, addon 0.11.3**: `Loot.lua`'s disenchant rows for greens of item level 51 and up use Forever's observed
+    odds: 51-55 Dream Dust 73% x3.6, Lesser Eternal 24% x1.65, Small Brilliant 3%; 56-60 Illusion Dust 74% x1.55,
+    Greater Eternal 23% x1.6, Large Brilliant 3%; 61-65 Illusion Dust 74% x3.5, Greater Eternal 22% x2.5, Large
+    Brilliant 3% (Wowhead Forever disenchant lists, n = 1,561 / 404 / 806, Dec 25-26). Numbers only: no button,
+    text or behaviour changes, so the Dec 15 hold on untested in-game features is not the question; it still shows
+    in his game only after `bash mac/install.sh` and a reload. The version is 0.11.3 because PR 199 (another
+    thread, open) takes 0.11.2: whichever merges second keeps the higher number on the same lines.
+  - **C, prices by suffix**: `auctionator.import_file` also writes `backfill/auctionator/pve-horde/suffix/<day>.csv`
+    (`item, suffix, min_low, min_high, qty`) and `static/suffix_items.json`; the per-base day files are as they
+    were. `wowgold gear-search --suffix <number, measured name or all>` lists one row a suffix. Seven of
+    Auctionator's suffix numbers have names (`auctionator.SUFFIX_NAMES`, measured from his own posts); the other 45
+    print as "suffix 12". Measured on the upload of Dec 25 against a copy of the data: 484,998 rows in 30 day files,
+    10.5 MB once (the days Auctionator still held), then 0.49 to 0.75 MB a full scan day; 1,621 bases.
+  - **B1, healing ranks only from 54**: the healing-ranks table of `capital.goals.gold.budget` stays the budget
+    (14g 40s for 54-60); its comment records his word and the bills he paid when he bought every rank (11g 61s at
+    48, 16g 20s at 50, 19g 49s at 52). Filed as `owner.class_training: healing_ranks` (finding R20261226-0142-18,
+    `research/decisions.jsonl`). The gold study's training line goes from "50g to 75g" back to 14g 40s and its
+    gold-at-60 band from 12g / 160g / 290g to 71g / 196g / 290g: the same rows summed with the one row changed, the
+    others not rerun.
+- **Undo**: A1: the three rows and the version lines (`Loot.lua`, both TOCs, `WowGold.lua`, three test pins). C: the
+  two writes in `import_file` (`_write_suffix_days`, the bases); the files on the data branch can be deleted, nothing
+  else reads them but `gear-search --suffix`. B1: `owner.class_training` and the comment; no budget value changed.
+- **Alternatives**: for A1, waiting for his in-game test (it adds nothing he can see beyond the numbers); for C,
+  tracking gear families hourly (25 MB to 308 MB a month and nothing for suffixes: gear.md 3b); for B1, replacing
+  48-52 with what he paid (they are spent; the line budgets what is ahead).
+- **Notes**: the research update file of this session (`20261226-0142.yaml`) keeps only the owner finding; the run's
+  17 data findings were taken out by hand so they are not posted to him as cards, and the weekly run makes them
+  again. The `probe` run for `bonus_lists` (proposal C, "Related") is not part of his yes.

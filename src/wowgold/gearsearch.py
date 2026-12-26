@@ -11,12 +11,17 @@ only; it fetches nothing and writes nothing.
 What it cannot say, and says so in its output:
 - **Random suffixes.** A row is keyed by the base item, as Blizzard's auction API and our files are: the price of
   "Bandit Boots" is the cheapest of every "of the Monkey", "of the Whale", ... listed. `suffix` marks the items
-  seen with one in Auctionator's database when that list is given (`suffix_items`); for those the price is a floor,
-  the wanted suffix is found in the game (Auctionator's search shows each one).
+  seen with one in Auctionator's database when that list is given (`suffix_items`); for those the price is a floor.
+  Since Dec 26, 2026 his scans are also kept one row a suffix (`backfill/auctionator/pve-horde/suffix/<day>.csv`,
+  auctionator.import_file): `--suffix 38`, `--suffix owl` or `--suffix all` lists those rows instead, each suffix
+  at its own lowest price on his newest scan day. Seven of Auctionator's suffix numbers have a name
+  (auctionator.SUFFIX_NAMES, measured from his own posts); the rest print as "suffix 12" until they are read in
+  the game (Auctionator's search shows each one).
 - **Stats.** The item table carries no stats (no Agility, no healing): the list is by slot, type and level, and the
   stats are read from the tooltip.
-- **A scan's units.** `backfill/` adds Auctionator's plain key to its suffix keys, so a suffix piece's units from a
-  scan read about twice what is listed (Dec 24, 2026: 2.2 times our own count on 1,618 such pieces, 0.9 on the rest).
+- **A scan's units before Dec 26, 2026.** `backfill/` added Auctionator's plain key to its suffix keys, so a suffix
+  piece's units on those scan days read about twice what was listed (Dec 24: 2.2 times our own count on 1,618 such
+  pieces, 0.9 on the rest).
 - **Now.** A daily row is written when its market day closes (10:00 UTC), a scan row when he last scanned: every line
   carries its day, and listings change every hour.
 """
@@ -27,14 +32,16 @@ from typing import Any, Iterable
 
 import pandas as pd
 
+from . import auctionator
 from .money import fmt
 
 CHEAP = 0.80        # today at or under this share of the usual price: cheap today
 DEAR = 1.25         # at or over this share: dear today
 USUAL_DAYS = 7      # market days behind the "usual" price (the median of the days' median lowest buyouts)
-# item ids seen with a random suffix. Nothing writes this file yet: Auctionator's database keys such a piece
-# "gr:<item>:<suffix>" and auctionator.import_file could list the items when it reads them.
-SUFFIX_FILE = "static/suffix_items.json"
+# item ids seen with a random suffix: Auctionator's database keys such a piece "gr:<item>:<suffix>" and
+# auctionator.import_file lists the items when it reads them (since Dec 26, 2026).
+SUFFIX_FILE = auctionator.SUFFIX_ITEMS_FILE
+SUFFIX_ALL = ("all", "any")     # `--suffix all`: every suffix listed, one row each
 QUALITIES = ["POOR", "COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY"]
 
 # The item table has three spellings of a slot (API "HEAD", client "INVTYPE_HEAD", the open dataset "Head").
@@ -150,18 +157,60 @@ def latest_rows(daily: pd.DataFrame, scans: pd.DataFrame | None = None, usual_da
     return out.reset_index()[cols]
 
 
+def suffix_latest(suffixes: pd.DataFrame | None, wanted: set[str] | None = None,
+                  usual_days: int = USUAL_DAYS) -> pd.DataFrame:
+    """One row per item and suffix listed on the newest scan day of the per-suffix rows (auctionator.load_suffixes):
+    `price` and `low` are that suffix's lowest price of the day, `units` its units, `usual` the median of its lowest
+    price on the `usual_days` scan days before, `days` how many of them listed it, `hist` every scan day that did.
+    `wanted` keeps only those values of the suffix column (None: all)."""
+    cols = ["item", "suffix_id", "day", "src", "price", "low", "units", "obs", "usual", "days", "hist"]
+    if suffixes is None or suffixes.empty:
+        return pd.DataFrame(columns=cols)
+    s = suffixes[["day", "item", "suffix", "min_low", "qty"]].copy()
+    s["day"] = s["day"].astype(str)
+    s["suffix"] = s["suffix"].astype(str)
+    if wanted is not None:
+        s = s[s["suffix"].isin(wanted)]
+    s = s[s["min_low"] > 0]
+    days = sorted(suffixes["day"].astype(str).unique())      # the scan days, whether or not this suffix was listed
+    if s.empty or not days:
+        return pd.DataFrame(columns=cols)
+    last = days[-1]
+    key = ["item", "suffix"]
+    w = s[s["day"].isin(days[-(usual_days + 1):-1])].groupby(key)["min_low"]
+    out = s[s["day"] == last].drop_duplicates(key).set_index(key)
+    out = pd.DataFrame({"day": last, "src": "scan", "price": out["min_low"].astype(float),
+                        "low": out["min_low"].astype(float), "units": out["qty"].astype(float), "obs": 0})
+    out["usual"] = w.median().reindex(out.index)
+    out["days"] = w.count().reindex(out.index).fillna(0).astype(int)
+    out["hist"] = s.groupby(key)["day"].nunique().reindex(out.index).fillna(0).astype(int)
+    return out.reset_index().rename(columns={"suffix": "suffix_id"})[cols]
+
+
 def search(meta: dict[int, dict], daily: pd.DataFrame, scans: pd.DataFrame | None = None, *,
            slot: Iterable[str] | None = None, type: Iterable[str] | None = None, kind: str | None = None,
            min_level: int = 0, max_level: int = 60, quality: str | None = "UNCOMMON", name: str | None = None,
            max_price: int | None = None, suffix_items: Iterable[int] | None = None, sort: str = "level",
-           top: int | None = 40) -> list[dict]:
+           top: int | None = 40, suffix: str | None = None, suffixes: pd.DataFrame | None = None) -> list[dict]:
     """The gear listed on the newest day that fits: required level `min_level`..`max_level`, `quality` or better,
     the slots and types named (None: any), `name` contained in the item's name, at most `max_price` copper.
 
     Rows carry item, name, kind, type, slot, req, ilvl, quality, day, src, price, low, units, obs, usual, days, hist,
     `vs` (price / usual, None without a usual price), `note` (cheap / dear / "" by CHEAP and DEAR) and `suffix` (True
     when the item is in `suffix_items`: the price is then the cheapest of all its suffixes). Sorted by `sort`:
-    "level" (highest required level first, then cheapest), "price" or "discount" (furthest under its usual price)."""
+    "level" (highest required level first, then cheapest), "price" or "discount" (furthest under its usual price).
+
+    With `suffix` (a number, a measured name such as "owl", or "all") the rows are per suffix instead, from
+    `suffixes` (auctionator.load_suffixes): each suffix listed on his newest scan day at its own lowest price, with
+    `suffix_id` (Auctionator's number as text) and `suffix_name` ("of the Owl", or "suffix 12" for a number with no
+    name yet); the name carries it. ValueError when there are no per-suffix rows yet or the name is not known."""
+    per_suffix = suffix is not None and str(suffix).strip() != ""
+    if per_suffix:
+        wanted = None if str(suffix).strip().lower() in SUFFIX_ALL else auctionator.suffix_values(suffix)
+        if suffixes is None or suffixes.empty:
+            raise ValueError("No per-suffix rows yet: they are written by the first Auctionator import after "
+                             "Dec 26, 2026 (backfill/auctionator/pve-horde/suffix/). Without --suffix a suffix piece "
+                             "is priced at its cheapest suffix.")
     g = gear_table(meta)
     if g.empty:
         return []
@@ -181,7 +230,12 @@ def search(meta: dict[int, dict], daily: pd.DataFrame, scans: pd.DataFrame | Non
         g = g[g["quality"].isin(QUALITIES[QUALITIES.index(q):])]
     if name:
         g = g[g["name"].str.contains(str(name), case=False, regex=False)]
-    rows = g.merge(latest_rows(daily, scans), on="item", how="inner")
+    if per_suffix:
+        rows = g.merge(suffix_latest(suffixes, wanted), on="item", how="inner")
+        rows["suffix_name"] = rows["suffix_id"].map(auctionator.suffix_label)
+        rows["name"] = [f"{n} {x}" if x.startswith("of ") else f"{n} ({x})" for n, x in zip(rows["name"], rows["suffix_name"])]
+    else:
+        rows = g.merge(latest_rows(daily, scans), on="item", how="inner")
     if max_price is not None:
         rows = rows[rows["price"] <= int(max_price)]
     if rows.empty:
@@ -191,13 +245,14 @@ def search(meta: dict[int, dict], daily: pd.DataFrame, scans: pd.DataFrame | Non
     rows.loc[rows["vs"] <= CHEAP, "note"] = "cheap"
     rows.loc[rows["vs"] >= DEAR, "note"] = "dear"
     sfx = {int(i) for i in suffix_items} if suffix_items is not None else set()
-    rows["suffix"] = rows["item"].isin(sfx)
+    rows["suffix"] = True if per_suffix else rows["item"].isin(sfx)
+    tie = ["item", "suffix_id"] if per_suffix else ["item"]
     if sort == "price":
-        rows = rows.sort_values(["price", "item"])
+        rows = rows.sort_values(["price", *tie])
     elif sort == "discount":
-        rows = rows.sort_values(["vs", "price", "item"], na_position="last")
+        rows = rows.sort_values(["vs", "price", *tie], na_position="last")
     else:
-        rows = rows.sort_values(["req", "price", "item"], ascending=[False, True, True])
+        rows = rows.sort_values(["req", "price", *tie], ascending=[False, True, *[True] * len(tie)])
     if top:
         rows = rows.head(int(top))
     out = []
@@ -218,12 +273,21 @@ def report(rows: list[dict], house: int = 114, suffix_known: bool = False) -> st
     lines = [f"Gear listed on house {house}: {head}. Listings change every hour: check in the game before buying.",
              f"{'req':>3} {'item':<34} {'slot':<9} {'type':<8} {'q':<4} {'price':>10} {'usual':>10} {'days':>4} "
              f"{'units':>5}  note"]
+    per_suffix = any(r.get("suffix_id") is not None for r in rows)
     for r in rows:
-        note = " ".join(x for x in (r["note"], "any suffix" if r.get("suffix") else "",
+        note = " ".join(x for x in (r["note"], "any suffix" if r.get("suffix") and r.get("suffix_id") is None else "",
                                     "scan" if r["src"] == "scan" else "") if x)
         lines.append(f"{r['req']:>3} {r['name'][:34]:<34} {r['slot']:<9} {r['type']:<8} {r['quality'][:4].lower():<4} "
                      f"{fmt(r['price']):>10} {fmt(r['usual']) if r['usual'] else '-':>10} {r['days']:>4} "
                      f"{r['units']:>5.0f}  {note}")
+    if per_suffix:
+        lines.append("One row a suffix, from his Auctionator scans. price: that suffix's lowest that day. usual: the "
+                     f"median of its lowest on the {USUAL_DAYS} scan days before; days: how many of them listed it "
+                     "(one suffix's lowest moves about 19% from day to day).")
+        lines.append("\"suffix 12\" is a number of Auctionator's with no name yet: 7 of 52 are measured from his own "
+                     "posts (" + ", ".join(f"{n} = {x}" for n, x in sorted(auctionator.SUFFIX_NAMES.items()))
+                     + "). Stats are not in the item table: read the tooltip.")
+        return "\n".join(lines)
     lines.append("price: the median of the day's lowest buyouts (a scan: his last scan's lowest). usual: the median of "
                  f"the {USUAL_DAYS} market days before; days: how many of them listed it.")
     lines.append("A piece with a random suffix (of the Monkey, of the Whale, ...) is one item here: its price is the "

@@ -18,10 +18,10 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `research/studies/2026-12-25-lost-time.md`.
 - **Gold**: no farming is needed to raid (`research/studies/2026-12-25-gold-to-raiding.md`, rechecked Dec 26). A
   Mooncloth cast nets about 37g 30s every 95 hours (the first sold Dec 24; the next is ready Dec 28, 8:01 am
-  Phoenix); class training to 60 is 50g to 75g at the ranks he has been buying (14g for the healing ranks only: his
-  bills at 48, 50 and 52 were 11g 61s, 16g 20s and 19g 49s) and the raid kit's core (about 19g 54s for two nights)
-  is bought the week he first raids. Gold on the day he reaches 60: about 160g at the mid, 12g to 290g (the study,
-  section 8). Gold is a long-term goal (owner, Dec 19).
+  Phoenix); class training to 60 is 14g 40s, the healing ranks only (owner, Dec 25: "I'll stick to healing ranks
+  only now"; when he bought every rank his bills at 48, 50 and 52 were 11g 61s, 16g 20s and 19g 49s) and the raid
+  kit's core (about 19g 54s for two nights) is bought the week he first raids. Gold on the day he reaches 60: about
+  196g at the mid, 71g to 290g (the study, section 8). Gold is a long-term goal (owner, Dec 19).
 - **Professions**: Enchanting stays at 225 until 60 (`capital.goals.professions_wait`). Tailoring goes to 300 on
   the priest (owner, Dec 25): Runecloth Belts to 253 any time (about 11g net when disenchanted), the rest (about
   170g; about 180g in all staying home, 125g to 227g, since Earthenweave Cuffs disenchant into 1g 81s each on 62
@@ -77,7 +77,7 @@ Dec 25: every PR open before that night is merged (152, 153, 158, 161, 166, 170,
 that night's own work (181 to 191).
 | PR | What | Waits on |
 |----|------|----------|
-| 200 (opened Dec 26) | Gap-closing pass: gold and professions. Checked facts into `config/professions/*.yaml`, `income60.yaml`, the gold study and FOREVER-SYSTEMS; the planner's `quest` and `reputation` sources; `wowgold gear-search`; the Auctionator units fix | the 24-hour veto: it merges after Dec 26, 6:20 pm Phoenix, unless he says no |
+| 200 (opened Dec 26) | Gap-closing pass: gold and professions. Checked facts into `config/professions/*.yaml`, `income60.yaml`, the gold study and FOREVER-SYSTEMS; the planner's `quest` and `reputation` sources; `wowgold gear-search`; the Auctionator units fix. It now also carries three changes he approved on Dec 25 (6:35 pm Phoenix): the addon's disenchant rows for greens of item level 51 and up at Forever's observed odds (addon 0.11.3: his game shows it after `bash mac/install.sh` and a reload); Auctionator's prices kept by suffix on the data branch, with `gear-search --suffix`; class training budgeted at the healing ranks only from 54 | the 24-hour veto: it merges after Dec 26, 6:20 pm Phoenix, unless he says no (the three owner-approved changes do not wait on it) |
 
 193 and 195 merged on Dec 25 (the level log repair; the priest's buy list).
 
@@ -119,7 +119,7 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] **The wager odds correction in settings** (R20261214-1827-03: cap 90%, fill haircut 8%, already on by the
       code's default): a bet setting, so it waits for his word. The other six older findings were decided Dec 20
       under the 24-hour veto (Log, Dec 19).
-- [ ] **Install and check Goblin Ledger 0.11.1 (it carries 0.10.0 and 0.11.0; PR 186 added the quest log and the rest of the
+- [ ] **Install and check Goblin Ledger 0.11.3 (0.11.3 only changes the disenchant numbers for greens of item level 51 and up; it carries 0.10.0 and 0.11.0; PR 186 added the quest log and the rest of the
       character, untested in game: after one login and `/reload`, a session runs `wowgold quests` and reads
       `sheetApi`) and Goblin Scout 0.3.1 in game** (merged Dec 25 before the in-game
       test, on his word): `git pull` in his clone, quit the game, `./mac/install.sh`, start the game, tick Goblin
@@ -163,11 +163,12 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] In game, when convenient: the shells come out of the mail before Dec 27; check Auctionator's selected
       duration (8 h vs 24 h: all 375 of his logged posts are 8-hour posts, and 24 hours sells more); a bank alt for
       Frilled Lichen stays at level 25 or lower.
-- [ ] **Proposals from the Dec 26 gap pass that need his word** (the lead session holds the list with the evidence):
-      the addon's disenchant rows for greens of item level 51 and up (5% shard chance assumed, 3% observed); the
-      class-training line of his gold goals (it counts 9g 18s for 48-52 where he paid 47g to 53g: does he keep buying
-      every rank?); the deposit-rate wording in settings (only the 8-hour rate is measured); keeping Auctionator's
-      per-suffix rows on the data branch.
+- [ ] **Proposals from the Dec 26 gap pass that need his word** (`research/gaps-2026-12-25/PROPOSALS.md` holds the
+      list with the evidence). Approved Dec 25 and applied in PR 200: the addon's disenchant rows for greens of item
+      level 51 and up (A1); Auctionator's per-suffix rows on the data branch (C); class training at the healing
+      ranks only from 54 (B1: "I'll stick to healing ranks only now"). Still open: the deposit-rate wording in
+      settings (only the 8-hour rate is measured, B2), the disenchant skill-gate label (A2), gear in the game
+      through Auctionator (A3), and section D.
 - [ ] **One-minute checks only he can do** (each write-up in `research/gaps-2026-12-25/` ends with its list). The
       ones that move a plan: disenchant the next Earthenweave Cuffs he makes and one green of level 56+ (is there a
       skill gate at 225?); in Elderwild, Mount Hyjal, does Mez'dan offer "Threading a Solution"; the Legacy reset
@@ -198,7 +199,8 @@ Wowhead Forever's pages and tooltips, Blizzard's posts and his own records; thei
   recipes; every rod guess was right; fees and places filled. The 225 pair (Minor Speed, Gloves - Strength) is the
   Expert trainers' (`trainer_for`, `<=`). Two rows left out (they fail the reagent test; the file's header says why).
 - **Done, gold**: the gold study's sections 1 to 5 corrected in place, section 7 rewritten, section 8 added (gold at
-  60: 12g / 160g / 290g; training is 50g to 75g, not 14g; Swarmtender's Footpads leave the book at a median 45g, not
+  60: 12g / 160g / 290g, restated 71g / 196g / 290g after his word that he trains the healing ranks only from 54;
+  training for 54-60 is 14g 40s on that word, where his bills for every rank pointed to 50g to 75g; Swarmtender's Footpads leave the book at a median 45g, not
   55g to 75g; kit totals on the 23:15 UTC prices). The post-hours study has a Dec 25 recheck (the hour is worth about
   1%, the 2-hour result did not repeat, all his posts are 8-hour posts). `config/income60.yaml`: Blizzard's reset line
   quoted, the "80% less" claim reworded, Maraudon from boss tooltips, questing from his own stretches, Zul'Farrak

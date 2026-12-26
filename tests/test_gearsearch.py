@@ -106,3 +106,84 @@ def test_cli_prints_from_a_data_directory(tmp_path, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "Nightscape Headband" in out and "Bandit Boots" not in out
     assert main(["gear-search", "--quality", "shiny"]) == 2
+
+
+SUFFIXES = pd.DataFrame(
+    [(f"2026-12-{d:02d}", 2, "4", 6000, 6500, 2) for d in range(18, 25)]          # of the Owl, 60s for a week
+    + [("2026-12-25", 2, "4", 4500, 6000, 3),                                      # 25% under: cheap
+       ("2026-12-25", 2, "12", 9000, 9000, 1), ("2026-12-24", 2, "12", 3000, 3000, 1),
+       ("2026-12-25", 2, "of the Sorcerer", 20000, 20000, 1),
+       ("2026-12-25", 3, "4", 50000, 50000, 1),
+       ("2026-12-24", 1, "6", 100, 100, 1),                                        # not listed on the newest scan day
+       ("2026-12-25", 6, "4", 1, 1, 1)],                                           # cloth is not gear
+    columns=["day", "item", "suffix", "min_low", "min_high", "qty"])
+
+
+def test_suffix_rows_price_each_suffix_on_its_own():
+    rows = gs.search(META, DAILY, suffix="all", suffixes=SUFFIXES, quality="uncommon")
+    assert [(r["item"], r["suffix_id"]) for r in rows] == [(3, "4"), (2, "4"), (2, "12"), (2, "of the Sorcerer")]
+    assert [r["name"] for r in rows] == ["Vorpal Dagger of the Owl", "Bandit Boots of the Owl",
+                                         "Bandit Boots (suffix 12)", "Bandit Boots of the Sorcerer"]
+    owl = rows[1]
+    assert (owl["day"], owl["src"], owl["price"], owl["units"], owl["suffix_name"]) == ("2026-12-25", "scan", 4500, 3, "of the Owl")
+    assert (owl["usual"], owl["days"], owl["hist"], owl["vs"], owl["note"], owl["suffix"]) == (6000, 7, 8, 0.75, "cheap", True)
+    assert (rows[2]["usual"], rows[2]["days"], rows[2]["note"]) == (3000, 1, "dear")
+    assert rows[3]["usual"] is None and rows[3]["vs"] is None
+    # one suffix by number or by a measured name; the number of a spelled key finds it too
+    assert [(r["item"], r["suffix_id"]) for r in gs.search(META, DAILY, suffix="owl", suffixes=SUFFIXES)] == [(3, "4"), (2, "4")]
+    assert [r["suffix_id"] for r in gs.search(META, DAILY, suffix="12", suffixes=SUFFIXES)] == ["12"]
+    assert [r["suffix_id"] for r in gs.search(META, DAILY, suffix="30", suffixes=SUFFIXES)] == ["of the Sorcerer"]
+    assert [r["item"] for r in gs.search(META, DAILY, suffix="4", suffixes=SUFFIXES, type=["leather"], max_price=5000)] == [2]
+    assert gs.search(META, DAILY, suffix="6", suffixes=SUFFIXES) == []
+    # without --suffix nothing changes: one row a base item
+    assert [r["item"] for r in gs.search(META, DAILY, suffixes=SUFFIXES, type=["leather"], min_level=30, max_level=38)] == [1, 2]
+    assert "suffix_id" not in gs.search(META, DAILY, suffixes=SUFFIXES)[0]
+
+
+def test_suffix_search_says_when_it_cannot_answer():
+    with pytest.raises(ValueError, match="No per-suffix rows yet"):
+        gs.search(META, DAILY, suffix="owl")
+    with pytest.raises(ValueError, match="No per-suffix rows yet"):
+        gs.search(META, DAILY, suffix="12", suffixes=SUFFIXES.iloc[0:0])
+    with pytest.raises(ValueError, match="names measured so far"):
+        gs.search(META, DAILY, suffix="monkey", suffixes=SUFFIXES)
+
+
+def test_suffix_report_names_the_known_and_numbers_the_rest():
+    text = gs.report(gs.search(META, DAILY, suffix="all", suffixes=SUFFIXES), 114, suffix_known=True)
+    assert "Bandit Boots of the Owl" in text and "Bandit Boots (suffix 12)" in text
+    assert "2026-12-25 (his Auctionator scan)" in text and "any suffix" not in text
+    assert "One row a suffix" in text and "7 of 52" in text and "38 = of the Defender" in text
+
+
+def test_the_command_reads_the_suffix_files(tmp_path, monkeypatch, capsys):
+    import json
+    from types import SimpleNamespace
+
+    from wowgold import cli
+    from wowgold.store import Store
+
+    data = tmp_path / "data"
+    monkeypatch.setenv("WOWGOLD_DATA", str(data))
+    monkeypatch.setenv("WOWGOLD_CACHE", str(tmp_path / "cache"))
+    store = Store(data, tmp_path / "cache")
+    store.append_jsonl("static/items.jsonl", [META[2], META[3]])
+    (data / "daily" / "114").mkdir(parents=True)
+    full = DAILY.assign(mkt_last=DAILY["mkt_avg"], p50_avg=0, qty_max=1, n_avg=1, sold_lo=0, sold_hi=0, new_qty=0,
+                        hours_covered=24.0, sold_sure=0)
+    full.to_csv(data / "daily" / "114" / "2026-12.csv", index=False, encoding="utf-8")
+    sdir = data / "backfill" / "auctionator" / "pve-horde" / "suffix"
+    sdir.mkdir(parents=True)
+    for day, g in SUFFIXES.groupby("day"):
+        g.drop(columns=["day"]).to_csv(sdir / f"{day}.csv", index=False, encoding="utf-8")
+    args = dict(house=114, no_scan=False, slot=None, type=None, kind=None, min_level=0, max_level=60,
+                quality="uncommon", name=None, max_price=None, sort="level", top=40, json=True)
+    assert cli.cmd_gear_search(SimpleNamespace(**args, suffix="owl")) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert [(r["item"], r["suffix_id"], r["price"], r["usual"]) for r in rows] == [(3, "4", 50000.0, None), (2, "4", 4500.0, 6000.0)]
+    assert cli.cmd_gear_search(SimpleNamespace(**{**args, "json": False}, suffix="12")) == 0
+    assert "Bandit Boots (suffix 12)" in capsys.readouterr().out
+    assert cli.cmd_gear_search(SimpleNamespace(**args, suffix="monkey")) == 2
+    assert "names measured so far" in capsys.readouterr().out
+    assert cli.cmd_gear_search(SimpleNamespace(**args, suffix=None)) == 0
+    assert [r["item"] for r in json.loads(capsys.readouterr().out)] == [3, 2]
