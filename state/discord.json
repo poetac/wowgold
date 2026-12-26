@@ -2112,20 +2112,10 @@
   "12-23 09:45 reading alert <id>: GET /channels/<id>/messages/<id>: rate limited (0.7s)"
  ],
  "greeted": true,
- "last_change": "2026-12-26T07:12:30.842511+00:00",
+ "last_change": "2026-12-26T07:12:37.120065+00:00",
  "notes_posted": [
   "2026-11-28-overnight.md"
  ],
- "outbox": {
-  "decided": [],
-  "replies": [],
-  "report": {
-   "applied": [],
-   "failed": [],
-   "skipped": []
-  },
-  "summary": []
- },
  "posted": {
   "research:R20261128-0619-01": "1576121059164426344",
   "research:R20261128-0619-02": "1576121061563699221",
