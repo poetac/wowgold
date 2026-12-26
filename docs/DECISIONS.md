@@ -1799,7 +1799,9 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   section opens folded (a dozen dense lines with nothing to do while the War Chest is paused); the minimap tooltip
   drops "Bought without Place" while the War Chest is paused; the panel's Buy & sell tab no longer repeats the
   paused line its header already shows.
-- **Not changed, for him to decide**: the Quests page's first step (from the toolkit's plan) reads "Vendor your
-  Lesser Wizard Oil ... ~4g 47s" when 4g 37s of that is merchant flips; the plan's wording, not the addon's.
+- **The plan's town step names both** (the coordinator's call; wording only, no gold setting changed): it read
+  "Vendor your Lesser Wizard Oil ... ~4g 47s" when 4g 37s of that was merchant flips. Now the title names the sell
+  and the flips, the larger first ("Merchant flips and vendor your Lesser Wizard Oil"); it reaches the Quests page,
+  the login line and Discord with the next synced data, no addon change (`plan.next10`).
 - **Not tried in his client**: it waits for his in-game check (Dec 15 rule: no new in-game feature merges before it).
 - **Undo**: revert the PR; nothing is saved but `WowGoldDB.ui.ahTab` (and a fold he clicks).
