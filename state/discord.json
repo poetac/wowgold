@@ -2094,7 +2094,17 @@
    "target": "vendor_arb:5530:2026-12-26"
   },
   "1586436756054741086": {
+   "counts": {
+    "\ud83d\udc4d": 1,
+    "\ud83d\udc4e": 1,
+    "\ud83d\udd52": 1
+   },
    "kind": "alert",
+   "label": {
+    "clock": false,
+    "down": false,
+    "up": false
+   },
    "posted": "2026-12-26T17:33:17.213000+00:00",
    "target": "vendor_arb:5530:2026-12-26"
   }
@@ -2117,10 +2127,20 @@
   "12-23 09:45 reading alert <id>: GET /channels/<id>/messages/<id>: rate limited (0.7s)"
  ],
  "greeted": true,
- "last_change": "2026-12-26T17:35:11.194463+00:00",
+ "last_change": "2026-12-26T17:35:50.282727+00:00",
  "notes_posted": [
   "2026-11-28-overnight.md"
  ],
+ "outbox": {
+  "decided": [],
+  "replies": [],
+  "report": {
+   "applied": [],
+   "failed": [],
+   "skipped": []
+  },
+  "summary": []
+ },
  "posted": {
   "research:R20261128-0619-01": "1576121059164426344",
   "research:R20261128-0619-02": "1576121061563699221",
