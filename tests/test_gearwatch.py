@@ -26,8 +26,8 @@ def auc(i, item, buyout, sfx=0, tl="LONG", **kw):
 def env(tmp_path):
     cfg = tmp_path / "config"
     cfg.mkdir()
-    (cfg / gw.WATCH_FILE).write_text("item,sfx,uses,best,req,slot\n10101,12735,40,1,53,Legs\n14148,0,9,2,48,Back\n")
-    (cfg / gw.SUFFIX_FILE).write_text("sfx,name\n12735,of Healing\n12727,of the Tiger\n")
+    (cfg / gw.WATCH_FILE).write_text("item,sfx,uses,best,req,slot\n10101,12735,40,1,53,Legs\n14148,0,9,2,48,Back\n", encoding="utf-8")
+    (cfg / gw.SUFFIX_FILE).write_text("sfx,name\n12735,of Healing\n12727,of the Tiger\n", encoding="utf-8")
     st = Store(tmp_path / "data", tmp_path / "cache")
     st.root.mkdir(exist_ok=True)
     st.cache.mkdir(exist_ok=True)
@@ -145,7 +145,7 @@ def test_a_changed_list_is_not_read_as_trades(env):
     st, cfg = env
     x = [auc(1, 14148, 700), auc(2, 555, 50)]
     rec(env, T0, *x)
-    (cfg / gw.WATCH_FILE).write_text("item,sfx,uses,best,req,slot\n555,0,9,2,48,Back\n")
+    (cfg / gw.WATCH_FILE).write_text("item,sfx,uses,best,req,slot\n555,0,9,2,48,Back\n", encoding="utf-8")
     rec(env, T0 + timedelta(hours=1), *x)
     d = day(env)
     assert d[["new", "gone"]].fillna(0).to_numpy().sum() == 0
