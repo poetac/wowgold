@@ -1,5 +1,5 @@
 {
- "alert_turn": 2,
+ "alert_turn": 0,
  "bot_id": "1576092180932722799",
  "cards": {
   "1576103902313586849": {
@@ -2127,10 +2127,20 @@
   "12-23 09:45 reading alert <id>: GET /channels/<id>/messages/<id>: rate limited (0.7s)"
  ],
  "greeted": true,
- "last_change": "2026-12-26T19:03:52.323489+00:00",
+ "last_change": "2026-12-26T19:12:31.988455+00:00",
  "notes_posted": [
   "2026-11-28-overnight.md"
  ],
+ "outbox": {
+  "decided": [],
+  "replies": [],
+  "report": {
+   "applied": [],
+   "failed": [],
+   "skipped": []
+  },
+  "summary": []
+ },
  "posted": {
   "research:R20261128-0619-01": "1576121059164426344",
   "research:R20261128-0619-02": "1576121061563699221",
