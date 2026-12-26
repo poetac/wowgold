@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import csv
 import os
+import zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -152,7 +153,12 @@ def _save_prev(store, house: int, df: pd.DataFrame, ts: datetime) -> None:
 
 def record(store, house: int, payload: dict, ts: datetime, cfg: Path | None = None, keep_days: int = 30) -> int | None:
     """Write this snapshot's rows, close days that are over, drop raw days past `keep_days`. Rows written; None when
-    there is no list."""
+    there is no list.
+
+    The previous listings live in the run cache, the rows on the data branch, and either can be the older one after a
+    failed run. A snapshot the files already have is not written again, and a cache that is not exactly the files'
+    last snapshot (or was made with another list) is not compared with: prices are then written whole, `new` and
+    `gone` stay blank."""
     cfg = cfg or config_dir()
     watch, suffixes = load_watch(cfg), load_suffixes(cfg)
     if not watch:
@@ -160,18 +166,28 @@ def record(store, house: int, payload: dict, ts: datetime, cfg: Path | None = No
     curr = listings(payload, {i for i, _ in watch}, suffixes)
     if curr.empty:
         return 0
+    sig = zlib.crc32(repr(sorted({i for i, _ in watch})).encode())
     prev, prev_ts = _load_prev(store, house)
-    if prev_ts is not None and prev_ts >= ts:
+    state, last = current(store, house)
+    stamp = ts.strftime(TS_FMT)
+    if last is not None and stamp <= last:      # already in the files
+        if stamp == last:
+            _save_prev(store, house, curr.assign(sig=sig), ts)
+        return 0
+    if prev is None or last != prev_ts.strftime(TS_FMT) or "sig" not in prev or int(prev["sig"].iloc[0]) != sig:
         prev, prev_ts = None, None
     day = ts.strftime("%Y-%m-%d")
     p = hourly_path(store, house, day)
     gap = None if prev_ts is None else (ts - prev_ts).total_seconds() / 3600
     out = rows_for(prev, curr, full=not p.exists(), counted=gap is not None and gap <= MAX_GAP_H)
+    if prev is None and p.exists():             # what the day's file still shows but is no longer listed
+        away = state.set_index(["item", "sfx"]).index.difference(curr.set_index(["item", "sfx"]).index)
+        out = pd.concat([out, away.to_frame(index=False).assign(n=0)], ignore_index=True)
     mark = pd.DataFrame([{"item": 0, "sfx": 0, "n": len(curr)}])
     out = pd.concat([mark, out], ignore_index=True).reindex(columns=HOURLY_COLUMNS[1:])
     out.insert(0, "ts", ts.strftime(TS_FMT))
     store.append_rows(p, out, HOURLY_COLUMNS)
-    _save_prev(store, house, curr, ts)
+    _save_prev(store, house, curr.assign(sig=sig), ts)
     close_days(store, house, day, keep_days)
     return len(out)
 
@@ -217,10 +233,21 @@ def close_days(store, house: int, today: str, keep_days: int = 30) -> list[str]:
             store.append_rows(d, rows, DAILY_COLUMNS)
         store._gzip(p)
         done.append(day)
-    for p in root.glob("*/*.csv*"):
-        if p.name[:10] < cutoff:
-            p.unlink()
+    if int(today[8:]) >= 3:
+        for p in (store.root / "gear" / "daily" / str(house)).glob("*.csv"):
+            if p.stem < today[:7]:
+                store._gzip(p)
+    drop_old(store, cutoff)
     return done
+
+
+def drop_old(store, cutoff: str) -> int:
+    """Raw gear rows of days before `cutoff` leave the tree (Store.apply_retention calls it too, so the 30 days hold
+    when nothing is being recorded)."""
+    old = [p for p in (store.root / "gear" / "hourly").glob("*/*/*.csv*") if p.name[:10] < cutoff]
+    for p in old:
+        p.unlink()
+    return len(old)
 
 
 # ------------------------------------------------------------------------------------------------ reading

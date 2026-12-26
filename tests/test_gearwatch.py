@@ -103,7 +103,53 @@ def test_day_closes_into_weighted_daily_rows(env):
     gw.close_days(st, 114, "2026-12-27")
     assert len(pd.read_csv(gw.daily_path(st, 114, "2026-12-26"))) == len(d)
     gw.close_days(st, 114, "2027-02-15")
-    assert not list((st.root / "gear" / "hourly").glob("*/*/*.csv*")) and gw.daily_path(st, 114, "2026-12-26").exists()
+    m = gw.daily_path(st, 114, "2026-12-26")
+    assert not list((st.root / "gear" / "hourly").glob("*/*/*.csv*"))
+    assert not m.exists() and len(pd.read_csv(m.with_name(m.name + ".gz"))) == len(d) + 1      # a closed month, gzipped
+
+
+def test_retention_drops_raw_gear_days_even_when_nothing_is_recorded(env):
+    rec(env, T0, auc(1, 14148, 700))
+    env[0].apply_retention("2027-02-15", hourly_keep_days=30)
+    assert not list((env[0].root / "gear" / "hourly").glob("*/*/*.csv*"))
+
+
+def test_a_repeated_or_older_snapshot_is_not_written_twice(env):
+    cache = env[0].cache / "gear_prev_114.csv.gz"
+    a, b = auc(1, 14148, 700), auc(2, 14148, 600)
+    rec(env, T0, a)
+    old = cache.read_bytes()
+    rec(env, T0 + timedelta(hours=1), b)            # one gone, one new
+    cache.write_bytes(old)                          # the run died before its cache was saved
+    assert rec(env, T0 + timedelta(hours=1), b) == 0
+    rec(env, T0 + timedelta(hours=2), b)
+    assert day(env).query("item == 14148")[["new", "gone"]].fillna(0).sum().tolist() == [1, 1]
+    cache.write_bytes(old)                          # an older cache restored later: not compared with
+    rec(env, T0 + timedelta(hours=3), b)
+    assert day(env).query("item == 14148")[["new", "gone"]].fillna(0).sum().tolist() == [1, 1]
+
+
+def test_a_commit_that_failed_does_not_leave_old_prices(env):
+    st = env[0]
+    rec(env, T0, auc(1, 14148, 700), auc(5, 10101, 900, HEAL))
+    p = gw.hourly_path(st, 114, "2026-12-26")
+    was = p.read_bytes()
+    rec(env, T0 + timedelta(hours=1), auc(2, 14148, 60))
+    p.write_bytes(was)                              # the hour's commit was lost, its cache was not
+    rec(env, T0 + timedelta(hours=2), auc(2, 14148, 60))
+    cur, _ = gw.current(st, 114)
+    assert cur[["item", "min"]].values.tolist() == [[14148, 60]]
+
+
+def test_a_changed_list_is_not_read_as_trades(env):
+    st, cfg = env
+    x = [auc(1, 14148, 700), auc(2, 555, 50)]
+    rec(env, T0, *x)
+    (cfg / gw.WATCH_FILE).write_text("item,sfx,uses,best,req,slot\n555,0,9,2,48,Back\n")
+    rec(env, T0 + timedelta(hours=1), *x)
+    d = day(env)
+    assert d[["new", "gone"]].fillna(0).to_numpy().sum() == 0
+    assert gw.current(st, 114)[0]["item"].tolist() == [555]
 
 
 def test_table_joins_list_names_and_usual(env):

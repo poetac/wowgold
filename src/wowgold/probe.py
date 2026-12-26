@@ -308,17 +308,6 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:
             rep[key] = {"error": exc.__class__.__name__}
     Path(a.out).write_text(json.dumps(rep, indent=1, default=str) + "\n", encoding="utf-8")
-    if "gear_prices" not in skip:
-        import base64
-        import gzip
-
-        from . import gearwatch as gw
-        cfg = gw.config_dir()
-        df = gw.listings(client.auctions(2, 114).data, {i for i, _ in gw.load_watch(cfg)}, gw.load_suffixes(cfg))
-        txt = gw.summarize(df).reset_index()[["item", "sfx", "n", "min", "p50"]].to_csv(index=False)
-        b = base64.b64encode(gzip.compress(txt.encode())).decode()
-        for n in range(0, len(b), 3000):
-            print("GEARB64 " + b[n:n + 3000])
     if "auction_item" in rep:      # small, and the job log is easier to reach than the summary
         print("auction_item " + json.dumps(rep["auction_item"], default=str))
     md = to_markdown(rep)
