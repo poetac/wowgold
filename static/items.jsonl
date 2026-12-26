@@ -21212,3 +21212,4 @@
 {"binding": null, "buy": 1116, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-12-26", "id": 5109, "inv_type": "CHEST", "level": 17, "name": "Stonesplinter Rags", "quality": "COMMON", "req_level": 12, "sell": 223, "stackable": false, "subclass": "Cloth", "subclass_id": 1}
 {"fetched": "2026-12-26", "id": 273890, "missing": true}
 {"fetched": "2026-12-26", "id": 5749, "missing": true}
+{"binding": "ON_EQUIP", "buy": 5225, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-12-26", "id": 1462, "inv_type": "FINGER", "level": 25, "name": "Ring of the Shadow", "quality": "UNCOMMON", "req_level": 20, "sell": 1306, "stackable": false, "subclass": "Miscellaneous", "subclass_id": 0}
