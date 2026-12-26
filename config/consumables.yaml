@@ -47,8 +47,9 @@ kits:
   #   - Camping (owner, Dec 25: "based on all recent findings update the auction buy recommendations"): the fire and
   #     the Fish Bowl are tier 1, since +8% to every stat for an hour costs about 3s; Camp Tents are for a
   #     leatherworker in the group to place (he has no Leatherworking), each worth 2.5% of a level.
-  #   - Elixir of the Mongoose: the simulator's data gives its 2% crit the same aura as the 1.2g Owl's, spells
-  #     included; one bottle to test on his character sheet.
+  #   - Elixir of the Mongoose: settled Dec 26 from the game data (research/priest/README.md section 11). Its 2% crit
+  #     is the same aura as the 1.2g Owl's, and the Camp Chair's text for that aura reads "all spells and attacks".
+  #     It is the crit elixir from 46; no test bottle is needed.
   # Quantities cover about 5 dungeon runs plus a few evenings of questing. An upgrade sits under the line it replaces.
   - id: leveling
     name: Leveling kit
@@ -67,18 +68,18 @@ kits:
       - {item: Basic Campfire Kit, qty: 20, tier: 1, note: "The camp's fire, about 1s. Place it at a drink break once an hour, then the Fish Bowl"}
       - {item: Fish Bowl, qty: 20, tier: 1, note: "Both specs. Sit 1 min by it: +8% all stats for an hour, about 2s. More than any elixir here"}
       # Worth it: the Holy kit, one of each elixir kind.
-      - {item: Lesser Mana Oil, qty: 2, from: 40, tier: 2, note: "Holy. 10 mana per 5 sec and +20 healing, 30 min a charge, 5 charges a bottle. The best mana oil there is"}
+      - {item: Lesser Mana Oil, qty: 2, from: 40, tier: 2, note: "Holy. 10 mana per 5 sec and +20 healing, 30 min a charge, 5 charges a bottle. The best mana oil you can get before Zul'Gurub"}
       - {item: Lesser Mageblood Elixir, qty: 5, to: 54, tier: 2, note: "Holy. 6 mana per 5 sec for an hour, about 4s. The Greater takes over at 55"}
       - {item: Greater Mageblood Elixir, qty: 5, from: 55, tier: 2, note: "Holy. 20 mana per 5 sec for an hour, about 56s: worth about 60 healing power on a long fight"}
       - {item: Cleric's Elixir, qty: 5, from: 45, to: 54, tier: 2, note: "Holy. +30 healing for an hour, about 60s: the strongest you can drink before 55. The Greater takes over there"}
       - {item: Greater Cleric's Elixir, qty: 5, from: 55, tier: 2, note: "Holy. +40 healing for an hour, about 27s"}
-      - {item: Elixir of Greater Intellect, qty: 5, from: 37, to: 59, tier: 2, note: "Both specs. +25 Intellect for an hour, about 25s. Nothing under Arcane Intellect; no other Int elixir or scroll adds"}
+      - {item: Elixir of Greater Intellect, qty: 5, from: 37, to: 59, tier: 2, note: "Both specs. +25 Intellect for an hour, about 25s. Nothing under a level 56+ mage's Arcane Intellect"}
       - {item: Superior Mana Potion, qty: 10, from: 41, to: 48, tier: 2, note: "Holy bosses. 900-1,500 mana, about 27s"}
       - {item: Major Mana Potion, qty: 10, from: 49, tier: 2, note: "Holy bosses. 1,350-2,250 mana, about 75s: the strongest you can drink. Drink your Superiors first"}
       # Nice to have.
       - {item: Wizard Oil, qty: 1, from: 40, tier: 3, note: "Shadow. +24 spell damage and healing, 5 charges for about 45s: about +0.7% XP an hour"}
       - {item: Elixir of Greater Defense, qty: 5, from: 43, tier: 3, note: "Both specs. +450 armor for an hour, about 8s; works beside Inner Fire (you tested it). Safety, not speed"}
-      - {item: Elixir of the Mongoose, qty: 1, from: 46, tier: 3, note: "Test: read spell crit before and after. If it moves 2%, it is the raid crit elixir for 31s (the Owl is 1.2g)"}
+      - {item: Elixir of the Mongoose, qty: 2, from: 46, tier: 3, note: "Both specs. +2% crit to spells for an hour, about 31s: the same crit as the 1.2g Owl (game data)"}
       - {item: Sweetpaw Jam, qty: 10, from: 55, tier: 3, note: "Questing in Hyjal. Well Fed, +5% kill XP, 15% run speed there. About 5s"}
       - {item: Camp Tent, qty: 10, tier: 3, note: "Not yours to place (Leatherworking). Hand one to a leatherworker in your group: rested XP worth 10 min of play. About 2s"}
       # Probably don't need: use what you hold, do not restock.
@@ -89,7 +90,7 @@ kits:
       - {item: Superior Healing Potion, from: 45, tier: 4, note: "875-1,125 health. Drink the ones you hold before the Major Healing; do not restock"}
       - {item: Spotted Yellowtail, from: 35, tier: 4, note: "+22 spell damage and the same +5% kill XP as Lobster Stew for under 1s. Eat the ones you hold"}
       - {item: Lesser Wizard Oil, from: 30, tier: 4, note: "+16 spell damage and healing. Use the ones you hold before the Wizard Oil"}
-      - {item: Elixir of Fortitude, from: 45, tier: 4, note: "+200 health for an hour, about 16s. It is health, not Stamina (not tested under Fortitude)"}
+      - {item: Elixir of Fortitude, from: 45, tier: 4, note: "+200 health for an hour, about 16s. It is health, not Stamina, so Fortitude should not overwrite it (untested)"}
 
   # At 60 the raid list joins the kit (the page's "Buy for raids at 60"): its core lines are tier 1, the extras tier 3.
   - id: raid
@@ -113,8 +114,8 @@ kits:
       # Need: a mage has no heal, and a potion is the way out of a bad pull.
       - {item: Healing Potion, qty: 5, from: 12, to: 20, tier: 1, note: "You have no heal: this is the way out of a bad pull. About 1s"}
       - {item: Greater Healing Potion, qty: 5, from: 21, to: 34, tier: 1, note: "You have no heal: the way out of a bad pull. About 3s"}
-      - {item: Superior Healing Potion, qty: 5, from: 35, to: 54, tier: 1, note: "875-1,125 health for about 3s"}
-      - {item: Major Healing Potion, qty: 5, from: 55, tier: 1, note: "1,313-2,188 health, once your health outgrows Superior"}
+      - {item: Superior Healing Potion, qty: 5, from: 35, to: 44, tier: 1, note: "875-1,125 health for about 3s"}
+      - {item: Major Healing Potion, qty: 5, from: 45, tier: 1, note: "1,313-2,188 health; usable from 45 (tooltip)"}
       - {item: Lesser Mana Potion, qty: 5, from: 14, to: 21, tier: 1, note: "Mana mid-fight when a pull goes long. Under 1s"}
       - {item: Mana Potion, qty: 5, from: 22, to: 30, tier: 1, note: "Mana mid-fight when a pull goes long. About 2s"}
       - {item: Greater Mana Potion, qty: 5, from: 31, tier: 1, note: "700-900 mana for about 5s"}

@@ -52,6 +52,34 @@ SECOND PASS (research agent 13, 2026-12-25).  Values marked B-sim below were rep
     4,400); crit per Intellect 59.52; a Twin Disciplines switch (its class masks name SW:Pain, Mind Flay, Devouring
     Plague and SW:Death, not Mind Blast).  Coefficients, Darkness 10%, Shadowform, Shadow Weaving 3% a stack, Spirit
     Tap, Dark Inspiration and the 6.25 + Spirit/8 regeneration all agree with the first pass: now B-sim / B-measured.
+
+THIRD PASS (gap agent regen-coeff, 2026-12-25), against wowsims/forever f93a490 (Dec 25), his synced talents (Shadow
+  group 14/0/32) and his synced sheet.  MEASURED = his data; GAME = the simulator's game rows (spells_auto_gen.go);
+  SIM = simulator code.  Every spell row above was re-read and agrees.  What changed, each against the PR 194 file:
+    Wand Specialization: 0/2, so wand_spec 1.0 (was 1.25).  Wand 50.09 dps (db.json item 15281), and a wand shot can
+      crit for x1.5 on spell crit (SIM: sim/common/shared/wand_shoot.go:32); it is Arcane, so Shadowform adds nothing.
+    Meditation 3/3: meditation 0.5 (was 0; MEASURED twice: talents sync, and the sheet's casting regen is exactly half
+      the Spirit part).  Meditation and Spirit Tap ADD while casting, capped at all of it (SIM: mana.go:193-198 and
+      mana_regen_casting_test.go; a code reading, no log): the model took the larger of the two.
+    Dark Inspiration 3/5: +9% Spirit (was 15%; GAME curve row 1326159: 3/6/9/12/15).
+    Twin Disciplines 5/5: twin 1.05 on SW:Pain, Mind Flay, Devouring Plague, SW:Death (was off).
+    Improved Shadow Word: Pain 2/2: 24 s, 8 ticks (was 18 s; GAME curve row 15275: 3,000 ms a rank).
+    Shadow Weaving: stacks are now counted (3% each, 5 at most, 15 s, one per landed Shadow cast; ticks add none; a
+      DoT tick reads the stacks at the tick, R-0006), in place of a flat 6%.
+    Spell power 203 = 187 on gear (GAME item sum 158 + suffixes 14 + three Mystic Thick Armor Kits 15) + 16 from the
+      Jewel of the Guard Captain in forest and grassland zones (db.json item 270225; Felwood is one).  The sheet's 283
+      to 325 carried about 80 that no gear explains: it fits Rallying Cry of the Dragonslayer (+80, +10% crit; one
+      site, unchecked), with the sheet's 15% haste and 10 extra mp5 fitting Warchief's Blessing.  Section 7 runs 283.
+    Crit 6.0% = the sheet's 16.02 (Holy school; the Shadow school is not synced) less that 10 (was assumed 5%).
+    Intellect 242, armor 1,784 (sheet, elixirs gone).  2 mp5 on gear, never paused, added to regeneration.
+    Shield takes 0.10 of healing power (GAME row 10899 coefficient; healing 320 in a forest zone): +32 absorb.
+    Holy Fire and Smite cannot be cast in Shadowform (GAME: rows 15266 and 10934 carry Not Shapeshifted and name no
+      Shadowform stance, unlike Mind Blast or Power Word: Shield; SIM: shapeshift.go:21-33): rotations d1 and d2 are
+      kept for the record, marked, and left out of every "best" pick.
+    Spell hit as an input (hit; Shadow Focus 5% is separate).  No 1% miss floor in Forever (SIM: spell_result.go:337).
+    Section 5's pool and health by level: 958 at 53 rising to the simulator's 1,096 at 60 (an estimate between).
+  Still not from a Forever source: mob health multiplier 1.0, mob swing and hit chance, time between kills, kill XP
+  formula, eat rate, drink rate.  Inner Focus (he has it in this group: one free spell every 3 minutes) is left out.
 """
 import copy
 
@@ -91,25 +119,29 @@ def shield_absorb(rank, level):
 
 ASSUME = dict(
     level=53,
-    spell_power=325.0,     # OWN: sheet, Dec 25 15:34 UTC sync, as worn and buffed (was assumed 160)
+    spell_power=203.0,     # GAME item sum 187 + 16 (Jewel of the Guard Captain, forest zones); see THIRD PASS
     shadow_power=0.0,      # extra Shadow-only damage (Elixir of Shadow Power, Felcloth, Umbral Crystal)
     spirit=245.0,          # OWN: sheet, Dec 25 (was assumed 215)
-    intellect=253.0,       # OWN: sheet, Dec 25 (was assumed 220)
+    intellect=242.0,       # MEASURED: sheet, Dec 25 18:25 UTC, elixirs gone (253 with one up)
     base_mana=958.0,       # OWN: sheet mana 4,753 less 15 x 253 (was assumed 840). Old note: pool less 15 x Intellect.  B-sim gives 1,096 at level 60 (1376 + 20 - 300); the
                            # simulator is level 60 only, so 53 keeps the first pass's ratio: 1100 x 1096 / 1436
     max_health=3390.0,     # OWN: sheet, Dec 25
-    crit=0.05,             # A?
+    crit=0.060,            # MEASURED sheet 16.02% (Holy school) less 10 that fits a world buff (unchecked)
+    hit=0.0,               # spell hit from gear (he has none); Shadow Focus is separate
+    mp5=2.0,               # GAME: Charstone Dirk; never paused (MEASURED on the sheet's casting regen)
+    heal_power=320.0,      # GAME item sum 304 + 16 in forest zones: the Shield takes 0.10 of it
+    swp_duration=24.0,     # GAME + OWN: 18 s + 6 s (Improved Shadow Word: Pain 2/2), a tick every 3 s
+    dark_insp_mult=1.09,   # GAME curve 3/6/9/12/15%; OWN: 3/5
     crit_mult=2.0,         # Shadowform: Shadow crits hit twice as hard (T); DoTs can crit (B)
     darkness=1.10,         # B-sim: Darkness curve 2/4/6/8/10% (5/5 taken: his talents are not synced)
     shadowform=1.10,       # T
-    weaving=1.06,          # B-sim: 3% a stack, 5 stacks, 100% chance at 3/3, on each landed Shadow CAST (ticks do
-                           # not add stacks).  The 6% average over a short fight is A?
-    twin=1.0,              # Twin Disciplines on SW:Pain, Mind Flay, Devouring Plague, SW:Death: 1.05 at 5/5 (B-sim).
-                           # Off by default: whether his Shadow build has it is not synced
+    weaving=0.03,          # GAME: 3% a stack, 5 stacks, 15 s, 100% chance at 3/3 (OWN), on each landed Shadow CAST
+                           # (ticks add no stacks).  Stacks are counted per mob (0 turns the talent off)
+    twin=1.05,             # Twin Disciplines on SW:Pain, Mind Flay, Devouring Plague, SW:Death: 5/5 (OWN; GAME masks)
     imf_ramp=1.35,         # B-sim: Improved Mind Flay curve 18% / 35%; each tick = the one before x 1.35
     imf=(1 + 1.35 + 1.35 ** 2) / 3,   # = 1.391: a full channel against a plain one (1.25 in the first pass)
-    wand_dps=50.0, wand_spec=1.25,
-    meditation=0.0,        # share of regeneration while casting without Spirit Tap (0.5 once Meditation is 3/3)
+    wand_dps=50.09, wand_spec=1.0,   # GAME: Glowstar Rod 50.088 dps; OWN: Wand Specialization 0/2
+    meditation=0.5,        # OWN + MEASURED: Meditation 3/3; Spirit Tap's 50% adds to it (SIM), capped at 1
     spirit_tap=True, dark_inspiration=True, vampiric_embrace=True,
     contagion=True,
     mob_level_delta=0,     # mob level minus his level
@@ -123,7 +155,7 @@ ASSUME = dict(
     cannibalize=False,     # humanoid/undead corpses available
     drink_rate=117.5,      # mana/s (Sage's Tea 3,525 mana, T; 30 s duration assumed)
     eat_rate=0.04,         # share of max health per second (A?)
-    armor=1770.0,          # A?: cloth 600 + Inner Fire r5 1170 (T ladder)
+    armor=1784.0,          # MEASURED: sheet, Dec 25 18:25 UTC (2,234 with Elixir of Greater Defense)
     well_fed=1.05, rested=1.0,
     shield_rank=8, mb="MB8", swp="SWP7", swd_rank="SWD3",
     # Pushback rule B-measured (simulator EV-0240): a hit cuts a quarter of a channel's full length off its end
@@ -157,11 +189,11 @@ def kill_xp(cl, ml):       # Classic formula (B); his three Burning Steppes kill
     return max(0.0, base * (1 - (cl - ml) / zd))
 
 
-def miss(delta, shadow_focus=0.05):
+def miss(delta, shadow_focus=0.05, hit=0.0):
     # B-sim (sim/core/target.go spellMissChance): 4% at equal level, one point a level, 17% at +3 or more.
     # Shadow Focus 5/5 = 5% (curve 1..5; the first pass used 4%).
     base = 0.17 if delta >= 3 else max(0.0, 0.04 + 0.01 * delta)
-    return max(0.0, base - shadow_focus), base      # spells, wand
+    return max(0.0, base - shadow_focus - hit), max(0.0, base - hit)      # spells, wand (no 1% floor: SIM)
 
 
 # ----------------------------------------------------------------------------------------------- simulation
@@ -188,8 +220,9 @@ class Sim:
         self.backlash = 0
         self.mobs = []
         self.ml = c["level"] + c["mob_level_delta"]
-        self.smiss, self.wmiss = miss(c["mob_level_delta"])
-        self.mult = c["shadowform"] * c["darkness"] * c["weaving"] * (1 + c["crit"] * (c["crit_mult"] - 1))
+        self.smiss, self.wmiss = miss(c["mob_level_delta"], hit=c.get("hit", 0.0))
+        self.mult = c["shadowform"] * c["darkness"] * (1 + c["crit"] * (c["crit_mult"] - 1))
+        self.wand = c["wand_dps"] * c["wand_spec"] * (1 + 0.5 * c["crit"]) * (1 - self.wmiss)   # crit x1.5 (SIM)
         dr = c["armor"] / (c["armor"] + 400 + 85 * self.ml)
         self.mob_dps = mob_raw_dps(self.ml) * (1 - dr) * 0.85 * c["mob_dmg_mult"]
         self.seed = 12345
@@ -205,6 +238,18 @@ class Sim:
         if key.startswith(TWIN):
             d *= self.c["twin"]
         return d * (self.mult if shadow else 1 + self.c["crit"] * 0.5)
+
+    def sw(self, m):
+        """Shadow Weaving's factor on this mob now."""
+        if m["sw"] and self.t > m["sw_until"]:
+            m["sw"] = 0
+        return 1 + self.c["weaving"] * m["sw"]
+
+    def weave(self, m):
+        """A landed Shadow cast adds a stack (after its own damage is worked out)."""
+        if self.c["weaving"] > 0:
+            m["sw"] = min(5, m["sw"] + 1)
+            m["sw_until"] = self.t + 15.0
 
     def cost(self, key):
         mana, shadow = SPELLS[key][0], SPELLS[key][4]
@@ -253,10 +298,11 @@ class Sim:
             if tap:
                 spi *= 2.0
             if c["dark_inspiration"] and self.t < self.di_until:
-                spi *= 1.15
+                spi *= c["dark_insp_mult"]
             rate = c["regen_mult"] * (12.5 + spi / 4.0) / 2.0
             if self.t - self.last_spend < 5.0:
-                rate *= max(0.5 if tap else 0.0, c["meditation"])
+                rate *= min(1.0, c["meditation"] + (0.5 if tap else 0.0))    # the shares add (SIM: mana.go:193-198)
+            rate += c.get("mp5", 0.0) / 5.0
             if resting:
                 rate += c["drink_rate"]
                 self.hp = min(c["max_health"], self.hp + c["eat_rate"] * c["max_health"] * dt)
@@ -266,10 +312,10 @@ class Sim:
                 if m["dead"]:
                     continue
                 if m["swp"] > 0:
-                    self.hurt(m, m["swp_rate"] * dt)
+                    self.hurt(m, m["swp_rate"] * dt * self.sw(m))
                     m["swp"] -= dt
                 if m["dp"] > 0 and not m["dead"]:
-                    d = self.hurt(m, m["dp_rate"] * dt)
+                    d = self.hurt(m, m["dp_rate"] * dt * self.sw(m))
                     self.hp = min(c["max_health"], self.hp + d)
                     m["dp"] -= dt
                 if not m["dead"] and m["aggro"] is not None and self.t - m["aggro"] > 4.5:
@@ -278,7 +324,7 @@ class Sim:
                     self.shield -= a
                     self.hp -= d - a
             if wand is not None and not wand["dead"]:
-                self.hurt(wand, c["wand_dps"] * c["wand_spec"] * (1 - self.wmiss) * dt, shadow=False)
+                self.hurt(wand, self.wand * dt, shadow=False)
             if self.hp <= 0:
                 self.deaths += 1
                 self.hp = c["max_health"]
@@ -308,7 +354,7 @@ class Sim:
     def rate_on(self, m):
         """damage per second the target takes without another cast (DoTs + wand)"""
         return ((m["swp_rate"] if m["swp"] > 0 else 0.0) + (m["dp_rate"] if m["dp"] > 0 else 0.0)
-                + self.c["wand_dps"] * self.c["wand_spec"] * (1 - self.wmiss))
+                + self.wand)
 
     def gcd(self, wand=None):
         if self.target() is not None:        # after the last kill he can walk during the global cooldown
@@ -325,7 +371,8 @@ class Sim:
             return True
         self.spend(self.cost(key))
         self.cd["MB"] = self.t + 8.0
-        self.hurt(m, self.dmg(key))
+        self.hurt(m, self.dmg(key) * self.sw(m))
+        self.weave(m)
         self.di_until = self.t + 10.0
         return True
 
@@ -338,11 +385,12 @@ class Sim:
         total = self.dmg("MF5", c["imf"] * (c["pushback_mf"] if pushed else 1.0))
         r = c["imf_ramp"] if c["imf"] > 1 else 1.0
         ticks = [1.0, r, r * r]
+        self.weave(m)
         for k in ticks:
             self.step(1.0)
             if m["dead"]:
                 return True
-            self.hurt(m, total * k / sum(ticks))
+            self.hurt(m, total * k / sum(ticks) * self.sw(m))
         if not pushed:
             self.di_until = self.t + 10.0
         return True
@@ -352,13 +400,13 @@ class Sim:
         if self.cd["SWD"] > self.t or self.mana < self.cost(c["swd_rank"]):
             return False
         lo = ((spell_base(c["swd_rank"], c["level"]) - 12 + 0.429 * self.sp()) * c["shadowform"] * c["darkness"]
-              * c["twin"])
+              * c["twin"] * self.sw(m))
         return m["hp"] <= lo                 # the lowest non-crit hit kills: no backlash unless it misses
 
     def pull(self, script, n_mobs=1, swd_finisher=False):
         c = self.c
         self.mobs = [dict(hp=self.mob_hp(), swp=0.0, swp_rate=0.0, dp=0.0, dp_rate=0.0, ve=False, aggro=None,
-                          dead=False) for _ in range(n_mobs)]
+                          dead=False, sw=0, sw_until=0.0) for _ in range(n_mobs)]
         t0 = self.t
         for act in script:
             idx = None
@@ -370,7 +418,7 @@ class Sim:
             r = self.rate_on(m)
             if act == "PWS":
                 mana = SHIELD[c["shield_rank"]][0]
-                absorb = shield_absorb(c["shield_rank"], c["level"])
+                absorb = shield_absorb(c["shield_rank"], c["level"]) + 0.10 * c.get("heal_power", 0.0)
                 if self.cd["PWS"] > self.t or self.mana < mana:
                     continue
                 self.spend(mana)
@@ -397,8 +445,9 @@ class Sim:
                 if self.mana < self.cost(key) or m["hp"] <= 4.0 * r:
                     continue
                 self.spend(self.cost(key))
-                m["swp"] = 18.0
+                m["swp"] = c["swp_duration"]          # the rate is the tick's: 6 ticks in 18 s, 8 in 24 s
                 m["swp_rate"] = self.dmg(key) / 18.0
+                self.weave(m)
                 if m["aggro"] is None:
                     m["aggro"] = self.t
                 self.gcd()
@@ -408,6 +457,7 @@ class Sim:
                 self.spend(self.cost("DP5"))
                 m["dp"] = 24.0
                 m["dp_rate"] = self.dmg("DP5") / 24.0
+                self.weave(m)
                 if m["aggro"] is None:
                     m["aggro"] = self.t
                 self.cd["DP"] = self.t + 24.0
@@ -463,7 +513,8 @@ class Sim:
             return
         self.spend(self.cost(key))
         self.cd["SWD"] = self.t + 18.0
-        self.hurt(m, self.dmg(key))
+        self.hurt(m, self.dmg(key) * self.sw(m))
+        self.weave(m)
         if not m["dead"]:
             self.hp -= 0.30 * self.c["max_health"]
             self.backlash += 1
@@ -548,8 +599,8 @@ ROT = {
     "c2v no Shield: MB, SWP, DP, VE, Flay/MB":   ["MB", "SWP", "DP", "VE", "FILL"],
     "c3  no Shield: MB, SWP, DP, wand":          ["MB", "SWP", "DP"],
     "f1  Shield, MB, SW:Death, SWP, DP, Flay/MB": ["PWS", "MB", "SWD", "SWP", "DP", "FILL"],
-    "d1  Holy Fire, Shield, MB, SWP, Flay/MB":   ["HF", "PWS", "MB", "SWP", "FILL"],
-    "d2  Holy Fire, SWP, VE, wand":              ["HF", "SWP", "VE"],
+    "d1  (not in Shadowform) Holy Fire, Shield, MB, SWP":  ["HF", "PWS", "MB", "SWP", "FILL"],
+    "d2  (not in Shadowform) Holy Fire, SWP, VE, wand":    ["HF", "SWP", "VE"],
 }
 MULTI = {
     "e1  2 mobs: Shield, SWP 2nd, MB, SWP, DP 1st, Flay/MB": ["PWS", ("SWP", 1), ("MB", 0), ("SWP", 0), ("DP", 0),
@@ -586,7 +637,7 @@ def table(title, rots, **kw):
 def best(rots=ROT, max_rest=None, swd=False, **kw):
     b = None
     for name, sc in rots.items():
-        if name.startswith("f1"):
+        if name.startswith(("f1", "d1", "d2")):     # d1, d2: Holy Fire cannot be cast in Shadowform (GAME)
             continue
         r = run(sc, swd=swd, **kw)
         if r["deaths"]:
@@ -612,18 +663,22 @@ TESTS = [
     ("+12 Shadow net (Umbral Crystal for his scepter)", dict(shadow_power=12)),
     ("+13 damage (Earthenweave Leggings)", dict(spell_power=ASSUME["spell_power"] + 13)),
     ("+26 Shadow (Felcloth Pants)", dict(shadow_power=26)),
-    ("+30 damage, +1% crit, -10 Spirit (Grove Subjugator's Blade)", dict(spell_power=ASSUME["spell_power"] + 30, crit=0.06, spirit=ASSUME["spirit"] + -10)),
+    ("+30 damage, +1% crit, -10 Spirit (Grove Subjugator's Blade)", dict(spell_power=ASSUME["spell_power"] + 30, crit=ASSUME["crit"] + 0.01, spirit=ASSUME["spirit"] + -10)),
     ("kit: oil 16 + Lesser Arcane 15 + Shadow Power 40 + food 22", dict(spell_power=ASSUME["spell_power"] + 53, shadow_power=40)),
     ("+100 spell damage (for the slope)", dict(spell_power=ASSUME["spell_power"] + 100)),
     ("Wand 56.8 dps (Torch of Austen)", dict(wand_dps=56.8)),
     ("Wand 58.4 dps (Satyr's Touch)", dict(wand_dps=58.4)),
     ("Wand 59.6 dps (Brilliant Wand, level 55)", dict(wand_dps=59.6)),
     ("+25 Spirit", dict(spirit=ASSUME["spirit"] + 25)),
-    ("+25 Intellect (Elixir of Greater Intellect)", dict(intellect=ASSUME["intellect"] + 25, crit=0.05 + 25 / 59.52 / 100)),
-    ("+1% spell crit", dict(crit=0.06)),
-    ("+450 armor (Elixir of Greater Defense)", dict(armor=2220)),
-    ("Meditation 3/3", dict(meditation=0.5)),
-    ("Twin Disciplines 5/5 (+5% SW:Pain, Flay, Plague, SW:Death)", dict(twin=1.05)),
+    ("+25 Intellect (Elixir of Greater Intellect)", dict(intellect=ASSUME["intellect"] + 25, crit=ASSUME["crit"] + 25 / 52.4 / 100)),   # 52.4 a point at 53: MEASURED slope
+    ("+1% spell crit", dict(crit=ASSUME["crit"] + 0.01)),
+    ("+1% spell hit (nothing to gain: Shadow Focus covers an equal-level mob)", dict(hit=0.01)),
+    ("+10 mana per 5 s", dict(mp5=ASSUME["mp5"] + 10)),
+    ("+450 armor (Elixir of Greater Defense)", dict(armor=ASSUME["armor"] + 450)),
+    ("Wand Specialization 2/2 (+25% wand damage)", dict(wand_spec=1.25)),
+    ("Dark Inspiration 5/5 (15% Spirit)", dict(dark_insp_mult=1.15)),
+    ("No Meditation (the PR 194 input)", dict(meditation=0.0)),
+    ("No Twin Disciplines (the PR 194 input)", dict(twin=1.0)),
     ("Improved Mind Flay at the first pass's value (x1.25 a channel)", dict(imf=1.25, imf_ramp=1.25)),
     ("No Well Fed (lose the 5% kill XP)", dict(well_fed=1.0)),
     ("Rested (kill XP doubled)", dict(rested=2.0)),
@@ -648,14 +703,17 @@ if __name__ == "__main__":
         m = s.cost(k)
         ct = max(1.5, SPELLS[k][1])   # cast or channel seconds
         print(f"  {lab:38s} {d:6.0f} dmg  {m:5.0f} mana  {d / m:5.2f} dmg/mana  {d / ct:6.0f} dmg per cast-second"
-              f"  {d / ct - 62.5 * (1 - s.wmiss):6.0f} over the wand")
-    print(f"  {'Wand (Glowstar Rod, Wand Spec)':38s} {62.5 * (1 - s.wmiss):6.1f} dps, free")
-    print(f"  {'PW:Shield r8':38s}  {shield_absorb(8, ASSUME['level']):.1f} absorbed for 355 mana (not a Shadow "
+              f"  {d / ct - s.wand:6.0f} over the wand")
+    print(f"  {'Wand (Glowstar Rod, no Wand Spec)':38s} {s.wand:6.1f} dps with crits, free")
+    print("  (no Shadow Weaving stacks in these lines; each stack on the mob adds 3%, five at most)")
+    print(f"  {'PW:Shield r8':38s}  {shield_absorb(8, ASSUME['level']) + 0.1 * ASSUME['heal_power']:.1f} absorbed for 355 mana (not a Shadow "
           f"spell: full price); r9 from 54: {shield_absorb(9, 54):.0f} for 425")
     sp = ASSUME["spirit"]
-    print(f"Regeneration: {(12.5 + sp / 4) / 2:.1f} mana/s outside the five-second rule; with Spirit Tap "
-          f"{(12.5 + sp / 2) / 2:.1f}/s outside and {(12.5 + sp / 2) / 4:.1f}/s while casting; "
-          f"a full 15 s Tap outside the rule = {15 * (12.5 + sp / 2) / 2:.0f} mana")
+    m5 = ASSUME["mp5"] / 5
+    print(f"Regeneration: {(12.5 + sp / 4) / 2 + m5:.1f} mana/s outside the five-second rule and "
+          f"{(12.5 + sp / 4) / 4 + m5:.1f}/s while casting (Meditation 3/3); with Spirit Tap "
+          f"{(12.5 + sp / 2) / 2 + m5:.1f}/s outside AND while casting (Meditation 50% + Tap 50%); "
+          f"a full 15 s Tap = {15 * ((12.5 + sp / 2) / 2 + m5):.0f} mana")
     print(f"Mob at level {s.ml}: {MOB_HP[s.ml]} health (game table, B-sim; the creature's own multiplier assumed 1), "
           f"hits him for {s.mob_dps:.0f} dps after armor and Shadowform (table dps {MOB_DPS[s.ml]:.1f}); "
           f"kill XP {kill_xp(53, 53):.0f}")
@@ -689,8 +747,8 @@ if __name__ == "__main__":
     for lv in (53, 54, 55, 56, 57, 58, 59):
         kw = dict(level=lv, shield_rank=9 if lv >= 54 else 8, mb="MB9" if lv >= 58 else "MB8",
                   swp="SWP8" if lv >= 58 else "SWP7", swd_rank="SWD4" if lv >= 56 else "SWD3",
-                  base_mana=840 + 36.6 * (lv - 53),      # reaches the simulator's 1,096 at 60
-                  max_health=3300 + 60 * (lv - 53))
+                  base_mana=958 + 19.7 * (lv - 53),      # MEASURED 958 at 53; reaches the simulator's 1,096 at 60
+                  max_health=3390 + 60 * (lv - 53))      # MEASURED 3,390 at 53; 60 a level is an estimate
         row = f"  {lv}:"
         for lab, ik in PACES:
             b = best(inter_kill=ik, swd=True, **kw)
@@ -723,8 +781,12 @@ if __name__ == "__main__":
               f"({100 * d / base['xph']:+5.1f}%)  rest {100 * r['rest']:.0f}%  deaths {r['deaths']}")
 
     print("\n### 7. Does the answer hold if an assumed input is wrong? (best rotation and XP/h; SW:Death finisher off)")
-    for lab, over in (("base", {}), ("spell power 200 (neck, rings, cloak are damage-and-healing)", dict(spell_power=200)),
-                      ("spell power 130", dict(spell_power=130)),
+    for lab, over in (("base", {}), ("spell power 187 (gear only, outside forest zones)", dict(spell_power=187)),
+                      ("spell power 283, crit 16% (the sheet as read, world buffs on)", dict(spell_power=283, crit=0.16)),
+                      ("spell power 325, crit 16% (the PR 194 input)", dict(spell_power=325, crit=0.16)),
+                      ("crit 16% alone (all of the sheet's crit his own)", dict(crit=0.16)),
+                      ("the PR 194 talents (Wand Spec 2/2, no Meditation, no Twin, DI 15%)",
+                       dict(wand_spec=1.25, meditation=0.0, twin=1.0, dark_insp_mult=1.15)),
                       ("Spirit 180", dict(spirit=180)), ("Spirit 260", dict(spirit=260)),
                       ("Spirit regeneration half the formula", dict(regen_mult=0.5)),
                       ("mob health +20%", dict(mob_hp_mult=1.2)), ("mob health -20%", dict(mob_hp_mult=0.8)),
@@ -732,18 +794,41 @@ if __name__ == "__main__":
                       ("no pushback penalty", dict(pushback_mf=1.0, pushback_mb=0.0)),
                       ("pushback of the first pass (Flay 0.67, Blast +1.0 s)", dict(pushback_mf=0.67, pushback_mb=1.0)),
                       ("every unshielded Flay loses its third tick (0.56)", dict(pushback_mf=0.563, pushback_mb=0.67)),
-                      ("Darkness and Shadow Weaving absent", dict(darkness=1.0, weaving=1.0)),
+                      ("Darkness and Shadow Weaving absent", dict(darkness=1.0, weaving=0.0)),
                       ("mana pool 3,500", dict(base_mana=200.0)),
                       ("mana pool 4,400 (the first pass)", dict(base_mana=1100.0)),
                       ("mob health and damage of the first pass (-7%, -7%)", dict(mob_hp_mult=0.9316, mob_dmg_mult=0.928)),
                       ("Improved Mind Flay x1.25 a channel (the first pass)", dict(imf=1.25, imf_ramp=1.25)),
-                      ("Twin Disciplines 5/5", dict(twin=1.05)),
-                      ("Meditation 3/3", dict(meditation=0.5))):
+                      ("Shadow Weaving at the old flat 6% in effect (2 stacks' worth)", dict(weaving=0.012)),
+                      ):
         row = f"  {lab:58s}"
         for pl, ik in PACES:
             b = best(inter_kill=ik, **over)
             row += f" {b[0][:40]:40s} {b[1]['xph']:6.0f} rest {100 * b[1]['rest']:2.0f}% |"
         print(row)
+
+    print("\n### 9. Stat weights for questing (XP/h gained per point, and as spell damage equivalents)")
+    print("    base rotation held fixed; mob level = his level + delta; finite differences of +50 spell damage, +50")
+    print("    Spirit, +50 Intellect (pool, and crit at 52.4 a point), +20 mp5, +2% crit, +2% hit")
+    for lv, delta, ik in ((53, 0, 30.0), (53, 0, 12.0), (53, 2, 30.0), (53, 2, 12.0), (56, 0, 30.0), (56, 0, 12.0),
+                          (59, 0, 30.0), (59, 0, 12.0), (59, 2, 12.0)):
+        kw = dict(level=lv, mob_level_delta=delta, inter_kill=ik, shield_rank=9 if lv >= 54 else 8,
+                  mb="MB9" if lv >= 58 else "MB8", swp="SWP8" if lv >= 58 else "SWP7",
+                  swd_rank="SWD4" if lv >= 56 else "SWD3", base_mana=958 + 19.7 * (lv - 53),
+                  max_health=3390 + 60 * (lv - 53))
+        name, base = best(**kw)
+        def gain(**over):
+            return run(ROT[name], **dict(kw, **over))["xph"] - base["xph"]
+        sp = gain(spell_power=ASSUME["spell_power"] + 50) / 50
+        spi = gain(spirit=ASSUME["spirit"] + 50) / 50
+        inte = gain(intellect=ASSUME["intellect"] + 50, crit=ASSUME["crit"] + 50 / 52.4 / 100) / 50
+        mp5 = gain(mp5=ASSUME["mp5"] + 20) / 20
+        crit = gain(crit=ASSUME["crit"] + 0.02) / 2
+        hit = gain(hit=0.02) / 2
+        f = (lambda v: v / sp) if sp > 0 else (lambda v: float("nan"))
+        print(f"  level {lv}, mob +{delta}, {ik:.0f} s between kills ({name.split()[0]}, {base['xph']:.0f} XP/h, rest "
+              f"{100 * base['rest']:.0f}%): spell damage {sp:5.1f} XP/h a point = 1; Spirit {f(spi):5.2f}; "
+              f"Intellect {f(inte):5.2f}; mp5 {f(mp5):5.2f}; 1% crit {f(crit):5.1f}; 1% hit {f(hit):5.1f}")
 
     print("\n### 8. Check against his own log")
     for ik in (12.0, 20.0, 30.0, 40.0):
