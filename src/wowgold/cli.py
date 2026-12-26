@@ -587,6 +587,38 @@ def cmd_profession(a) -> int:
                      a.max_visits, a.trip_gold, a.detour, a.char, a.disenchant)
 
 
+def cmd_gear_search(a) -> int:
+    """Gear and weapons listed on the auction house by slot, type and level (gearsearch.py). Reads only."""
+    from . import auctionator, gearsearch
+    from .config import Paths, Settings
+    from .ledger import parse_price
+    from .store import Store
+    p = Paths()
+    store = Store(p.data, p.cache)
+    house = a.house or Settings.load(p).primary_house
+    daily = store.load_daily(house, months=2)
+    scans = auctionator.load_backfill(store) if house == 114 and not a.no_scan else None
+    sfx = store.read_json(gearsearch.SUFFIX_FILE, None)
+    try:
+        rows = gearsearch.search(
+            store.load_items_meta(), daily, scans, slot=_csv(a.slot), type=_csv(a.type), kind=a.kind,
+            min_level=a.min_level, max_level=a.max_level, quality=a.quality, name=a.name,
+            max_price=parse_price(a.max_price) if a.max_price else None,
+            suffix_items=sfx if isinstance(sfx, list) else None, sort=a.sort, top=a.top)
+    except ValueError as exc:
+        print(exc)
+        return 2
+    if a.json:
+        print(json.dumps(rows, indent=1, default=str))
+    else:
+        print(gearsearch.report(rows, house, suffix_known=isinstance(sfx, list)))
+    return 0
+
+
+def _csv(v: str | None) -> list[str] | None:
+    return [x.strip().lower() for x in v.split(",") if x.strip()] if v else None
+
+
 def cmd_patchwatch(a) -> int:
     """Blizzard's posts against the facts the plans rest on (patch_watch.py, docs/PATCH-WATCH.md). Never fails a job."""
     from . import patch_watch as pw
@@ -838,7 +870,7 @@ def main(argv: list[str] | None = None) -> int:
     pf.add_argument("--level", type=int, help="character level (default: synced)")
     pf.add_argument("--house", type=int, help="auction house id (default: the primary)")
     pf.add_argument("--faction", choices=["horde", "alliance"], help="default: synced, else horde")
-    pf.add_argument("--sources", help="recipe sources to use (default trainer,vendor,auction; add favor, drop)")
+    pf.add_argument("--sources", help="recipe sources to use (default trainer,vendor,auction; add favor, drop, quest, reputation)")
     pf.add_argument("--max-visits", dest="max_visits", type=int, default=3, help="visits to try per far trainer")
     pf.add_argument("--trip-gold", dest="trip_gold", type=float, default=1.0,
                     help="take an extra trainer trip only when it saves this much gold (default 1)")
@@ -852,6 +884,24 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("training", help="what class training costs to 60, from the trainer's window the addon read") \
         .set_defaults(fn=cmd_training)
+    gs = sub.add_parser("gear-search", help="gear and weapons listed on the auction house, by slot, type and level "
+                                            "(every item of the newest market day or his newest scan)")
+    gs.add_argument("--slot", help="head,neck,shoulder,back,chest,wrist,hands,waist,legs,feet,finger,trinket,"
+                                   "one-hand,main-hand,off-hand,two-hand,ranged,shield,held (commas: any of them)")
+    gs.add_argument("--type", help="cloth,leather,mail,plate,misc,dagger,sword,axe,mace,staff,polearm,fist,bow,gun,"
+                                   "crossbow,thrown,wand")
+    gs.add_argument("--kind", choices=["armor", "weapon"])
+    gs.add_argument("--min-level", type=int, default=0, help="lowest required level")
+    gs.add_argument("--max-level", type=int, default=60, help="highest required level (the character's level)")
+    gs.add_argument("--quality", default="uncommon", help="this quality or better (default uncommon)")
+    gs.add_argument("--name", help="text the item's name contains")
+    gs.add_argument("--max-price", help="e.g. 5g or 80s")
+    gs.add_argument("--sort", choices=["level", "price", "discount"], default="level")
+    gs.add_argument("--top", type=int, default=40)
+    gs.add_argument("--house", type=int, help="default: the primary house")
+    gs.add_argument("--no-scan", action="store_true", help="daily rows only (skip his Auctionator scans)")
+    gs.add_argument("--json", action="store_true")
+    gs.set_defaults(fn=cmd_gear_search)
     fc = sub.add_parser("forecast", help="the forecasts' own instruments")
     fcsub = fc.add_subparsers(dest="fccmd", required=True)
     fsr = fcsub.add_parser("shadow-report", help="live against the shadow model: WIS ratio, coverage, by horizon")

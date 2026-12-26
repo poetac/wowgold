@@ -1,0 +1,405 @@
+{
+ "_meta": {
+  "written": "2026-12-26",
+  "by": "enchanting",
+  "grades": "sourced = Wowhead Forever page/tooltip or Blizzard table; measured = his own synced data; guide = wow-professions.com (unchecked)",
+  "react": "[alliance, horde]",
+  "spell_list": "raw-enchanting/wowhead_forever_enchanting_spells.psv (239 spells: id|name|learnedat|colors|source codes 2 drop,4 quest,5 vendor,6 trainer|fee|reagents|creates|Forever change)",
+  "tools": "raw-enchanting/spell_tools.json (rod per spell id, from spell tooltips)",
+  "pages": "raw-enchanting/wowhead_pages_read.md",
+  "edits": "raw-enchanting/edits.json",
+  "proposed_yaml": "raw-enchanting/enchanting.proposed.yaml"
+ },
+ "ranks": {
+  "Apprentice": {
+   "spell": 7411,
+   "fee": 10,
+   "grade": "sourced"
+  },
+  "Journeyman": {
+   "spell": 7412,
+   "at": 50,
+   "fee": 500,
+   "grade": "sourced",
+   "horde": [
+    "Godan (Orgrimmar)",
+    "Lavinia Crowe (Undercity)",
+    "Hgarth",
+    "Annora"
+   ]
+  },
+  "Expert": {
+   "spell": 7413,
+   "at": 125,
+   "fee": 5000,
+   "grade": "sourced",
+   "trainers": {
+    "Hgarth": {
+     "npc": 11074,
+     "zone": "Stonetalon Mountains 49.2 57.2",
+     "side": "horde"
+    },
+    "Annora": {
+     "npc": 11073,
+     "zone": "Uldaman",
+     "side": "both"
+    },
+    "Kitta Firewind": {
+     "npc": 11072,
+     "zone": "Elwynn Forest 64.8 70.4",
+     "side": "alliance"
+    },
+    "Vanessa Sellers": {
+     "zone": "Alterac/Dalaran (zones 36, 16544)",
+     "side": "alliance"
+    },
+    "Melanie Sable": {
+     "zone": "zone 16591 (Riverglades per wow-professions)",
+     "side": "alliance neutral"
+    }
+   }
+  },
+  "Artisan": {
+   "spell": 13920,
+   "at": 200,
+   "fee": 50000,
+   "grade": "sourced",
+   "trainers": {
+    "Annora": {
+     "npc": 11073,
+     "title": "Master Enchanter",
+     "zone": "Uldaman (zone 1337)",
+     "side": "both"
+    }
+   },
+   "only_trainer": true,
+   "level_35_and_spawns_after_room_is_cleared": "guide (wow-professions), unchecked"
+  }
+ },
+ "trainer_recipes_checked": {
+  "Enchant Boots - Minor Speed": {
+   "spell": 13890,
+   "learn": 225,
+   "fee": 5000,
+   "rod": "Runed Truesilver Rod",
+   "taught_by": [
+    "Annora",
+    "Hgarth",
+    "Kitta Firewind",
+    "Melanie Sable",
+    "Vanessa Sellers"
+   ],
+   "grade": "sourced; measured too: he knows it with Enchanting capped at 225 (ledger/inventory.json recipes)"
+  },
+  "Enchant Gloves - Strength": {
+   "spell": 13887,
+   "learn": 225,
+   "fee": 5000,
+   "taught_by": [
+    "Annora",
+    "Hgarth",
+    "Kitta Firewind",
+    "Melanie Sable",
+    "Vanessa Sellers"
+   ],
+   "grade": "sourced"
+  },
+  "Enchant Gloves - Minor Haste": {
+   "spell": 13948,
+   "learn": 250,
+   "fee": 6500,
+   "rod": "Runed Truesilver Rod",
+   "reagents": {
+    "Large Radiant Shard": 1,
+    "Wildvine": 1
+   },
+   "taught_by": [
+    "Annora"
+   ],
+   "grade": "sourced"
+  },
+  "Enchant Boots - Agility": {
+   "spell": 13935,
+   "learn": 235,
+   "fee": 5800,
+   "taught_by": [
+    "Annora"
+   ],
+   "grade": "sourced"
+  },
+  "Enchanted Leather": {
+   "spell": 17181,
+   "learn": 250,
+   "fee": 10000,
+   "taught_by": [
+    "Annora"
+   ],
+   "grade": "sourced"
+  },
+  "annora_only_from_230": "Annora's teaches-recipe list (npc 11073, 65 rows) holds every trainer recipe 230-250; wow-professions says they are taught nowhere else (guide); spells 13935, 13948, 17181 checked: Annora only"
+ },
+ "vendors": {
+  "Kania": {
+   "npc": 15419,
+   "title": "Enchanting Supplier",
+   "faction": "Cenarion Circle",
+   "where": "Cenarion Hold, Silithus 52.0 39.5",
+   "react": [
+    1,
+    0
+   ],
+   "sells_checked": {
+    "Formula: Lesser Mana Oil (20754)": {
+     "wowhead_cost": 9000,
+     "item_table": 10000,
+     "requires": "Enchanting 250, no standing on the tooltip"
+    },
+    "Formula: Wizard Oil (20755)": {
+     "wowhead_cost": 18000,
+     "item_table": 20000,
+     "requires": "Enchanting 275, no standing on the tooltip"
+    }
+   },
+   "full_sell_list": "unknown: the npc page's sells list did not load; Greater Fire/Nature Resistance formulas (20732 Cenarion Circle Friendly, 20733 Honored) carry Cenarion Circle standings on their tooltips but their vendor is unread",
+   "grade": "sourced"
+  },
+  "Gorhak": {
+   "npc": 253139,
+   "title": "Magram Clan Quartermaster",
+   "where": "Desolace 66.3 79.5",
+   "react": [
+    -1,
+    -1
+   ],
+   "sells_checked": {
+    "Formula: Enchant Bracer - Lesser Agility (249486)": "60 Carved Centaur Totem (254432)",
+    "Formula: Enchant Bracer - Lesser Healing Power (249489)": "60 Carved Centaur Totem"
+   },
+   "requires": "tooltip: 'You must be Exalted with the Magram Clan Centaur.'",
+   "grade": "sourced"
+  },
+  "Molkar": {
+   "npc": 253140,
+   "title": "Gelkis Clan Quartermaster",
+   "where": "Desolace 35.6 92.0",
+   "react": [
+    1,
+    1
+   ],
+   "sells_checked": {
+    "249486": "15 Carved Centaur Totem",
+    "249489": "15 Carved Centaur Totem"
+   },
+   "requires": "tooltip: 'You must be Honored with the Gelkis Clan Centaur.'",
+   "grade": "sourced"
+  },
+  "quest Mysterious Mysticism": {
+   "quest": 92755,
+   "zone": "Desolace",
+   "level": 35,
+   "req_level": 30,
+   "gives": "choice of ONE of formulas 249486 / 249489, 18s, +1000 Gelkis",
+   "needs": "3 Greater Mystic Essence to Halea, Gelkis Village; a Gelkis standing",
+   "grade": "sourced"
+  },
+  "Lorelae Wintersong": {
+   "npc": 12022,
+   "where": "Nighthaven, Moonglade 48.4 40.0",
+   "faction": "Cenarion Circle",
+   "sells_checked": {
+    "Formula: Runed Arcanite Rod (16243)": {
+     "wowhead_cost": 20842,
+     "guide_cost": 22000,
+     "bop": true,
+     "requires": "Enchanting 290"
+    }
+   },
+   "does_not_sell": "Formula: Enchant Cloak - Superior Defense (16224): no sold-by on Forever",
+   "grade": "sourced"
+  },
+  "Qia": {
+   "npc": 11189,
+   "where": "Everlook, Winterspring 61.2 37.2",
+   "does_not_sell": "Formula: Enchant Chest - Major Stamina (16221): no sold-by on Forever",
+   "grade": "sourced"
+  },
+  "Argent Dawn quartermasters": {
+   "Hasana": "the Bulwark, Tirisfal 83.2 68.2 (both sides)",
+   "Lightspark": "Western Plaguelands 42.8 83.8",
+   "Miranda Breechlock": "Light's Hope, Eastern Plaguelands 71.6 50.2",
+   "sells_checked": {
+    "Formula: Enchant Bracer - Mana Regeneration (19446)": {
+     "cost": "28500-30176",
+     "requires": "Argent Dawn - Honored, Enchanting 290",
+     "rod": "Runed Arcanite Rod"
+    },
+    "Formula: Enchant Bracer - Healing Power (19447)": {
+     "cost": "57000-60352",
+     "requires": "Argent Dawn - Revered, Enchanting 300",
+     "rod": "Runed Arcanite Rod"
+    }
+   },
+   "grade": "sourced"
+  },
+  "Kulwia": {
+   "npc": 12043,
+   "where": "Sun Rock Retreat, Stonetalon 45.4 59.4",
+   "sells_checked": {
+    "Formula: Enchant Cloak - Minor Agility (11039)": 762,
+    "Formula: Enchant Bracer - Lesser Strength (11101)": 2382
+   },
+   "grade": "sourced"
+  },
+  "Keena": {
+   "npc": 2821,
+   "where": "Hammerfall, Arathi 74.0 32.4",
+   "sells_checked": {
+    "Formula: Enchant Bracer - Lesser Deflection (11163)": 2700
+   },
+   "grade": "sourced"
+  },
+  "Banalash": {
+   "npc": 989,
+   "where": "Stonard, Swamp of Sorrows 44.4 57.0",
+   "sells_checked": {
+    "Formula: Enchant Bracer - Deflection (11223)": 6141
+   },
+   "grade": "sourced"
+  },
+  "Daniel Bartlett": {
+   "npc": 4561,
+   "where": "Undercity 64.0 38.8",
+   "sells_checked": {
+    "Formula: Enchant Shield - Greater Stamina (16217)": 11368
+   },
+   "grade": "sourced"
+  },
+  "enchanting supplies (Thaddeus Webb Undercity 61.4 60.4, Kithas Orgrimmar 53.4 37.2, Nata Dawnstrider Thunder Bluff 45.0 38.4)": {
+   "sells_checked": {
+    "Formula: Minor Wizard Oil (20758)": "473-526",
+    "Formula: Minor Mana Oil (20752)": "2842-3157",
+    "Formula: Lesser Wizard Oil (20753)": "3789-4210",
+    "Formula: Enchant Chest - Minor Intellect (6342)": "270-302"
+   },
+   "Nata and Kithas also": {
+    "Formula: Enchant 2H Weapon - Lesser Intellect (6349)": "473-503"
+   },
+   "Nata also": {
+    "Formula: Enchant Boots - Minor Agility (6377)": 947
+   },
+   "grade": "sourced"
+  },
+  "Beneris": {
+   "where": "The Barrens",
+   "react": [
+    -1,
+    0
+   ],
+   "currency": "3402 (Merchant's Favor)",
+   "sells_checked": {
+    "Formula: Enchant Necklace - Healing Power (249503)": "120, tooltip 'Requires Friendly with this faction'",
+    "Formula: Enchant 2H Weapon - Mighty Healing Power (249526)": "240, tooltip 'Requires Honored with this faction'"
+   },
+   "grade": "sourced"
+  }
+ },
+ "drop_only_formulas": {
+  "Formula: Enchant Cloak - Lesser Agility (11206)": {
+   "dropped_by": {
+    "Wastewander Assassin (Tanaris)": "227/16084",
+    "Syndicate Assassin (Alterac)": "117/8760",
+    "Wastewander Scofflaw (Tanaris)": "12/1128"
+   },
+   "vendor": null,
+   "tradeable": true
+  },
+  "Formula: Enchant Cloak - Superior Defense (16224)": {
+   "dropped_by": {
+    "Gordok Mage-Lord (Dire Maul)": "30/6158"
+   },
+   "vendor": null,
+   "tradeable": true
+  },
+  "Formula: Enchant Chest - Major Stamina (16221)": {
+   "dropped_by": {
+    "Blackrock Sorcerer (Burning Steppes)": "49/4392"
+   },
+   "vendor": null,
+   "tradeable": true
+  },
+  "Formula: Enchant Chest - Lesser Intellect (6346)": {
+   "tooltip": "Dropped by: Wrathtail Sea Witch, 1.02%",
+   "vendor": null
+  },
+  "Formula: Enchant Chest - Major Intellect (16242)": {
+   "dropped_by": {
+    "Scarlet Enchanter (Eastern Plaguelands)": "12/1391"
+   }
+  },
+  "Formula: Enchant Chest - Greater Stats (16253)": {
+   "dropped_by": "Blackrock Spire trash, 62 sources (Spirestone Lord Magus 2/1363)"
+  },
+  "Formula: Enchant Weapon - Healing Power (18260)": {
+   "dropped_by": "31 creatures of the two Forever raids (zones 16597, 16871): Druid of the Claw 2/2888, Frost Elemental 9/28184",
+   "bop": true
+  },
+  "Formula: Enchant Gloves - Healing Power (20730)": {
+   "dropped_by": "Ahn'Qiraj bosses (zone 3428), about 1.2% each",
+   "bop": true
+  },
+  "bop_drop_formulas_forever": "249474 Bracer Minor Intellect, 249475 Bracer Minor Healing Power, 249487 Twisted Nether Wand, 249512 Dreambough Wand, 249515 Lesser Eternal Wand, 249522 Greater Eternal Wand, 249511/249513 2H Lesser Agility/Strength, 249514 Bracer Greater Agility, 249516 Gloves Advanced Skinning, 249519-21 Hearts of the Mountain, 249523 2H Strength, 249524 Bracer Superior Agility; 11813 Smoking Heart (who drops each: unread)",
+  "grade": "sourced",
+  "Formula: Dreambough Wand (249512)": {
+   "dropped_by": {
+    "Dustbelcher Ogre Mage (Badlands / Burning Steppes)": "45/3028"
+   },
+   "bop": true
+  },
+  "Arcane Salvager (spell 1263056)": "taught by the item Blueprint: Arcane Salvager; its source unread"
+ },
+ "enchant_ids": {
+  "8489": "Spell Power +5 and Armor +32 = Mystic Thick Armor Kit (item 252462, use spell 1254767)",
+  "8485": "Spell Power +4 and Armor +24",
+  "911": "Minor Speed Increase",
+  "907": "Spirit +7",
+  "903": "+3 All Resistances",
+  "how": "nether.wowhead.com/forever/tooltip/item/10021?ench=<id>",
+  "grade": "sourced; measured: he won 7 Mystic Thick Armor Kits (ledger/events/2026-12.jsonl, item 252462) and Vest 10021, Trousers 13008, Gloves 10019 carry 8489; boots carry 911"
+ },
+ "malleable_essence_of_nature": {
+  "item": 274030,
+  "tooltip": "Acquired from disenchanting items from Hyjal Summit or Barrow Deeps.",
+  "disenchanted_from": "48 epics, item level 65-70, raid bosses in zones 16597 and 16871",
+  "count_outof_total": "434/474 (92%)",
+  "also": "currency for 72 patterns (6 each + 1 Seal of Armorcrafting 274020), reagent for 97 recipes",
+  "grade": "sourced"
+ },
+ "disenchant_observed_new": {
+  "_": "Wowhead Forever item pages, disenchanting list, count/outof (read Dec 26)",
+  "7945 Big Black Mace (green weapon 46)": "Greater Nether Essence 20/25, Dream Dust 5/25, Large Radiant Shard 3/37",
+  "7946 Runed Mithril Hammer (green weapon 49)": "Greater Nether Essence 6/7, Dream Dust 1/7",
+  "15995 Thorium Rifle (green weapon 52)": "Lesser Eternal Essence 3/5, Dream Dust 2/5",
+  "12775 Huge Thorium Battleaxe (green weapon 56)": "Greater Eternal Essence 14/17, Illusion Dust 3/17",
+  "14144 Ghostweave Pants (green armor 58)": "Illusion Dust 7/9, Greater Eternal Essence 2/9",
+  "13867 Runecloth Shoulders (green armor 61)": "Illusion Dust 600/806 (stack 2-6), Greater Eternal Essence 178/806 (2-4), Large Brilliant Shard 27/806",
+  "16697 Devout Bracers (blue 57)": "Large Brilliant Shard 73/73, Nexus Crystal 1/322",
+  "16696 Devout Belt (blue 58)": "Large Brilliant Shard 144/144",
+  "16691 Devout Sandals (blue 59)": "Large Brilliant Shard 86/86",
+  "16692 Devout Gloves (blue 59)": "Large Brilliant Shard 16/16, Nexus Crystal 1/484",
+  "16690 Devout Robe (blue 63)": "Large Brilliant Shard 6/6",
+  "12940 Dal'Rend's Sacred Charge (blue weapon 63)": "Large Brilliant Shard 15/15",
+  "no_data": "249234, 249232, 249237, 12792, 12429, 12422, 18486, 12794, 7954"
+ },
+ "repricing": {
+  "prices": "house 114, Dec 25 23:15 UTC",
+  "225-300 no detour": {
+   "before": "62g 73s",
+   "after": "60g 62s"
+  },
+  "225-300 with Silithus oils": {
+   "before": "42g 17s",
+   "after": "42g 17s"
+  },
+  "225-250": "7g 64s (Artisan 5g included)"
+ }
+}

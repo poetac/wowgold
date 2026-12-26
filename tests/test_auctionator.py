@@ -233,3 +233,24 @@ def test_a_database_read_as_no_prices_is_said(tmp_path):
                  encoding="latin-1")
     rep = A.import_file(Store(tmp_path / "data", tmp_path / "cache"), p, today=date(2026, 11, 28))
     assert "format may have changed" in rep["warning"]
+
+
+def test_a_suffix_piece_with_a_plain_key_is_not_counted_twice():
+    """Dec 26: Auctionator keeps a suffix piece under a plain key (all suffixes together) and once per suffix
+    (`gr:<item>:<n>`). Adding them up counted each unit twice (Dec 24: the backfill's units were 2.2 times ours on
+    1,618 suffix bases and 0.9 times on the rest). The plain key's units are the item's; the price is still the
+    cheapest of all keys, in any key order."""
+    plain = {"864": {"m": 9713, "h": {"2550": 9713}, "l": [], "a": {"2550": 66}}}
+    sfx = {"gr:864:11": {"m": 9713, "h": {"2550": 9713}, "l": [], "a": {"2550": 40}},
+           "gr:864:38": {"m": 29300, "h": {"2550": 29300}, "l": {"2550": 9500}, "a": {"2550": 26}}}
+    for db in ({**plain, **sfx}, {**sfx, **plain}):
+        row = A.daily_rows(db).iloc[0]
+        assert row["item"] == 864 and row["qty"] == 66
+        assert row["min_low"] == 9500 and row["min_high"] == 9713 and row["last"] == 9713
+    # no plain key that day: the suffix keys' units still add up
+    assert A.daily_rows(sfx).iloc[0]["qty"] == 66
+    # the plain key covers only the days it has: on another day the suffix units add up
+    sfx["gr:864:11"]["h"]["2549"] = 9800
+    sfx["gr:864:11"]["a"]["2549"] = 5
+    rows = A.daily_rows({**plain, **sfx}).set_index("day")
+    assert rows.loc[A.day_to_date(2549).isoformat(), "qty"] == 5 and rows.loc[A.day_to_date(2550).isoformat(), "qty"] == 66

@@ -1785,3 +1785,34 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
 - **Raid list**: Greater Arcane Protection Potion, 1, among the extras (Amethrax; boss guides, unchecked in a raid).
   Sacred Candles and a second Fire potion a kill stay off: he asked for a short list (Dec 14).
 - **Undo**: the line in `config/shopping.yaml`; `ahead` in `WG:CopyLevelLog`.
+
+## Dec 26, 2026: checked facts replace guesses in the profession files, the gold study and the income plan
+- **Context**: the owner had been told a pattern was a vendor's that is a rare drop, and found in game that no city
+  trainer teaches Bolt of Runecloth. His word: fill every gap, label what is not checked. Seven write-ups
+  (`research/gaps-2026-12-25/`) grade each claim measured, sourced, guide or unknown.
+- **Decided** (a session's fixes under the 24-hour veto; no bet, War Chest, gold goal or addon code is touched):
+  - `config/professions/tailoring.yaml` and `enchanting.yaml` follow Wowhead Forever's pages and tooltips. Two new
+    source kinds: `quest`, and `reputation` with the standing in `requires`. The planner treats them as it treats
+    `drop` and `favor`: left out unless he knows the recipe or `--sources` names the kind, never offered as a detour
+    or in the "crafts that sell" table, because it cannot see his standing.
+  - `profpath.trainer_for` reads `teaches_to` as the highest learn skill a trainer teaches (`<=`). Checked at 225 in
+    Enchanting (Wowhead spell 13890 and his own known recipes). Where a boundary is unchecked the files keep the old
+    behaviour: Enchanting's Journeyman trainers read 149, Josef Gregorian reads 199 (the Tailoring write-up asked
+    for 200 under the old rule: the same boundary), with `ranks_to` naming the rank cap so the coach still sends an
+    Expert to the city trainer.
+  - The disenchant table gains Earthenweave Cuffs (62 disenchants) and Runecloth Belt's 1,395. Tailoring 231 to 300
+    is about 180g with disenchanting (125g to 227g), not 252g; the Silithus route (191g) is not open to a Neutral.
+  - `config/income60.yaml`: Maraudon `[23, 33, 45]` from boss tooltips, `quests60` `[6, 8, 14]` (grade C) from his
+    own 48-53 stretches, two new farm sources (Zul'Farrak, Dire Maul East) marked `fun: false` so his fun-only week
+    does not rise; the reset cap and the "80% less" note reworded to what Blizzard and the tooltips say.
+  - The gold study and the post-hours study carry dated rechecks in place of the numbers that were wrong.
+  - `wowgold gear-search` (reads data we already hold) and the Auctionator backfill's units fix (a suffix piece's
+    plain key already holds every suffix).
+- **Undo**: `git revert` of the PR restores every file; singly: `teaches_to` / `ranks_to` in the two profession
+  files and the `<=` in `trainer_for`; the two rows in `forever_disenchant_observed.json`; the `gold` lines of
+  `maraudon` and `quests60` and the two new sources in `income60.yaml`; `plain` in `auctionator.daily_rows`.
+- **Alternatives**: keeping `<` and Josef at 200 (then Minor Speed and Gloves - Strength stay a trip to Uldaman,
+  against a sourced and measured fact); adding the two left-out Enchanting rows and loosening the reagent test
+  (safer left out: neither is on his route); Zul'Farrak's mid without the Mallet (45g an hour instead of 52g).
+- **Not decided here** (his word): the addon's disenchant rows for item level 51 and up; the class-training lines of
+  `capital.goals`; the deposit-rate wording in settings; keeping per-suffix Auctionator rows on the data branch.

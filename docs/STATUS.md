@@ -4,10 +4,11 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 `docs/notes/status-log-2026-11-27-to-12-02.md`, word for word; why things are the way they are is in
 `docs/DECISIONS.md`. A session adds its dated entry under "Log" and keeps the three sections above it true._
 
-## Where things stand (Dec 25, 2026)
+## Where things stand (Dec 25, 2026; gold and professions rechecked Dec 26)
 Read this block first. The Dec 21 and Dec 20 blocks below are kept for their measurements and rules; where they
 differ from this one (the level-60 date, the professions, the War Chest), this one is current.
-- **The character** (synced Dec 25, 12:35 am Phoenix): Edgarr 53, 1.30M XP to 60, 7g 31s. Holy and Shadow on dual
+- **The character** (synced Dec 25, 12:35 am Phoenix): Edgarr 53, 1.30M XP to 60, 7g 31s (2g 88s and 1.20M XP at
+  the 3:42 pm sync). Holy and Shadow on dual
   spec (bought Dec 24). Tailoring 231, Enchanting 225, First Aid 210, Fishing 300, Cooking 289; Herbalism (Dec 14)
   and Skinning (Dec 23) are dropped. The mage, Glas, is 19 (Tailoring 126, Skinning 75). He plays on the Mac laptop;
   the PC is parked (owner, Dec 25).
@@ -15,13 +16,25 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   the raid week of Jan 12 needs 20.5. He plans 3 to 9 hours a day for the week from Dec 25 (owner). The route is
   dungeon-led: `research/priest/route-53-60.md`. Where the logged-in time goes:
   `research/studies/2026-12-25-lost-time.md`.
-- **Gold**: no farming is needed to raid (`research/studies/2026-12-25-gold-to-raiding.md`). A Mooncloth cast nets
-  about 37g 60s every 95 hours (the first sold Dec 24); class training to 60 is about 14g and the raid kit's core
-  is bought the week he first raids. Gold is a long-term goal (owner, Dec 19).
+- **Gold**: no farming is needed to raid (`research/studies/2026-12-25-gold-to-raiding.md`, rechecked Dec 26). A
+  Mooncloth cast nets about 37g 30s every 95 hours (the first sold Dec 24; the next is ready Dec 28, 8:01 am
+  Phoenix); class training to 60 is 50g to 75g at the ranks he has been buying (14g for the healing ranks only: his
+  bills at 48, 50 and 52 were 11g 61s, 16g 20s and 19g 49s) and the raid kit's core (about 19g 54s for two nights)
+  is bought the week he first raids. Gold on the day he reaches 60: about 160g at the mid, 12g to 290g (the study,
+  section 8). Gold is a long-term goal (owner, Dec 19).
 - **Professions**: Enchanting stays at 225 until 60 (`capital.goals.professions_wait`). Tailoring goes to 300 on
-  the priest (owner, Dec 25): Runecloth Belts to 254 any time (9g 41s net when disenchanted), the rest (about
-  240g; 252g in all staying home) after the first raid week is paid for (the gold study, section 7). The mage waits until the priest is 60, levels to 35 and stops: Tailoring only to
-  Mooncloth, Alchemy kept, Skinning dropped (`owner.leaving`).
+  the priest (owner, Dec 25): Runecloth Belts to 253 any time (about 11g net when disenchanted), the rest (about
+  170g; about 180g in all staying home, 125g to 227g, since Earthenweave Cuffs disenchant into 1g 81s each on 62
+  disenchants) after the first raid week is paid for (the gold study, section 7). The Silithus patterns are not
+  open to him (Cenarion Circle Honored; he is Neutral); the Hyjal Runecloth Cuffs pattern is a free quest reward.
+  The mage waits until the priest is 60, levels to 35 and stops: Tailoring only to Mooncloth (her Tailoring earns
+  no Legacy point: the priest earned 150 and 225), Alchemy kept (the Arcanite transmute needs Alchemy 275 and
+  Gadgetzan recipes; 225 to 275 is unpriced), Skinning dropped (`owner.leaving`).
+- **Legacy points**: 7 earned of 65, spent on the priest as Well Rested 5 and Talented 2 (Dec 25 sync). 16 is the
+  cap a character can spend, not what he has (`docs/FOREVER-SYSTEMS.md`, `research/gaps-2026-12-25/legacy.md`).
+- **Checked facts replace guesses** (Dec 26): `research/gaps-2026-12-25/` holds what was read from Wowhead Forever,
+  Blizzard and his own records for Tailoring, Enchanting, the mage's plan, Legacy, the farms, the gold plan and gear
+  listings, each row graded measured, sourced, guide or unknown.
 - **At 60**: regular raiding as deep Holy, battleground healing, arena once it is released (owner, Dec 25).
 - **The War Chest is paused until he says `goal done warchest_go`** (rule 2). Every card is paper-traded.
 - **Addons**: the repository has Goblin Ledger 0.10.0 and Goblin Scout 0.3.1 (merged Dec 25 untested, on his word
@@ -64,7 +77,9 @@ Dec 25: every PR open before that night is merged (152, 153, 158, 161, 166, 170,
 that night's own work (181 to 191).
 | PR | What | Waits on |
 |----|------|----------|
-| 193 | Level log repair (addon 0.11.1) and one Arcane potion on the raid list | its thread, CI |
+| (this PR, opened Dec 26) | Gap-closing pass: gold and professions. Checked facts into `config/professions/*.yaml`, `income60.yaml`, the gold study and FOREVER-SYSTEMS; the planner's `quest` and `reputation` sources; `wowgold gear-search`; the Auctionator units fix | the 24-hour veto: it merges 24 hours after the PR was opened, Dec 26, unless he says no |
+
+193 and 195 merged on Dec 25 (the level log repair; the priest's buy list).
 
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
@@ -146,7 +161,19 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       and are in settings (`capital.link: placed_only`, `capital.play_money.guards`). Listed here as open until
       Dec 25 by mistake.
 - [ ] In game, when convenient: the shells come out of the mail before Dec 27; check Auctionator's selected
-      duration (8 h vs 24 h); a bank alt for Frilled Lichen stays at level 25 or lower.
+      duration (8 h vs 24 h: all 375 of his logged posts are 8-hour posts, and 24 hours sells more); a bank alt for
+      Frilled Lichen stays at level 25 or lower.
+- [ ] **Proposals from the Dec 26 gap pass that need his word** (the lead session holds the list with the evidence):
+      the addon's disenchant rows for greens of item level 51 and up (5% shard chance assumed, 3% observed); the
+      class-training line of his gold goals (it counts 9g 18s for 48-52 where he paid 47g to 53g: does he keep buying
+      every rank?); the deposit-rate wording in settings (only the 8-hour rate is measured); keeping Auctionator's
+      per-suffix rows on the data branch.
+- [ ] **One-minute checks only he can do** (each write-up in `research/gaps-2026-12-25/` ends with its list). The
+      ones that move a plan: disenchant the next Earthenweave Cuffs he makes and one green of level 56+ (is there a
+      skill gate at 225?); in Elderwild, Mount Hyjal, does Mez'dan offer "Threading a Solution"; the Legacy reset
+      price on the confirmation box; the Deposit line for one Mooncloth at 2, 8 and 24 hours; on Glas, does Josef
+      Gregorian show "Requires Level 20" on Expert; after a fifth reset in an hour, does a different dungeon still
+      let him in; log in on Glas once so her Legacy sheet syncs.
 
 ## Next
 The sprint is chosen from `docs/ROADMAP.md` ("Now"). Open research threads, in the order the log left them, are in
@@ -155,6 +182,40 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 26: Gap-closing pass: gold and professions
+Owner: "keep pushing to fill gaps in your knowledge ... fill ALL GAPS". Seven readers checked what we held against
+Wowhead Forever's pages and tooltips, Blizzard's posts and his own records; their write-ups are in
+`research/gaps-2026-12-25/` (README there: the grading rule and how the pages were read).
+- **Done, Tailoring** (`config/professions/tailoring.yaml`, 119 rows): no city trainer teaches Bolt of Runecloth or
+  Runecloth Belt (Daryl Stack, Tarren Mill: what he found in game); Runecloth Bag, Mooncloth Robe and Admiral's Hat
+  patterns are drops, not vendor goods; 41 patterns sit behind a reputation and 5 come from a quest (new source kinds
+  the planner leaves out unless asked); 39 of the 49 `unknown` rows now name their source. Earthenweave Cuffs are in the
+  disenchant table (62 on Wowhead). 231 to 300 reads 181g 35s with `--disenchant` (was 256g 11s on the same prices)
+  and 280g 27s to a merchant.
+- **Done, Enchanting** (`enchanting.yaml`, 42 rows): Superior Defense, Major Stamina and Lesser Intellect (chest)
+  formulas are drops, not vendor goods; the five wands and Smoking Heart are bind-on-pickup drops, not trainer
+  recipes; every rod guess was right; fees and places filled. The 225 pair (Minor Speed, Gloves - Strength) is the
+  Expert trainers' (`trainer_for`, `<=`). Two rows left out (they fail the reagent test; the file's header says why).
+- **Done, gold**: the gold study's sections 1 to 5 corrected in place, section 7 rewritten, section 8 added (gold at
+  60: 12g / 160g / 290g; training is 50g to 75g, not 14g; Swarmtender's Footpads leave the book at a median 45g, not
+  55g to 75g; kit totals on the 23:15 UTC prices). The post-hours study has a Dec 25 recheck (the hour is worth about
+  1%, the 2-hour result did not repeat, all his posts are 8-hour posts). `config/income60.yaml`: Blizzard's reset line
+  quoted, the "80% less" claim reworded, Maraudon from boss tooltips, questing from his own stretches, Zul'Farrak
+  and Dire Maul East added as farms (never part of his fun-only week; the page's "farming instead" line now rests on
+  Zul'Farrak's mid, which assumes a guide's run time and the Mallet he does not have).
+- **Done, tools**: `wowgold gear-search` reads the gear our daily rows and his scans already hold (about 4,950
+  pieces a day on 114); the Auctionator backfill no longer counts a suffix piece's units twice (new backfill days
+  read about half the old `qty` for those pieces; prices unchanged).
+- **Done, docs**: FOREVER-SYSTEMS rows for Legacy (7 points, spent Well Rested 5 and Talented 2), camping, Favor,
+  Reals, bags, fishing, Enchanting, Tailoring, the reset cap's wording, rank level gates (guide-only) and suffixes.
+- **Not applied** (his word needed; listed under "Waiting on the owner"): the addon's disenchant rows, the training
+  line of his gold goals, the deposit wording in settings, per-suffix Auctionator rows.
+- **Next**: his answers to the one-minute checks; Alchemy 225 to 275 for the mage priced; the six other
+  Earthenweave pieces' disenchant counts; `requires` checked against his synced reputations instead of left as text.
+- **Open questions**: how a Seal of Armorcrafting is earned; whether the reset cap counts per dungeon; whether
+  disenchanting is gated by skill above item level 60; which faction the Merchant's Favor patterns mean; the 2-hour
+  and 24-hour deposit rates.
 
 ### Dec 25: the corrections the min-max pass listed, applied (thread "Align all plans and project data")
 The min-max pass (DECISIONS, Dec 25 night) left six config corrections "for a later session". Applied:
@@ -1011,7 +1072,8 @@ code yet (proposals P1-P4).
 - **Gold per minute** (`research/studies/2026-12-14-gold-per-minute.md`): his synced sessions show 285-587 minutes
   logged in a day on Dec 11-13 (Mac only), not ten. Measured: a selling trip 55-110 s/min, questing about 2.5 s/min,
   cloth and skins on the way about 1 s/min; disenchanting greens loses to the vendor. At 50-60 Mooncloth is the best
-  keyboard minute by far (one transmute every 95 h, about 45g). The market absorbs his volume (84% of units posted
+  keyboard minute by far (one transmute every 95 h, about 45g; 36g 73s a cast on Dec 25,
+  `research/gaps-2026-12-25/glas.md`). The market absorbs his volume (84% of units posted
   sold). Epic mount: about Jan 28 at 3-5 h a day, early April at 1-2 h. Coach pace fixes: the day riding was bought
   no longer counts as zero income, and the at-60 income starts at the level-60 date.
 - **When to buy** (`2026-12-14-buy-timing.md`): the raid kit costs 3-12% more from 6 to 10 pm Phoenix (Major Mana

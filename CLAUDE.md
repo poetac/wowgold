@@ -68,10 +68,11 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 - **Gold**: no farming is needed to raid. Class training by level, then the raid kit's core in the week he first
   raids, are paid by questing, dungeons and a Mooncloth cast every 95 hours. Gold is a long-term goal (owner, Dec 19).
 - **Professions**: Enchanting stays at 225 until 60 (`capital.goals.professions_wait`). Tailoring goes to 300 on
-  the priest (owner, Dec 25): Runecloth Belts to 254 any time (about 9g net when disenchanted), the rest (about
-  240g) after the first raid week is paid for (the gold study, section 7).
+  the priest (owner, Dec 25): Runecloth Belts to 253 any time (about 11g net when disenchanted), the rest (about
+  170g, Earthenweave Cuffs disenchanted; about 180g in all, 125g to 227g: rechecked Dec 26,
+  `research/gaps-2026-12-25/tailoring.md`) after the first raid week is paid for (the gold study, section 7).
 - **The mage waits until the priest is 60**, then levels to 35 and stops: Legacy points first, Tailoring only to
-  Mooncloth (230) for a second cooldown, Alchemy kept (owner, Dec 25). Skinning is being dropped on both characters
+  Mooncloth (230) for a second cooldown, Alchemy kept (owner, Dec 25; the Arcanite transmute needs Alchemy 275, so Artisan, and 225 to 275 is not priced yet). Skinning is being dropped on both characters
   (`owner.leaving`): no leather farming, no Skinning ranks.
 - **At 60**: regular raiding (deep Holy), battleground healing, arena once it is released.
 - **Camping**: a camp object needs its profession to place. The priest can place a Fish Bowl, not a Camp Tent.
@@ -134,6 +135,10 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   in our notes for a month as auction goods): `docs/FOREVER-SYSTEMS.md` lists each system Forever added or changed, what
   it does for the priest and the mage, and whether he was told. Read it before advising; add a row when a new system, an
   unread guide or an item in his bags with no advice turns up, and tell him, even if all you can say is "unchecked".
+- **Recipe, vendor and trainer facts were rechecked on Dec 26** (`research/gaps-2026-12-25/`: gold, Tailoring,
+  Enchanting, the mage's trades, Legacy points, gear listings). Several "vendor" patterns are drops in Forever. Before
+  naming a recipe's source, read `config/professions/*.yaml` (each row carries its Wowhead Forever id) or the pattern's
+  own Wowhead Forever page (`sold-by`, `dropped-by`, `taught-by-npc`); gear prices come from `wowgold gear-search`.
 - **Advice about the priest starts from `research/priest/README.md`** (owner, Dec 25: "dont rely on classic - forever is
   the game"): the checked reference for both specs (stacking rules, every consumable and gear tooltip, his racial and
   talent spells, corrections to earlier advice). A fact that is not there is unknown in Forever until a Forever tooltip

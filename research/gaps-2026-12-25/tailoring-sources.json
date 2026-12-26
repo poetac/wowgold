@@ -1,0 +1,6866 @@
+{
+ "_about": "Tailoring recipe sources on WoW Forever, read Dec 25-26 2026 from Wowhead Forever item/spell/npc pages and tooltips (ids given) and the client item table (static/client/items.jsonl, build 70790, for base buy prices). Rows: every recipe in config/professions/tailoring.yaml at skill 200+ or with source unknown. cost: client_buy_price_copper is the base price; sold_by[].cost.copper_wowhead is what Wowhead lists (often 5-10% lower: unexplained). react = [alliance, horde]: 1 friendly, 0 neutral, -1 hostile until reputation, null none. Raw reads: raw-tailoring/.",
+ "recipes": {
+  "Novice Arcanist's Sash": {
+   "yaml_line": 71,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 253886,
+   "pattern_binds": "tradable",
+   "pattern_skill": 50,
+   "spell": 1257368,
+   "colors_wowhead": [
+    35,
+    55,
+    55,
+    55
+   ],
+   "client_buy_price_copper": 250,
+   "wowhead_url": "https://www.wowhead.com/forever/item=253886",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/253886",
+   "source": "unknown",
+   "grade": "unknown",
+   "note": "pattern item exists (tooltip read); its Wowhead Forever page lists no vendor, drop, quest or container"
+  },
+  "Novice Ardent's Sash": {
+   "yaml_line": 72,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 253888,
+   "pattern_binds": "tradable",
+   "pattern_skill": 50,
+   "spell": 1257369,
+   "colors_wowhead": [
+    35,
+    55,
+    55,
+    55
+   ],
+   "client_buy_price_copper": 250,
+   "wowhead_url": "https://www.wowhead.com/forever/item=253888",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/253888",
+   "source": "unknown",
+   "grade": "unknown",
+   "note": "pattern item exists (tooltip read); its Wowhead Forever page lists no vendor, drop, quest or container"
+  },
+  "Green Woolen Robe": {
+   "yaml_line": 110,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "source": "unknown",
+   "note": "spell 7636 exists; no trainer, pattern or quest on its Forever page; Classic's pattern item 6273 is not a Forever item (tooltip 404)",
+   "grade": "unknown"
+  },
+  "Boots of Darkness": {
+   "yaml_line": 166,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "source": "unknown",
+   "note": "spell 8778 exists; no trainer, pattern or quest listed; Classic's pattern 7093 is not a Forever item (404)",
+   "grade": "unknown"
+  },
+  "Earthen Silk Slippers": {
+   "yaml_line": 206,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254014,
+   "pattern_binds": "tradable",
+   "pattern_skill": 145,
+   "spell": 1257432,
+   "colors_wowhead": [
+    145,
+    165,
+    180,
+    195
+   ],
+   "client_buy_price_copper": 1475,
+   "dropped_by": [
+    {
+     "npc_id": 2552,
+     "npc": "Witherbark Troll",
+     "zone": "Arathi Highlands",
+     "count": 18,
+     "outof": 1577,
+     "pct": 1.14,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254014",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254014",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Witherbark Troll",
+   "zone": "Arathi Highlands",
+   "drop_count": 18,
+   "drop_outof": 1577
+  },
+  "Earthen Silk Hood": {
+   "yaml_line": 212,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254016,
+   "pattern_binds": "tradable",
+   "pattern_skill": 150,
+   "spell": 1257433,
+   "colors_wowhead": [
+    150,
+    170,
+    185,
+    200
+   ],
+   "client_buy_price_copper": 1575,
+   "dropped_by": [
+    {
+     "npc_id": 4719,
+     "npc": "Slitherblade Sea Witch",
+     "zone": "Desolace",
+     "count": 72,
+     "outof": 6333,
+     "pct": 1.14,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254016",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254016",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Slitherblade Sea Witch",
+   "zone": "Desolace",
+   "drop_count": 72,
+   "drop_outof": 6333
+  },
+  "Green Holiday Shirt": {
+   "yaml_line": 214,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 17724,
+   "pattern_binds": "tradable",
+   "pattern_skill": 155,
+   "spell": 21945,
+   "colors_wowhead": [
+    155,
+    165,
+    170,
+    175
+   ],
+   "client_buy_price_copper": 1500,
+   "contained_in_item": [
+    {
+     "id": 17726,
+     "name": "Smokywood Pastures Special Gift",
+     "count": 258,
+     "outof": 1622
+    },
+    {
+     "id": 21327,
+     "name": "Ticking Present",
+     "count": 94,
+     "outof": 3519
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=17724",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/17724",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Smokywood Pastures Special Gift",
+   "drop_count": 258,
+   "drop_outof": 1622
+  },
+  "Earthen Silk Gloves": {
+   "yaml_line": 220,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254018,
+   "pattern_binds": "tradable",
+   "pattern_skill": 160,
+   "spell": 1257434,
+   "colors_wowhead": [
+    160,
+    180,
+    195,
+    210
+   ],
+   "client_buy_price_copper": 1775,
+   "dropped_by": [
+    {
+     "npc_id": 701,
+     "npc": "Bloodscalp Mystic",
+     "zone": "Stranglethorn Vale",
+     "count": 590,
+     "outof": 40792,
+     "pct": 1.45,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254018",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254018",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Bloodscalp Mystic",
+   "zone": "Stranglethorn Vale",
+   "drop_count": 590,
+   "drop_outof": 40792
+  },
+  "Stormcloth Pants": {
+   "yaml_line": 250,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254681,
+   "pattern_binds": "tradable",
+   "pattern_skill": 185,
+   "spell": 12062,
+   "client_buy_price_copper": 6875,
+   "dropped_by": [
+    {
+     "npc_id": 4658,
+     "npc": "Maraudine Stormer",
+     "zone": "Desolace",
+     "count": 8,
+     "outof": 959,
+     "pct": 0.83,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254681",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254681",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Maraudine Stormer",
+   "zone": "Desolace",
+   "drop_count": 8,
+   "drop_outof": 959
+  },
+  "Black Cord": {
+   "yaml_line": 251,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254044,
+   "pattern_binds": "tradable",
+   "pattern_skill": 190,
+   "spell": 1257447,
+   "colors_wowhead": [
+    190,
+    195,
+    195,
+    195
+   ],
+   "client_buy_price_copper": 7500,
+   "dropped_by": [
+    {
+     "npc_id": 3975,
+     "npc": "Herod",
+     "zone": "Scarlet Monastery",
+     "count": 79,
+     "outof": 8556,
+     "pct": 0.92,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 4542,
+     "npc": "High Inquisitor Fairbanks",
+     "zone": "Scarlet Monastery",
+     "count": 74,
+     "outof": 9426,
+     "pct": 0.79,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 25,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254044",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254044",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Herod",
+   "zone": "Scarlet Monastery",
+   "drop_count": 79,
+   "drop_outof": 8556
+  },
+  "Fiery Cord": {
+   "yaml_line": 252,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254042,
+   "pattern_binds": "tradable",
+   "pattern_skill": 190,
+   "spell": 1257446,
+   "client_buy_price_copper": 7500,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254042",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254042",
+   "source": "drop",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Black Cord, not on this pattern)",
+   "as_sibling": "Black Cord"
+  },
+  "Frothing Cord": {
+   "yaml_line": 253,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254040,
+   "pattern_binds": "tradable",
+   "pattern_skill": 190,
+   "spell": 1257445,
+   "client_buy_price_copper": 7500,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254040",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254040",
+   "source": "drop",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Black Cord, not on this pattern)",
+   "as_sibling": "Black Cord"
+  },
+  "Gilded Cord": {
+   "yaml_line": 254,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254038,
+   "pattern_binds": "tradable",
+   "pattern_skill": 190,
+   "spell": 1257444,
+   "colors_wowhead": [
+    190,
+    195,
+    195,
+    195
+   ],
+   "client_buy_price_copper": 7500,
+   "dropped_by": [
+    {
+     "npc_id": 7604,
+     "npc": "Sergeant Bly",
+     "zone": "Zul'Farrak",
+     "count": 64,
+     "outof": 9428,
+     "pct": 0.68,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 4542,
+     "npc": "High Inquisitor Fairbanks",
+     "zone": "Scarlet Monastery",
+     "count": 63,
+     "outof": 9426,
+     "pct": 0.67,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 3976,
+     "npc": "Scarlet Commander Mograine",
+     "zone": "Scarlet Monastery",
+     "count": 62,
+     "outof": 9181,
+     "pct": 0.68,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 25,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254038",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254038",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Sergeant Bly",
+   "zone": "Zul'Farrak",
+   "drop_count": 64,
+   "drop_outof": 9428
+  },
+  "Radiant Cord": {
+   "yaml_line": 256,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254048,
+   "pattern_binds": "tradable",
+   "pattern_skill": 190,
+   "spell": 1257449,
+   "client_buy_price_copper": 7500,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254048",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254048",
+   "source": "drop",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Black Cord, not on this pattern)",
+   "as_sibling": "Black Cord"
+  },
+  "Stormcloth Vest": {
+   "yaml_line": 261,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254683,
+   "pattern_binds": "tradable",
+   "pattern_skill": 190,
+   "spell": 12068,
+   "client_buy_price_copper": 7500,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254683",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254683",
+   "source": "unknown",
+   "grade": "unknown",
+   "note": "pattern item exists (tooltip read); its Wowhead Forever page lists no vendor, drop, quest or container"
+  },
+  "Tuxedo Shirt": {
+   "yaml_line": 281,
+   "yaml_source": "vendor",
+   "yaml_fee": 4500,
+   "yaml_where": "Millie Gregorian (Tirisfal Glades), limited",
+   "pattern_item": 10321,
+   "pattern_binds": "tradable",
+   "pattern_skill": 200,
+   "spell": 12085,
+   "colors_wowhead": [
+    200,
+    205,
+    210,
+    215
+   ],
+   "client_buy_price_copper": 4500,
+   "sold_by": [
+    {
+     "npc_id": 4577,
+     "npc": "Millie Gregorian",
+     "zone": "Undercity",
+     "react_alliance_horde": [
+      null,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 4050
+     }
+    },
+    {
+     "npc_id": 8681,
+     "npc": "Outfitter Eric",
+     "zone": "Ironforge",
+     "react_alliance_horde": [
+      1,
+      null
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 4263
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=10321",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/10321",
+   "source": "vendor",
+   "grade": "sourced",
+   "npc": "Millie Gregorian",
+   "zone": "Undercity",
+   "cost_copper": 4500
+  },
+  "Admiral's Hat": {
+   "yaml_line": 282,
+   "yaml_source": "vendor",
+   "yaml_fee": 7000,
+   "yaml_where": "Cowardly Crosby (Stranglethorn Vale), limited",
+   "pattern_item": 10318,
+   "pattern_binds": "tradable",
+   "pattern_skill": 200,
+   "spell": 12081,
+   "colors_wowhead": [
+    200,
+    215,
+    230,
+    245
+   ],
+   "client_buy_price_copper": 7000,
+   "dropped_by": [
+    {
+     "npc_id": 4506,
+     "npc": "Bloodsail Swabby",
+     "zone": "Stranglethorn Vale",
+     "count": 102,
+     "outof": 9021,
+     "pct": 1.13,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=10318",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/10318",
+   "source": "drop",
+   "grade": "sourced",
+   "note": "yaml had Cowardly Crosby (vendor, limited): Wowhead Forever has no vendor; drop only. Tradable.",
+   "npc": "Bloodsail Swabby",
+   "zone": "Stranglethorn Vale",
+   "drop_count": 102,
+   "drop_outof": 9021
+  },
+  "Red Mageweave Headband": {
+   "yaml_line": 283,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 10320,
+   "pattern_binds": "tradable",
+   "pattern_skill": 200,
+   "spell": 12084,
+   "colors_wowhead": [
+    200,
+    215,
+    230,
+    245
+   ],
+   "client_buy_price_copper": 7000,
+   "dropped_by": [
+    {
+     "npc_id": 7286,
+     "npc": "Zul'Farrak Zombie",
+     "zone": "Zul'Farrak",
+     "count": 65,
+     "outof": 917482,
+     "pct": 0.01,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 13022,
+     "npc": "Whip Lasher",
+     "zone": "Dire Maul",
+     "count": 39,
+     "outof": 3137513,
+     "pct": 0.0,
+     "elite_or_boss": false
+    },
+    {
+     "npc_id": 5649,
+     "npc": "Sandfury Blood Drinker",
+     "zone": "Zul'Farrak",
+     "count": 38,
+     "outof": 62323,
+     "pct": 0.06,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 326,
+   "contained_in_object": [
+    {
+     "id": 142184,
+     "name": "Captain's Chest",
+     "count": 1,
+     "outof": 794
+    },
+    {
+     "id": 153463,
+     "name": "Large Solid Chest",
+     "count": 1,
+     "outof": 579
+    }
+   ],
+   "contained_in_item": [
+    {
+     "id": 19035,
+     "name": "Lard's Special Picnic Basket",
+     "count": 22,
+     "outof": 2629
+    },
+    {
+     "id": 4638,
+     "name": "Reinforced Steel Lockbox",
+     "count": 6,
+     "outof": 1267
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=10320",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/10320",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Zul'Farrak Zombie",
+   "zone": "Zul'Farrak",
+   "drop_count": 65,
+   "drop_outof": 917482
+  },
+  "Shadoweave Mask": {
+   "yaml_line": 284,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 10463,
+   "pattern_binds": "tradable",
+   "pattern_skill": 200,
+   "spell": 12086,
+   "colors_wowhead": [
+    200,
+    215,
+    230,
+    245
+   ],
+   "client_buy_price_copper": 7000,
+   "quest": [
+    {
+     "id": 3402,
+     "name": "The Undermarket",
+     "side": "both",
+     "requires_level": 40
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=10463",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/10463",
+   "source": "quest",
+   "grade": "sourced"
+  },
+  "Stormcloth Headband": {
+   "yaml_line": 285,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254684,
+   "pattern_binds": "tradable",
+   "pattern_skill": 200,
+   "spell": 12083,
+   "client_buy_price_copper": 9375,
+   "dropped_by": [
+    {
+     "npc_id": 4334,
+     "npc": "Firemane Flamecaller",
+     "zone": "Dustwallow Marsh",
+     "count": 33,
+     "outof": 2237,
+     "pct": 1.48,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254684",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254684",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Firemane Flamecaller",
+   "zone": "Dustwallow Marsh",
+   "drop_count": 33,
+   "drop_outof": 2237
+  },
+  "Stormcloth Shoulders": {
+   "yaml_line": 286,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254685,
+   "pattern_binds": "tradable",
+   "pattern_skill": 200,
+   "spell": 12087,
+   "client_buy_price_copper": 10000,
+   "dropped_by": [
+    {
+     "npc_id": 5856,
+     "npc": "Glassweb Spider",
+     "zone": "Searing Gorge",
+     "count": 192,
+     "outof": 12347,
+     "pct": 1.56,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254685",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254685",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Glassweb Spider",
+   "zone": "Searing Gorge",
+   "drop_count": 192,
+   "drop_outof": 12347
+  },
+  "Cindercloth Boots": {
+   "yaml_line": 287,
+   "yaml_source": "trainer",
+   "yaml_fee": 7500,
+   "yaml_where": null,
+   "source": "trainer",
+   "note": "Daryl Stack (Tarren Mill), 75s, learned at 200 (npc=2399 teaches-recipe)",
+   "grade": "sourced"
+  },
+  "Shadoweave Boots": {
+   "yaml_line": 288,
+   "yaml_source": "trainer",
+   "yaml_fee": 7000,
+   "yaml_where": null,
+   "source": "trainer",
+   "note": "Josephine Lister, Master Shadoweave Tailor (Undercity), 70s (spell=12082 taught-by-npc); Alliance: Jalane Ayrole (Stormwind). Not on Daryl Stack's list",
+   "grade": "sourced"
+  },
+  "Bolt of Runecloth": {
+   "yaml_line": 289,
+   "yaml_source": "trainer",
+   "yaml_fee": 10000,
+   "yaml_where": null,
+   "source": "trainer",
+   "note": "Daryl Stack (Tarren Mill) 1g, learned at 205; also Meilosh (Felwood, Timbermaw) and Timothy Worthington (Alliance). No city trainer (spell=18401 taught-by-npc)",
+   "grade": "sourced"
+  },
+  "Festival Dress": {
+   "yaml_line": 290,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 21722,
+   "pattern_binds": "pickup",
+   "pattern_skill": 205,
+   "spell": 26403,
+   "colors_wowhead": [
+    205,
+    220,
+    235,
+    250
+   ],
+   "client_buy_price_copper": 5000,
+   "quest": [
+    {
+     "id": 8878,
+     "name": "Festive Recipes",
+     "side": "both",
+     "requires_level": 50
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=21722",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/21722",
+   "source": "quest",
+   "grade": "sourced"
+  },
+  "Festival Suit": {
+   "yaml_line": 291,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 21723,
+   "pattern_binds": "pickup",
+   "pattern_skill": 205,
+   "spell": 26407,
+   "colors_wowhead": [
+    205,
+    220,
+    235,
+    250
+   ],
+   "client_buy_price_copper": 5000,
+   "quest": [
+    {
+     "id": 8878,
+     "name": "Festive Recipes",
+     "side": "both",
+     "requires_level": 50
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=21723",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/21723",
+   "source": "quest",
+   "grade": "sourced"
+  },
+  "Netherflame Cuffs": {
+   "yaml_line": 292,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "60 Merchant's Favor",
+   "pattern_item": 254066,
+   "pattern_binds": "pickup",
+   "pattern_skill": 205,
+   "requires": "Requires Friendly with this faction.",
+   "spell": 1257458,
+   "client_buy_price_copper": 5125,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254066",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254066",
+   "source": "favor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Nethergeld Cuffs, not on this pattern)",
+   "as_sibling": "Nethergeld Cuffs"
+  },
+  "Netherfroth Cuffs": {
+   "yaml_line": 293,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "60 Merchant's Favor",
+   "pattern_item": 254064,
+   "pattern_binds": "pickup",
+   "pattern_skill": 205,
+   "requires": "Requires Friendly with this faction.",
+   "spell": 1257457,
+   "client_buy_price_copper": 5125,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254064",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254064",
+   "source": "favor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Nethergeld Cuffs, not on this pattern)",
+   "as_sibling": "Nethergeld Cuffs"
+  },
+  "Nethergeld Cuffs": {
+   "yaml_line": 294,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "60 Merchant's Favor",
+   "pattern_item": 254062,
+   "pattern_binds": "pickup",
+   "pattern_skill": 205,
+   "requires": "Requires Friendly with this faction.",
+   "spell": 1257456,
+   "colors_wowhead": [
+    205,
+    220,
+    235,
+    250
+   ],
+   "client_buy_price_copper": 5125,
+   "sold_by": [
+    {
+     "npc_id": 248202,
+     "npc": "Jim'bek",
+     "zone": "The Barrens",
+     "react_alliance_horde": [
+      null,
+      0
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "currency": [
+       {
+        "currency_id": 3402,
+        "qty": 60
+       }
+      ]
+     }
+    },
+    {
+     "npc_id": 256735,
+     "npc": "Mivin Shadowweave",
+     "zone": "Redridge Mountains",
+     "react_alliance_horde": [
+      0,
+      null
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "currency": [
+       {
+        "currency_id": 3402,
+        "qty": 60
+       }
+      ]
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=254062",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254062",
+   "source": "favor",
+   "grade": "sourced",
+   "npc": "Jim'bek",
+   "zone": "The Barrens",
+   "cost_copper": null,
+   "cost_other": {
+    "currency": [
+     {
+      "currency_id": 3402,
+      "qty": 60
+     }
+    ]
+   }
+  },
+  "Netherlight Cuffs": {
+   "yaml_line": 295,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "60 Merchant's Favor",
+   "pattern_item": 254072,
+   "pattern_binds": "pickup",
+   "pattern_skill": 205,
+   "requires": "Requires Friendly with this faction.",
+   "spell": 1257461,
+   "client_buy_price_copper": 5125,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254072",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254072",
+   "source": "favor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Nethergeld Cuffs, not on this pattern)",
+   "as_sibling": "Nethergeld Cuffs"
+  },
+  "Netherpearl Cuffs": {
+   "yaml_line": 296,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "60 Merchant's Favor",
+   "pattern_item": 254068,
+   "pattern_binds": "pickup",
+   "pattern_skill": 205,
+   "requires": "Requires Friendly with this faction.",
+   "spell": 1257459,
+   "client_buy_price_copper": 5125,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254068",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254068",
+   "source": "favor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Nethergeld Cuffs, not on this pattern)",
+   "as_sibling": "Nethergeld Cuffs"
+  },
+  "Nethershine Cuffs": {
+   "yaml_line": 297,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "60 Merchant's Favor",
+   "pattern_item": 254070,
+   "pattern_binds": "pickup",
+   "pattern_skill": 205,
+   "requires": "Requires Friendly with this faction.",
+   "spell": 1257460,
+   "client_buy_price_copper": 5125,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254070",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254070",
+   "source": "favor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Nethergeld Cuffs, not on this pattern)",
+   "as_sibling": "Nethergeld Cuffs"
+  },
+  "Stormcloth Boots": {
+   "yaml_line": 298,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254686,
+   "pattern_binds": "tradable",
+   "pattern_skill": 205,
+   "spell": 12090,
+   "client_buy_price_copper": 10625,
+   "dropped_by": [
+    {
+     "npc_id": 5333,
+     "npc": "Hatecrest Serpent Guard",
+     "zone": "Feralas",
+     "count": 166,
+     "outof": 11977,
+     "pct": 1.39,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254686",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254686",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Hatecrest Serpent Guard",
+   "zone": "Feralas",
+   "drop_count": 166,
+   "drop_outof": 11977
+  },
+  "Dreamweave Circlet": {
+   "yaml_line": 299,
+   "yaml_source": "trainer",
+   "yaml_fee": 7500,
+   "yaml_where": null,
+   "source": "trainer",
+   "note": "Daryl Stack (Tarren Mill) 75s, learned at 205; Meilosh; Timothy Worthington (spell=12092)",
+   "grade": "sourced"
+  },
+  "Frostweave Robe": {
+   "yaml_line": 300,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14467,
+   "pattern_binds": "tradable",
+   "pattern_skill": 210,
+   "spell": 18404,
+   "colors_wowhead": [
+    210,
+    225,
+    240,
+    255
+   ],
+   "client_buy_price_copper": 12000,
+   "dropped_by": [
+    {
+     "npc_id": 13996,
+     "npc": "Blackwing Technician",
+     "zone": "Blackwing Lair",
+     "count": 48,
+     "outof": 155661,
+     "pct": 0.03,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 12397,
+     "npc": "Lord Kazzak",
+     "zone": "Blasted Lands",
+     "count": 37,
+     "outof": 1693,
+     "pct": 2.19,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 347,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14467",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14467",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Blackwing Technician",
+   "zone": "Blackwing Lair",
+   "drop_count": 48,
+   "drop_outof": 155661
+  },
+  "Frostweave Tunic": {
+   "yaml_line": 301,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14466,
+   "pattern_binds": "tradable",
+   "pattern_skill": 210,
+   "spell": 18403,
+   "colors_wowhead": [
+    210,
+    225,
+    240,
+    255
+   ],
+   "client_buy_price_copper": 12000,
+   "dropped_by": [
+    {
+     "npc_id": 12397,
+     "npc": "Lord Kazzak",
+     "zone": "Blasted Lands",
+     "count": 51,
+     "outof": 1693,
+     "pct": 3.01,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 6109,
+     "npc": "Azuregos",
+     "zone": "Azshara",
+     "count": 35,
+     "outof": 1352,
+     "pct": 2.59,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 14887,
+     "npc": "Ysondre",
+     "zone": "Duskwood, The Hinterlands",
+     "count": 21,
+     "outof": 430,
+     "pct": 4.88,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 208,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14466",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14466",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Lord Kazzak",
+   "zone": "Blasted Lands",
+   "drop_count": 51,
+   "drop_outof": 1693
+  },
+  "Runecloth Belt": {
+   "yaml_line": 302,
+   "yaml_source": "trainer",
+   "yaml_fee": 10000,
+   "yaml_where": null,
+   "source": "trainer",
+   "note": "Daryl Stack (Tarren Mill) 1g, learned at 210; Meilosh; Timothy Worthington (spell=18402)",
+   "grade": "sourced"
+  },
+  "Black Waistcord": {
+   "yaml_line": 303,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "60 Merchant's Favor",
+   "pattern_item": 254088,
+   "pattern_binds": "pickup",
+   "pattern_skill": 215,
+   "requires": "Requires Friendly with this faction.",
+   "spell": 1257469,
+   "client_buy_price_copper": 5375,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254088",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254088",
+   "source": "favor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Gilded Waistcord, not on this pattern)",
+   "as_sibling": "Gilded Waistcord"
+  },
+  "Cindercloth Vest": {
+   "yaml_line": 304,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14471,
+   "pattern_binds": "tradable",
+   "pattern_skill": 215,
+   "spell": 18408,
+   "colors_wowhead": [
+    215,
+    230,
+    245,
+    260
+   ],
+   "client_buy_price_copper": 12000,
+   "dropped_by": [
+    {
+     "npc_id": 5861,
+     "npc": "Twilight Fire Guard",
+     "zone": "Searing Gorge",
+     "count": 151,
+     "outof": 7890,
+     "pct": 1.91,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14471",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14471",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Twilight Fire Guard",
+   "zone": "Searing Gorge",
+   "drop_count": 151,
+   "drop_outof": 7890
+  },
+  "Earthenweave Cord": {
+   "yaml_line": 305,
+   "yaml_source": "auction",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254078,
+   "pattern_binds": "tradable",
+   "pattern_skill": 215,
+   "spell": 1257464,
+   "colors_wowhead": [
+    215,
+    230,
+    245,
+    260
+   ],
+   "client_buy_price_copper": 15000,
+   "dropped_by": [
+    {
+     "npc_id": 4467,
+     "npc": "Vilebranch Soothsayer",
+     "zone": "The Hinterlands",
+     "count": 345,
+     "outof": 26985,
+     "pct": 1.28,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254078",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254078",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Vilebranch Soothsayer",
+   "zone": "The Hinterlands",
+   "drop_count": 345,
+   "drop_outof": 26985
+  },
+  "Earthenweave Gloves": {
+   "yaml_line": 306,
+   "yaml_source": "auction",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254076,
+   "pattern_binds": "tradable",
+   "pattern_skill": 215,
+   "spell": 1257463,
+   "colors_wowhead": [
+    215,
+    230,
+    245,
+    260
+   ],
+   "client_buy_price_copper": 15000,
+   "dropped_by": [
+    {
+     "npc_id": 5852,
+     "npc": "Inferno Elemental",
+     "zone": "Searing Gorge",
+     "count": 84,
+     "outof": 3711,
+     "pct": 2.26,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254076",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254076",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Inferno Elemental",
+   "zone": "Searing Gorge",
+   "drop_count": 84,
+   "drop_outof": 3711
+  },
+  "Fiery Waistcord": {
+   "yaml_line": 307,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "60 Merchant's Favor",
+   "pattern_item": 254086,
+   "pattern_binds": "pickup",
+   "pattern_skill": 215,
+   "requires": "Requires Friendly with this faction.",
+   "spell": 1257468,
+   "client_buy_price_copper": 5375,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254086",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254086",
+   "source": "favor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Gilded Waistcord, not on this pattern)",
+   "as_sibling": "Gilded Waistcord"
+  },
+  "Frostweave Gloves": {
+   "yaml_line": 308,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14474,
+   "pattern_binds": "tradable",
+   "pattern_skill": 215,
+   "spell": 18411,
+   "colors_wowhead": [
+    215,
+    230,
+    245,
+    260
+   ],
+   "client_buy_price_copper": 12000,
+   "dropped_by": [
+    {
+     "npc_id": 12397,
+     "npc": "Lord Kazzak",
+     "zone": "Blasted Lands",
+     "count": 46,
+     "outof": 1693,
+     "pct": 2.72,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 13996,
+     "npc": "Blackwing Technician",
+     "zone": "Blackwing Lair",
+     "count": 41,
+     "outof": 155661,
+     "pct": 0.03,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 350,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14474",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14474",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Lord Kazzak",
+   "zone": "Blasted Lands",
+   "drop_count": 46,
+   "drop_outof": 1693
+  },
+  "Frothing Waistcord": {
+   "yaml_line": 309,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "60 Merchant's Favor",
+   "pattern_item": 254084,
+   "pattern_binds": "pickup",
+   "pattern_skill": 215,
+   "requires": "Requires Friendly with this faction.",
+   "spell": 1257467,
+   "client_buy_price_copper": 5375,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254084",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254084",
+   "source": "favor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Gilded Waistcord, not on this pattern)",
+   "as_sibling": "Gilded Waistcord"
+  },
+  "Ghostweave Cord": {
+   "yaml_line": 310,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254074,
+   "pattern_binds": "tradable",
+   "pattern_skill": 215,
+   "spell": 1257462,
+   "colors_wowhead": [
+    215,
+    230,
+    245,
+    260
+   ],
+   "client_buy_price_copper": 15000,
+   "dropped_by": [
+    {
+     "npc_id": 6126,
+     "npc": "Haldarr Trickster",
+     "zone": "Azshara",
+     "count": 92,
+     "outof": 7362,
+     "pct": 1.25,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254074",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254074",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Haldarr Trickster",
+   "zone": "Azshara",
+   "drop_count": 92,
+   "drop_outof": 7362
+  },
+  "Gilded Waistcord": {
+   "yaml_line": 311,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "60 Merchant's Favor",
+   "pattern_item": 254082,
+   "pattern_binds": "pickup",
+   "pattern_skill": 215,
+   "requires": "Requires Friendly with this faction.",
+   "spell": 1257466,
+   "colors_wowhead": [
+    215,
+    230,
+    245,
+    260
+   ],
+   "client_buy_price_copper": 5375,
+   "sold_by": [
+    {
+     "npc_id": 248202,
+     "npc": "Jim'bek",
+     "zone": "The Barrens",
+     "react_alliance_horde": [
+      null,
+      0
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "currency": [
+       {
+        "currency_id": 3402,
+        "qty": 60
+       }
+      ]
+     }
+    },
+    {
+     "npc_id": 256735,
+     "npc": "Mivin Shadowweave",
+     "zone": "Redridge Mountains",
+     "react_alliance_horde": [
+      0,
+      null
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "currency": [
+       {
+        "currency_id": 3402,
+        "qty": 60
+       }
+      ]
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=254082",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254082",
+   "source": "favor",
+   "grade": "sourced",
+   "npc": "Jim'bek",
+   "zone": "The Barrens",
+   "cost_copper": null,
+   "cost_other": {
+    "currency": [
+     {
+      "currency_id": 3402,
+      "qty": 60
+     }
+    ]
+   }
+  },
+  "Golden Waistcord": {
+   "yaml_line": 312,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "60 Merchant's Favor",
+   "pattern_item": 254090,
+   "pattern_binds": "pickup",
+   "pattern_skill": 215,
+   "requires": "Requires Friendly with this faction.",
+   "spell": 1257470,
+   "client_buy_price_copper": 5375,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254090",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254090",
+   "source": "favor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Gilded Waistcord, not on this pattern)",
+   "as_sibling": "Gilded Waistcord"
+  },
+  "Radiant Waistcord": {
+   "yaml_line": 313,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "60 Merchant's Favor",
+   "pattern_item": 254092,
+   "pattern_binds": "pickup",
+   "pattern_skill": 215,
+   "requires": "Requires Friendly with this faction.",
+   "spell": 1257471,
+   "client_buy_price_copper": 5375,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254092",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254092",
+   "source": "favor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Gilded Waistcord, not on this pattern)",
+   "as_sibling": "Gilded Waistcord"
+  },
+  "Runecloth Bag": {
+   "yaml_line": 314,
+   "yaml_source": "vendor",
+   "yaml_fee": 12000,
+   "yaml_where": "Qia (Winterspring), limited",
+   "pattern_item": 14468,
+   "pattern_binds": "tradable",
+   "pattern_skill": 215,
+   "spell": 18405,
+   "colors_wowhead": [
+    215,
+    230,
+    245,
+    260
+   ],
+   "client_buy_price_copper": 12000,
+   "dropped_by": [
+    {
+     "npc_id": 7458,
+     "npc": "Ice Thistle Yeti",
+     "zone": "Winterspring",
+     "count": 459,
+     "outof": 49615,
+     "pct": 0.93,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14468",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14468",
+   "source": "drop",
+   "grade": "sourced",
+   "note": "yaml had Qia (vendor, limited): Wowhead Forever has no vendor; drop only. Tradable.",
+   "npc": "Ice Thistle Yeti",
+   "zone": "Winterspring",
+   "drop_count": 459,
+   "drop_outof": 49615
+  },
+  "Runecloth Reagent Bag": {
+   "yaml_line": 315,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "60 Merchant's Favor",
+   "pattern_item": 254080,
+   "pattern_binds": "pickup",
+   "pattern_skill": 215,
+   "requires": "Requires Friendly with this faction.",
+   "spell": 1257465,
+   "colors_wowhead": [
+    215,
+    230,
+    245,
+    260
+   ],
+   "client_buy_price_copper": 5375,
+   "sold_by": [
+    {
+     "npc_id": 248202,
+     "npc": "Jim'bek",
+     "zone": "The Barrens",
+     "react_alliance_horde": [
+      null,
+      0
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "currency": [
+       {
+        "currency_id": 3402,
+        "qty": 60
+       }
+      ]
+     }
+    },
+    {
+     "npc_id": 256735,
+     "npc": "Mivin Shadowweave",
+     "zone": "Redridge Mountains",
+     "react_alliance_horde": [
+      0,
+      null
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "currency": [
+       {
+        "currency_id": 3402,
+        "qty": 60
+       }
+      ]
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=254080",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254080",
+   "source": "favor",
+   "grade": "sourced",
+   "npc": "Jim'bek",
+   "zone": "The Barrens",
+   "cost_copper": null,
+   "cost_other": {
+    "currency": [
+     {
+      "currency_id": 3402,
+      "qty": 60
+     }
+    ]
+   }
+  },
+  "Runecloth Robe": {
+   "yaml_line": 316,
+   "yaml_source": "vendor",
+   "yaml_fee": 12000,
+   "yaml_where": "Darnall (Moonglade), limited",
+   "pattern_item": 14469,
+   "pattern_binds": "pickup",
+   "pattern_skill": 215,
+   "spell": 18406,
+   "colors_wowhead": [
+    215,
+    230,
+    245,
+    260
+   ],
+   "client_buy_price_copper": 12000,
+   "sold_by": [
+    {
+     "npc_id": 7940,
+     "npc": "Darnall",
+     "zone": "Moonglade",
+     "react_alliance_horde": [
+      1,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 11368
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=14469",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14469",
+   "source": "vendor",
+   "grade": "sourced",
+   "npc": "Darnall",
+   "zone": "Moonglade",
+   "cost_copper": 12000
+  },
+  "Runecloth Tunic": {
+   "yaml_line": 317,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14470,
+   "pattern_binds": "tradable",
+   "pattern_skill": 215,
+   "spell": 18407,
+   "colors_wowhead": [
+    215,
+    230,
+    245,
+    260
+   ],
+   "client_buy_price_copper": 12000,
+   "dropped_by": [
+    {
+     "npc_id": 13996,
+     "npc": "Blackwing Technician",
+     "zone": "Blackwing Lair",
+     "count": 51,
+     "outof": 155661,
+     "pct": 0.03,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 12397,
+     "npc": "Lord Kazzak",
+     "zone": "Blasted Lands",
+     "count": 46,
+     "outof": 1693,
+     "pct": 2.72,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 6109,
+     "npc": "Azuregos",
+     "zone": "Azshara",
+     "count": 43,
+     "outof": 1352,
+     "pct": 3.18,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 345,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14470",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14470",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Blackwing Technician",
+   "zone": "Blackwing Lair",
+   "drop_count": 51,
+   "drop_outof": 155661
+  },
+  "Soul Pouch": {
+   "yaml_line": 318,
+   "yaml_source": "vendor",
+   "yaml_fee": 12000,
+   "yaml_where": "Vizzklick (Tanaris)",
+   "pattern_item": 21358,
+   "pattern_binds": "tradable",
+   "pattern_skill": 215,
+   "spell": 26085,
+   "colors_wowhead": [
+    215,
+    230,
+    245,
+    260
+   ],
+   "client_buy_price_copper": 12000,
+   "sold_by": [
+    {
+     "npc_id": 6568,
+     "npc": "Vizzklick",
+     "zone": "Tanaris",
+     "react_alliance_horde": [
+      0,
+      0
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 10800
+     }
+    },
+    {
+     "npc_id": 260570,
+     "npc": "Stitch Pinwizzle",
+     "zone": "Riverglades",
+     "react_alliance_horde": [
+      0,
+      0
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 11368
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=21358",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/21358",
+   "source": "vendor",
+   "grade": "sourced",
+   "npc": "Vizzklick",
+   "zone": "Tanaris",
+   "cost_copper": 12000
+  },
+  "Ghostweave Belt": {
+   "yaml_line": 319,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14473,
+   "pattern_binds": "tradable",
+   "pattern_skill": 220,
+   "spell": 18410,
+   "colors_wowhead": [
+    220,
+    235,
+    250,
+    265
+   ],
+   "client_buy_price_copper": 12000,
+   "dropped_by": [
+    {
+     "npc_id": 7864,
+     "npc": "Lingering Highborne",
+     "zone": "Azshara",
+     "count": 20,
+     "outof": 2347,
+     "pct": 0.85,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14473",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14473",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Lingering Highborne",
+   "zone": "Azshara",
+   "drop_count": 20,
+   "drop_outof": 2347
+  },
+  "Runecloth Cloak": {
+   "yaml_line": 320,
+   "yaml_source": "vendor",
+   "yaml_fee": 12000,
+   "yaml_where": "Darnall (Moonglade), limited",
+   "pattern_item": 14472,
+   "pattern_binds": "pickup",
+   "pattern_skill": 220,
+   "spell": 18409,
+   "colors_wowhead": [
+    220,
+    240,
+    255,
+    270
+   ],
+   "client_buy_price_copper": 12000,
+   "sold_by": [
+    {
+     "npc_id": 7940,
+     "npc": "Darnall",
+     "zone": "Moonglade",
+     "react_alliance_horde": [
+      1,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 11368
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=14472",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14472",
+   "source": "vendor",
+   "grade": "sourced",
+   "npc": "Darnall",
+   "zone": "Moonglade",
+   "cost_copper": 12000
+  },
+  "Brightcloth Gloves": {
+   "yaml_line": 321,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14479,
+   "pattern_binds": "tradable",
+   "pattern_skill": 225,
+   "spell": 18415,
+   "colors_wowhead": [
+    225,
+    240,
+    255,
+    270
+   ],
+   "client_buy_price_copper": 14000,
+   "dropped_by": [
+    {
+     "npc_id": 12397,
+     "npc": "Lord Kazzak",
+     "zone": "Blasted Lands",
+     "count": 55,
+     "outof": 1693,
+     "pct": 3.25,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 6109,
+     "npc": "Azuregos",
+     "zone": "Azshara",
+     "count": 41,
+     "outof": 1352,
+     "pct": 3.03,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 357,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14479",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14479",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Lord Kazzak",
+   "zone": "Blasted Lands",
+   "drop_count": 55,
+   "drop_outof": 1693
+  },
+  "Brightcloth Robe": {
+   "yaml_line": 322,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14478,
+   "pattern_binds": "tradable",
+   "pattern_skill": 225,
+   "spell": 18414,
+   "colors_wowhead": [
+    225,
+    240,
+    255,
+    270
+   ],
+   "client_buy_price_copper": 14000,
+   "dropped_by": [
+    {
+     "npc_id": 13022,
+     "npc": "Whip Lasher",
+     "zone": "Dire Maul",
+     "count": 97,
+     "outof": 3137513,
+     "pct": 0.0,
+     "elite_or_boss": false
+    },
+    {
+     "npc_id": 12397,
+     "npc": "Lord Kazzak",
+     "zone": "Blasted Lands",
+     "count": 51,
+     "outof": 1693,
+     "pct": 3.01,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 6109,
+     "npc": "Azuregos",
+     "zone": "Azshara",
+     "count": 45,
+     "outof": 1352,
+     "pct": 3.33,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 339,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14478",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14478",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Whip Lasher",
+   "zone": "Dire Maul",
+   "drop_count": 97,
+   "drop_outof": 3137513
+  },
+  "Cindercloth Gloves": {
+   "yaml_line": 323,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14476,
+   "pattern_binds": "tradable",
+   "pattern_skill": 225,
+   "spell": 18412,
+   "colors_wowhead": [
+    225,
+    240,
+    255,
+    270
+   ],
+   "client_buy_price_copper": 14000,
+   "dropped_by": [
+    {
+     "npc_id": 5861,
+     "npc": "Twilight Fire Guard",
+     "zone": "Searing Gorge",
+     "count": 128,
+     "outof": 7890,
+     "pct": 1.62,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14476",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14476",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Twilight Fire Guard",
+   "zone": "Searing Gorge",
+   "drop_count": 128,
+   "drop_outof": 7890
+  },
+  "Earthenweave Boots": {
+   "yaml_line": 324,
+   "yaml_source": "auction",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254094,
+   "pattern_binds": "tradable",
+   "pattern_skill": 225,
+   "spell": 1257472,
+   "colors_wowhead": [
+    225,
+    240,
+    255,
+    270
+   ],
+   "client_buy_price_copper": 17500,
+   "dropped_by": [
+    {
+     "npc_id": 5297,
+     "npc": "Elder Rage Scar",
+     "zone": "Feralas",
+     "count": 62,
+     "outof": 6077,
+     "pct": 1.02,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254094",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254094",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Elder Rage Scar",
+   "zone": "Feralas",
+   "drop_count": 62,
+   "drop_outof": 6077
+  },
+  "Ghostweave Gloves": {
+   "yaml_line": 325,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14477,
+   "pattern_binds": "tradable",
+   "pattern_skill": 225,
+   "spell": 18413,
+   "colors_wowhead": [
+    225,
+    240,
+    255,
+    270
+   ],
+   "client_buy_price_copper": 14000,
+   "dropped_by": [
+    {
+     "npc_id": 7864,
+     "npc": "Lingering Highborne",
+     "zone": "Azshara",
+     "count": 22,
+     "outof": 2347,
+     "pct": 0.94,
+     "elite_or_boss": false
+    },
+    {
+     "npc_id": 8538,
+     "npc": "Unseen Servant",
+     "zone": "Eastern Plaguelands",
+     "count": 19,
+     "outof": 1849,
+     "pct": 1.03,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 2,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14477",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14477",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Lingering Highborne",
+   "zone": "Azshara",
+   "drop_count": 22,
+   "drop_outof": 2347
+  },
+  "Ghostweave Vest": {
+   "yaml_line": 326,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14480,
+   "pattern_binds": "tradable",
+   "pattern_skill": 225,
+   "spell": 18416,
+   "colors_wowhead": [
+    225,
+    240,
+    255,
+    270
+   ],
+   "client_buy_price_copper": 16000,
+   "dropped_by": [
+    {
+     "npc_id": 8538,
+     "npc": "Unseen Servant",
+     "zone": "Eastern Plaguelands",
+     "count": 26,
+     "outof": 1849,
+     "pct": 1.41,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14480",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14480",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Unseen Servant",
+   "zone": "Eastern Plaguelands",
+   "drop_count": 26,
+   "drop_outof": 1849
+  },
+  "Brightcloth Cloak": {
+   "yaml_line": 327,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14484,
+   "pattern_binds": "tradable",
+   "pattern_skill": 230,
+   "spell": 18420,
+   "colors_wowhead": [
+    230,
+    245,
+    260,
+    275
+   ],
+   "client_buy_price_copper": 16000,
+   "dropped_by": [
+    {
+     "npc_id": 12397,
+     "npc": "Lord Kazzak",
+     "zone": "Blasted Lands",
+     "count": 60,
+     "outof": 1693,
+     "pct": 3.54,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 13996,
+     "npc": "Blackwing Technician",
+     "zone": "Blackwing Lair",
+     "count": 38,
+     "outof": 155661,
+     "pct": 0.02,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 6109,
+     "npc": "Azuregos",
+     "zone": "Azshara",
+     "count": 25,
+     "outof": 1352,
+     "pct": 1.85,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 346,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14484",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14484",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Lord Kazzak",
+   "zone": "Blasted Lands",
+   "drop_count": 60,
+   "drop_outof": 1693
+  },
+  "Cenarion Herb Bag": {
+   "yaml_line": 328,
+   "yaml_source": "vendor",
+   "yaml_fee": 20000,
+   "yaml_where": "Mishta (Silithus)",
+   "pattern_item": 22310,
+   "pattern_binds": "pickup",
+   "pattern_skill": 230,
+   "requires": "Requires Cenarion Circle - Friendly",
+   "spell": 27724,
+   "colors_wowhead": [
+    230,
+    245,
+    260,
+    275
+   ],
+   "client_buy_price_copper": 20000,
+   "sold_by": [
+    {
+     "npc_id": 15179,
+     "npc": "Mishta",
+     "zone": "Silithus",
+     "react_alliance_horde": [
+      0,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 18947
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=22310",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/22310",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "npc": "Mishta",
+   "zone": "Silithus",
+   "cost_copper": 20000
+  },
+  "Cindercloth Cloak": {
+   "yaml_line": 329,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14482,
+   "pattern_binds": "tradable",
+   "pattern_skill": 230,
+   "spell": 18418,
+   "colors_wowhead": [
+    230,
+    245,
+    260,
+    275
+   ],
+   "client_buy_price_copper": 16000,
+   "dropped_by": [
+    {
+     "npc_id": 7037,
+     "npc": "Thaurissan Firewalker",
+     "zone": "Burning Steppes",
+     "count": 17,
+     "outof": 1771,
+     "pct": 0.96,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14482",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14482",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Thaurissan Firewalker",
+   "zone": "Burning Steppes",
+   "drop_count": 17,
+   "drop_outof": 1771
+  },
+  "Enchanted Runecloth Bag": {
+   "yaml_line": 330,
+   "yaml_source": "vendor",
+   "yaml_fee": 20000,
+   "yaml_where": "Kania (Silithus)",
+   "pattern_item": 22308,
+   "pattern_binds": "tradable",
+   "pattern_skill": 230,
+   "spell": 27659,
+   "colors_wowhead": [
+    230,
+    245,
+    260,
+    275
+   ],
+   "client_buy_price_copper": 20000,
+   "sold_by": [
+    {
+     "npc_id": 15419,
+     "npc": "Kania",
+     "zone": "Silithus",
+     "react_alliance_horde": [
+      1,
+      0
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 21052
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=22308",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/22308",
+   "source": "vendor",
+   "grade": "sourced",
+   "npc": "Kania",
+   "zone": "Silithus",
+   "cost_copper": 20000
+  },
+  "Felcloth Pants": {
+   "yaml_line": 331,
+   "yaml_source": "vendor",
+   "yaml_fee": 16000,
+   "yaml_where": "Lorelae Wintersong (Moonglade), limited",
+   "pattern_item": 14483,
+   "pattern_binds": "pickup",
+   "pattern_skill": 230,
+   "spell": 18419,
+   "colors_wowhead": [
+    230,
+    245,
+    260,
+    275
+   ],
+   "client_buy_price_copper": 16000,
+   "sold_by": [
+    {
+     "npc_id": 12022,
+     "npc": "Lorelae Wintersong",
+     "zone": "Moonglade",
+     "react_alliance_horde": [
+      1,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 15157
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=14483",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14483",
+   "source": "vendor",
+   "grade": "sourced",
+   "npc": "Lorelae Wintersong",
+   "zone": "Moonglade",
+   "cost_copper": 16000
+  },
+  "Runecloth Gloves": {
+   "yaml_line": 332,
+   "yaml_source": "vendor",
+   "yaml_fee": 16000,
+   "yaml_where": "Qia (Winterspring), limited",
+   "pattern_item": 14481,
+   "pattern_binds": "pickup",
+   "pattern_skill": 230,
+   "spell": 18417,
+   "colors_wowhead": [
+    230,
+    245,
+    260,
+    275
+   ],
+   "client_buy_price_copper": 16000,
+   "sold_by": [
+    {
+     "npc_id": 11189,
+     "npc": "Qia",
+     "zone": "Winterspring",
+     "react_alliance_horde": [
+      1,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 14400
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=14481",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14481",
+   "source": "vendor",
+   "grade": "sourced",
+   "npc": "Qia",
+   "zone": "Winterspring",
+   "cost_copper": 16000
+  },
+  "Wizardweave Leggings": {
+   "yaml_line": 333,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14485,
+   "pattern_binds": "tradable",
+   "pattern_skill": 230,
+   "spell": 18421,
+   "colors_wowhead": [
+    230,
+    245,
+    260,
+    275
+   ],
+   "client_buy_price_copper": 16000,
+   "dropped_by": [
+    {
+     "npc_id": 8551,
+     "npc": "Dark Summoner",
+     "zone": "Eastern Plaguelands",
+     "count": 17,
+     "outof": 1537,
+     "pct": 1.11,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14485",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14485",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Dark Summoner",
+   "zone": "Eastern Plaguelands",
+   "drop_count": 17,
+   "drop_outof": 1537
+  },
+  "Mooncloth": {
+   "yaml_line": 334,
+   "yaml_source": "vendor",
+   "yaml_fee": 20000,
+   "yaml_where": "Qia (Winterspring)",
+   "pattern_item": 14526,
+   "pattern_binds": "pickup",
+   "pattern_skill": 230,
+   "spell": 18560,
+   "client_buy_price_copper": 20000,
+   "sold_by": [
+    {
+     "npc_id": 11189,
+     "npc": "Qia",
+     "zone": "Winterspring",
+     "react_alliance_horde": [
+      1,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 19000
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=14526",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14526",
+   "source": "vendor",
+   "grade": "sourced",
+   "note": "Qia, Everlook: stock unlimited on Wowhead; client base price 2g (Wowhead lists 1g 90s); pattern binds when picked up, needs Tailoring 230. Spell 18560 cooldown 3.958 days.",
+   "npc": "Qia",
+   "zone": "Winterspring",
+   "cost_copper": 20000
+  },
+  "Black Gloves": {
+   "yaml_line": 335,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254102,
+   "pattern_binds": "tradable",
+   "pattern_skill": 235,
+   "spell": 1257476,
+   "colors_wowhead": [
+    235,
+    240,
+    240,
+    240
+   ],
+   "client_buy_price_copper": 20000,
+   "dropped_by": [
+    {
+     "npc_id": 12201,
+     "npc": "Princess Theradras",
+     "zone": "Maraudon",
+     "count": 93,
+     "outof": 12296,
+     "pct": 0.76,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 13596,
+     "npc": "Rotgrip",
+     "zone": "Maraudon",
+     "count": 80,
+     "outof": 8480,
+     "pct": 0.94,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 34,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254102",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254102",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Princess Theradras",
+   "zone": "Maraudon",
+   "drop_count": 93,
+   "drop_outof": 12296
+  },
+  "Fiery Gloves": {
+   "yaml_line": 336,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254100,
+   "pattern_binds": "tradable",
+   "pattern_skill": 235,
+   "spell": 1257475,
+   "client_buy_price_copper": 20000,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254100",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254100",
+   "source": "drop",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Black Gloves, not on this pattern)",
+   "as_sibling": "Black Gloves"
+  },
+  "Frothing Gloves": {
+   "yaml_line": 337,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254098,
+   "pattern_binds": "tradable",
+   "pattern_skill": 235,
+   "spell": 1257474,
+   "client_buy_price_copper": 20000,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254098",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254098",
+   "source": "drop",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Black Gloves, not on this pattern)",
+   "as_sibling": "Black Gloves"
+  },
+  "Gilded Gloves": {
+   "yaml_line": 338,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254096,
+   "pattern_binds": "tradable",
+   "pattern_skill": 235,
+   "spell": 1257473,
+   "colors_wowhead": [
+    235,
+    240,
+    240,
+    240
+   ],
+   "client_buy_price_copper": 20000,
+   "dropped_by": [
+    {
+     "npc_id": 12201,
+     "npc": "Princess Theradras",
+     "zone": "Maraudon",
+     "count": 95,
+     "outof": 12296,
+     "pct": 0.77,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 5719,
+     "npc": "Morphaz",
+     "zone": "Sunken Temple",
+     "count": 76,
+     "outof": 7204,
+     "pct": 1.05,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 7797,
+     "npc": "Ruuzlu",
+     "zone": "Zul'Farrak",
+     "count": 70,
+     "outof": 9983,
+     "pct": 0.7,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 34,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254096",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254096",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Princess Theradras",
+   "zone": "Maraudon",
+   "drop_count": 95,
+   "drop_outof": 12296
+  },
+  "Golden Gloves": {
+   "yaml_line": 339,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254104,
+   "pattern_binds": "tradable",
+   "pattern_skill": 235,
+   "spell": 1257477,
+   "client_buy_price_copper": 20000,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254104",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254104",
+   "source": "drop",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Black Gloves, not on this pattern)",
+   "as_sibling": "Black Gloves"
+  },
+  "Radiant Gloves": {
+   "yaml_line": 340,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254106,
+   "pattern_binds": "tradable",
+   "pattern_skill": 235,
+   "spell": 1257478,
+   "client_buy_price_copper": 20000,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254106",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254106",
+   "source": "drop",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Black Gloves, not on this pattern)",
+   "as_sibling": "Black Gloves"
+  },
+  "Black Sandals": {
+   "yaml_line": 341,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "90 Merchant's Favor",
+   "pattern_item": 254114,
+   "pattern_binds": "pickup",
+   "pattern_skill": 235,
+   "requires": "Requires Honored with this faction.",
+   "spell": 1257482,
+   "client_buy_price_copper": 5875,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254114",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254114",
+   "source": "favor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Gilded Sandals, not on this pattern)",
+   "as_sibling": "Gilded Sandals"
+  },
+  "Cindercloth Pants": {
+   "yaml_line": 342,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14490,
+   "pattern_binds": "tradable",
+   "pattern_skill": 235,
+   "spell": 18434,
+   "colors_wowhead": [
+    235,
+    250,
+    265,
+    280
+   ],
+   "client_buy_price_copper": 20000,
+   "dropped_by": [
+    {
+     "npc_id": 7037,
+     "npc": "Thaurissan Firewalker",
+     "zone": "Burning Steppes",
+     "count": 16,
+     "outof": 1771,
+     "pct": 0.9,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14490",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14490",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Thaurissan Firewalker",
+   "zone": "Burning Steppes",
+   "drop_count": 16,
+   "drop_outof": 1771
+  },
+  "Cloak of Fire": {
+   "yaml_line": 343,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14486,
+   "pattern_binds": "pickup",
+   "pattern_skill": 235,
+   "spell": 18422,
+   "colors_wowhead": [
+    0,
+    0,
+    275,
+    280
+   ],
+   "client_buy_price_copper": 40000,
+   "dropped_by": [
+    {
+     "npc_id": 9026,
+     "npc": "Overmaster Pyron",
+     "zone": "Searing Gorge, Burning Steppes",
+     "count": 477,
+     "outof": 1586,
+     "pct": 30.08,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14486",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14486",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Overmaster Pyron",
+   "zone": "Searing Gorge, Burning Steppes",
+   "drop_count": 477,
+   "drop_outof": 1586
+  },
+  "Fiery Sandals": {
+   "yaml_line": 344,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "90 Merchant's Favor",
+   "pattern_item": 254112,
+   "pattern_binds": "pickup",
+   "pattern_skill": 235,
+   "requires": "Requires Honored with this faction.",
+   "spell": 1257481,
+   "client_buy_price_copper": 5875,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254112",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254112",
+   "source": "favor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Gilded Sandals, not on this pattern)",
+   "as_sibling": "Gilded Sandals"
+  },
+  "Frostweave Pants": {
+   "yaml_line": 345,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14489,
+   "pattern_binds": "tradable",
+   "pattern_skill": 235,
+   "spell": 18424,
+   "colors_wowhead": [
+    235,
+    250,
+    265,
+    280
+   ],
+   "client_buy_price_copper": 20000,
+   "dropped_by": [
+    {
+     "npc_id": 13996,
+     "npc": "Blackwing Technician",
+     "zone": "Blackwing Lair",
+     "count": 91,
+     "outof": 155661,
+     "pct": 0.06,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 11665,
+     "npc": "Lava Annihilator",
+     "zone": "Molten Core",
+     "count": 27,
+     "outof": 163265,
+     "pct": 0.02,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 9097,
+     "npc": "Scarshield Legionnaire",
+     "zone": "Blackrock Spire",
+     "count": 24,
+     "outof": 44970,
+     "pct": 0.05,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 340,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14489",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14489",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Blackwing Technician",
+   "zone": "Blackwing Lair",
+   "drop_count": 91,
+   "drop_outof": 155661
+  },
+  "Frothing Sandals": {
+   "yaml_line": 346,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "90 Merchant's Favor",
+   "pattern_item": 254110,
+   "pattern_binds": "pickup",
+   "pattern_skill": 235,
+   "requires": "Requires Honored with this faction.",
+   "spell": 1257480,
+   "client_buy_price_copper": 5875,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254110",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254110",
+   "source": "favor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Gilded Sandals, not on this pattern)",
+   "as_sibling": "Gilded Sandals"
+  },
+  "Gilded Sandals": {
+   "yaml_line": 347,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "90 Merchant's Favor",
+   "pattern_item": 254108,
+   "pattern_binds": "pickup",
+   "pattern_skill": 235,
+   "requires": "Requires Honored with this faction.",
+   "spell": 1257479,
+   "colors_wowhead": [
+    235,
+    250,
+    265,
+    280
+   ],
+   "client_buy_price_copper": 5875,
+   "sold_by": [
+    {
+     "npc_id": 248202,
+     "npc": "Jim'bek",
+     "zone": "The Barrens",
+     "react_alliance_horde": [
+      null,
+      0
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "currency": [
+       {
+        "currency_id": 3402,
+        "qty": 90
+       }
+      ]
+     }
+    },
+    {
+     "npc_id": 256735,
+     "npc": "Mivin Shadowweave",
+     "zone": "Redridge Mountains",
+     "react_alliance_horde": [
+      0,
+      null
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "currency": [
+       {
+        "currency_id": 3402,
+        "qty": 90
+       }
+      ]
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=254108",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254108",
+   "source": "favor",
+   "grade": "sourced",
+   "npc": "Jim'bek",
+   "zone": "The Barrens",
+   "cost_copper": null,
+   "cost_other": {
+    "currency": [
+     {
+      "currency_id": 3402,
+      "qty": 90
+     }
+    ]
+   }
+  },
+  "Golden Sandals": {
+   "yaml_line": 348,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "90 Merchant's Favor",
+   "pattern_item": 254116,
+   "pattern_binds": "pickup",
+   "pattern_skill": 235,
+   "requires": "Requires Honored with this faction.",
+   "spell": 1257483,
+   "client_buy_price_copper": 5875,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254116",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254116",
+   "source": "favor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Gilded Sandals, not on this pattern)",
+   "as_sibling": "Gilded Sandals"
+  },
+  "Radiant Sandals": {
+   "yaml_line": 349,
+   "yaml_source": "favor",
+   "yaml_fee": null,
+   "yaml_where": "90 Merchant's Favor",
+   "pattern_item": 254118,
+   "pattern_binds": "pickup",
+   "pattern_skill": 235,
+   "requires": "Requires Honored with this faction.",
+   "spell": 1257484,
+   "client_buy_price_copper": 5875,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254118",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254118",
+   "source": "favor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Gilded Sandals, not on this pattern)",
+   "as_sibling": "Gilded Sandals"
+  },
+  "Runecloth Boots": {
+   "yaml_line": 350,
+   "yaml_source": "vendor",
+   "yaml_fee": 20000,
+   "yaml_where": "Darnall (Moonglade), limited",
+   "pattern_item": 14488,
+   "pattern_binds": "pickup",
+   "pattern_skill": 235,
+   "spell": 18423,
+   "colors_wowhead": [
+    235,
+    250,
+    265,
+    280
+   ],
+   "client_buy_price_copper": 20000,
+   "sold_by": [
+    {
+     "npc_id": 7940,
+     "npc": "Darnall",
+     "zone": "Moonglade",
+     "react_alliance_horde": [
+      1,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 18947
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=14488",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14488",
+   "source": "vendor",
+   "grade": "sourced",
+   "npc": "Darnall",
+   "zone": "Moonglade",
+   "cost_copper": 20000
+  },
+  "Earthenweave Mantle": {
+   "yaml_line": 351,
+   "yaml_source": "auction",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254120,
+   "pattern_binds": "tradable",
+   "pattern_skill": 240,
+   "spell": 1257485,
+   "colors_wowhead": [
+    240,
+    255,
+    270,
+    285
+   ],
+   "client_buy_price_copper": 25000,
+   "dropped_by": [
+    {
+     "npc_id": 1785,
+     "npc": "Skeletal Terror",
+     "zone": "Western Plaguelands",
+     "count": 83,
+     "outof": 4765,
+     "pct": 1.74,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254120",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254120",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Skeletal Terror",
+   "zone": "Western Plaguelands",
+   "drop_count": 83,
+   "drop_outof": 4765
+  },
+  "Felcloth Boots": {
+   "yaml_line": 352,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14492,
+   "pattern_binds": "tradable",
+   "pattern_skill": 240,
+   "spell": 18437,
+   "colors_wowhead": [
+    240,
+    255,
+    270,
+    285
+   ],
+   "client_buy_price_copper": 20000,
+   "dropped_by": [
+    {
+     "npc_id": 13996,
+     "npc": "Blackwing Technician",
+     "zone": "Blackwing Lair",
+     "count": 116,
+     "outof": 155661,
+     "pct": 0.07,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 11665,
+     "npc": "Lava Annihilator",
+     "zone": "Molten Core",
+     "count": 37,
+     "outof": 163265,
+     "pct": 0.02,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 6109,
+     "npc": "Azuregos",
+     "zone": "Azshara",
+     "count": 24,
+     "outof": 1352,
+     "pct": 1.78,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 342,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14492",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14492",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Blackwing Technician",
+   "zone": "Blackwing Lair",
+   "drop_count": 116,
+   "drop_outof": 155661
+  },
+  "Runecloth Pants": {
+   "yaml_line": 353,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14491,
+   "pattern_binds": "tradable",
+   "pattern_skill": 240,
+   "spell": 18438,
+   "colors_wowhead": [
+    240,
+    255,
+    270,
+    285
+   ],
+   "client_buy_price_copper": 20000,
+   "dropped_by": [
+    {
+     "npc_id": 13996,
+     "npc": "Blackwing Technician",
+     "zone": "Blackwing Lair",
+     "count": 109,
+     "outof": 155661,
+     "pct": 0.07,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 11673,
+     "npc": "Ancient Core Hound",
+     "zone": "Molten Core",
+     "count": 38,
+     "outof": 70481,
+     "pct": 0.05,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 11668,
+     "npc": "Firelord",
+     "zone": "Molten Core",
+     "count": 27,
+     "outof": 117437,
+     "pct": 0.02,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 331,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14491",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14491",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Blackwing Technician",
+   "zone": "Blackwing Lair",
+   "drop_count": 109,
+   "drop_outof": 155661
+  },
+  "Brightcloth Pants": {
+   "yaml_line": 354,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14494,
+   "pattern_binds": "tradable",
+   "pattern_skill": 245,
+   "spell": 18439,
+   "colors_wowhead": [
+    245,
+    260,
+    275,
+    290
+   ],
+   "client_buy_price_copper": 22000,
+   "dropped_by": [
+    {
+     "npc_id": 13996,
+     "npc": "Blackwing Technician",
+     "zone": "Blackwing Lair",
+     "count": 123,
+     "outof": 155661,
+     "pct": 0.08,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 15043,
+     "npc": "Zulian Crocolisk",
+     "zone": "Zul'Gurub",
+     "count": 37,
+     "outof": 248454,
+     "pct": 0.01,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 11665,
+     "npc": "Lava Annihilator",
+     "zone": "Molten Core",
+     "count": 34,
+     "outof": 163265,
+     "pct": 0.02,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 333,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14494",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14494",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Blackwing Technician",
+   "zone": "Blackwing Lair",
+   "drop_count": 123,
+   "drop_outof": 155661
+  },
+  "Earthenweave Leggings": {
+   "yaml_line": 355,
+   "yaml_source": "auction",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254126,
+   "pattern_binds": "tradable",
+   "pattern_skill": 245,
+   "spell": 1257488,
+   "colors_wowhead": [
+    245,
+    260,
+    275,
+    290
+   ],
+   "client_buy_price_copper": 31250,
+   "dropped_by": [
+    {
+     "npc_id": 7139,
+     "npc": "Irontree Stomper",
+     "zone": "Felwood",
+     "count": 115,
+     "outof": 10969,
+     "pct": 1.05,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254126",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254126",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Irontree Stomper",
+   "zone": "Felwood",
+   "drop_count": 115,
+   "drop_outof": 10969
+  },
+  "Felcloth Hood": {
+   "yaml_line": 356,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14496,
+   "pattern_binds": "tradable",
+   "pattern_skill": 245,
+   "spell": 18442,
+   "colors_wowhead": [
+    245,
+    260,
+    275,
+    290
+   ],
+   "client_buy_price_copper": 22000,
+   "dropped_by": [
+    {
+     "npc_id": 13996,
+     "npc": "Blackwing Technician",
+     "zone": "Blackwing Lair",
+     "count": 95,
+     "outof": 155661,
+     "pct": 0.06,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 14880,
+     "npc": "Razzashi Skitterer",
+     "zone": "Zul'Gurub",
+     "count": 30,
+     "outof": 41044,
+     "pct": 0.07,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 12397,
+     "npc": "Lord Kazzak",
+     "zone": "Blasted Lands",
+     "count": 22,
+     "outof": 1693,
+     "pct": 1.3,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 336,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14496",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14496",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Blackwing Technician",
+   "zone": "Blackwing Lair",
+   "drop_count": 95,
+   "drop_outof": 155661
+  },
+  "Ghostweave Pants": {
+   "yaml_line": 357,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14495,
+   "pattern_binds": "tradable",
+   "pattern_skill": 245,
+   "spell": 18441,
+   "colors_wowhead": [
+    245,
+    260,
+    275,
+    290
+   ],
+   "client_buy_price_copper": 22000,
+   "dropped_by": [
+    {
+     "npc_id": 10384,
+     "npc": "Spectral Citizen",
+     "zone": "Stratholme",
+     "count": 74,
+     "outof": 1542,
+     "pct": 4.8,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14495",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14495",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Spectral Citizen",
+   "zone": "Stratholme",
+   "drop_count": 74,
+   "drop_outof": 1542
+  },
+  "Robe of Winter Night": {
+   "yaml_line": 358,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14493,
+   "pattern_binds": "pickup",
+   "pattern_skill": 245,
+   "spell": 18436,
+   "colors_wowhead": [
+    245,
+    260,
+    275,
+    290
+   ],
+   "client_buy_price_copper": 20000,
+   "dropped_by": [
+    {
+     "npc_id": 7437,
+     "npc": "Cobalt Mageweaver",
+     "zone": "Winterspring",
+     "count": 57,
+     "outof": 2264,
+     "pct": 2.52,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14493",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14493",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Cobalt Mageweaver",
+   "zone": "Winterspring",
+   "drop_count": 57,
+   "drop_outof": 2264
+  },
+  "Felcloth Bag": {
+   "yaml_line": 359,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "source": "unknown",
+   "note": "spell 26086, colours on Wowhead [-,-,285,290]; no source listed; Classic's pattern 21369 is not a Forever item (404)",
+   "grade": "unknown"
+  },
+  "Mooncloth Leggings": {
+   "yaml_line": 360,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14497,
+   "pattern_binds": "tradable",
+   "pattern_skill": 245,
+   "spell": 18440,
+   "colors_wowhead": [
+    245,
+    270,
+    285,
+    300
+   ],
+   "client_buy_price_copper": 22000,
+   "dropped_by": [
+    {
+     "npc_id": 11583,
+     "npc": "Nefarian",
+     "zone": "Blackwing Lair",
+     "count": 81,
+     "outof": 17318,
+     "pct": 0.47,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 6109,
+     "npc": "Azuregos",
+     "zone": "Azshara",
+     "count": 36,
+     "outof": 1352,
+     "pct": 2.66,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 14890,
+     "npc": "Taerar",
+     "zone": "Duskwood, The Hinterlands",
+     "count": 20,
+     "outof": 562,
+     "pct": 3.56,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 14888,
+     "npc": "Lethon",
+     "zone": "Duskwood, The Hinterlands",
+     "count": 11,
+     "outof": 545,
+     "pct": 2.02,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 14889,
+     "npc": "Emeriss",
+     "zone": "Duskwood, The Hinterlands",
+     "count": 9,
+     "outof": 370,
+     "pct": 2.43,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 57,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14497",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14497",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Nefarian",
+   "zone": "Blackwing Lair",
+   "drop_count": 81,
+   "drop_outof": 17318
+  },
+  "Green Winter Clothes": {
+   "yaml_line": 361,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 34261,
+   "pattern_binds": "pickup",
+   "pattern_skill": 250,
+   "spell": 44950,
+   "colors_wowhead": [
+    250,
+    250,
+    252,
+    255
+   ],
+   "client_buy_price_copper": 5000,
+   "sold_by": [
+    {
+     "npc_id": 13420,
+     "npc": "Penney Copperpinch",
+     "zone": "Orgrimmar",
+     "react_alliance_horde": [
+      null,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 4750
+     }
+    },
+    {
+     "npc_id": 13429,
+     "npc": "Nardstrum Copperpinch",
+     "zone": "Undercity",
+     "react_alliance_horde": [
+      null,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 4750
+     }
+    },
+    {
+     "npc_id": 13432,
+     "npc": "Seersa Copperpinch",
+     "zone": "Thunder Bluff",
+     "react_alliance_horde": [
+      null,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 4750
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=34261",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/34261",
+   "source": "vendor",
+   "grade": "sourced",
+   "npc": "Penney Copperpinch",
+   "zone": "Orgrimmar",
+   "cost_copper": 5000
+  },
+  "Red Winter Clothes": {
+   "yaml_line": 362,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 34319,
+   "pattern_binds": "pickup",
+   "pattern_skill": 250,
+   "spell": 44958,
+   "colors_wowhead": [
+    250,
+    250,
+    252,
+    255
+   ],
+   "client_buy_price_copper": 5000,
+   "sold_by": [
+    {
+     "npc_id": 13433,
+     "npc": "Wulmort Jinglepocket",
+     "zone": "Ironforge",
+     "react_alliance_horde": [
+      1,
+      null
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 4750
+     }
+    },
+    {
+     "npc_id": 13435,
+     "npc": "Khole Jinglepocket",
+     "zone": "Stormwind",
+     "react_alliance_horde": [
+      1,
+      null
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 4500
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=34319",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/34319",
+   "source": "vendor",
+   "grade": "sourced",
+   "npc": "Wulmort Jinglepocket",
+   "zone": "Ironforge",
+   "cost_copper": 5000
+  },
+  "Earthenweave Vest": {
+   "yaml_line": 363,
+   "yaml_source": "auction",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254122,
+   "pattern_binds": "tradable",
+   "pattern_skill": 250,
+   "spell": 1257486,
+   "colors_wowhead": [
+    250,
+    265,
+    280,
+    295
+   ],
+   "client_buy_price_copper": 31250,
+   "dropped_by": [
+    {
+     "npc_id": 7523,
+     "npc": "Suffering Highborne",
+     "zone": "Winterspring",
+     "count": 137,
+     "outof": 9415,
+     "pct": 1.46,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254122",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254122",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Suffering Highborne",
+   "zone": "Winterspring",
+   "drop_count": 137,
+   "drop_outof": 9415
+  },
+  "Ghostweave Mantle": {
+   "yaml_line": 364,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254128,
+   "pattern_binds": "tradable",
+   "pattern_skill": 250,
+   "spell": 1257489,
+   "colors_wowhead": [
+    250,
+    265,
+    280,
+    295
+   ],
+   "client_buy_price_copper": 31250,
+   "dropped_by": [
+    {
+     "npc_id": 5978,
+     "npc": "Dreadmaul Warlock",
+     "zone": "Blasted Lands",
+     "count": 8,
+     "outof": 609,
+     "pct": 1.31,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254128",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254128",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Dreadmaul Warlock",
+   "zone": "Blasted Lands",
+   "drop_count": 8,
+   "drop_outof": 609
+  },
+  "Runecloth Cuffs": {
+   "yaml_line": 365,
+   "yaml_source": "vendor",
+   "yaml_fee": 100000,
+   "yaml_where": "Pexmit (Mount Hyjal)",
+   "pattern_item": 254124,
+   "pattern_binds": "pickup",
+   "pattern_skill": 250,
+   "spell": 1257487,
+   "colors_wowhead": [
+    250,
+    265,
+    280,
+    295
+   ],
+   "client_buy_price_copper": 100000,
+   "sold_by": [
+    {
+     "npc_id": 266901,
+     "npc": "Pexmit",
+     "zone": "Mount Hyjal",
+     "react_alliance_horde": [
+      1,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 90000
+     }
+    }
+   ],
+   "quest": [
+    {
+     "id": 95769,
+     "name": "Threading a Solution",
+     "side": "Horde",
+     "requires_level": 54
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=254124",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254124",
+   "source": "vendor",
+   "grade": "sourced",
+   "note": "Also free: Horde quest Threading a Solution (95769, needs level 54): 6 Bolts of Runecloth to Mez'dan, Elderwild, Mount Hyjal. Tooltip names no reputation. Client base price 10g; Wowhead lists 9g at Pexmit.",
+   "npc": "Pexmit",
+   "zone": "Mount Hyjal",
+   "cost_copper": 100000
+  },
+  "Runecloth Headband": {
+   "yaml_line": 366,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14498,
+   "pattern_binds": "tradable",
+   "pattern_skill": 250,
+   "spell": 18444,
+   "colors_wowhead": [
+    250,
+    265,
+    280,
+    295
+   ],
+   "client_buy_price_copper": 25000,
+   "dropped_by": [
+    {
+     "npc_id": 13996,
+     "npc": "Blackwing Technician",
+     "zone": "Blackwing Lair",
+     "count": 114,
+     "outof": 155661,
+     "pct": 0.07,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 10184,
+     "npc": "Onyxia",
+     "zone": "",
+     "count": 68,
+     "outof": 37824,
+     "pct": 0.18,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 11665,
+     "npc": "Lava Annihilator",
+     "zone": "Molten Core",
+     "count": 27,
+     "outof": 163265,
+     "pct": 0.02,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 329,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14498",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14498",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Blackwing Technician",
+   "zone": "Blackwing Lair",
+   "drop_count": 114,
+   "drop_outof": 155661
+  },
+  "Ghostweave Boots": {
+   "yaml_line": 367,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254130,
+   "pattern_binds": "tradable",
+   "pattern_skill": 255,
+   "spell": 1257490,
+   "colors_wowhead": [
+    255,
+    265,
+    280,
+    295
+   ],
+   "client_buy_price_copper": 37500,
+   "dropped_by": [
+    {
+     "npc_id": 8520,
+     "npc": "Plague Ravager",
+     "zone": "Eastern Plaguelands",
+     "count": 42,
+     "outof": 2079,
+     "pct": 2.02,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254130",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254130",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Plague Ravager",
+   "zone": "Eastern Plaguelands",
+   "drop_count": 42,
+   "drop_outof": 2079
+  },
+  "Argent Boots": {
+   "yaml_line": 368,
+   "yaml_source": "vendor",
+   "yaml_fee": 22000,
+   "yaml_where": "Quartermaster Miranda Breechlock (Eastern Plaguelands)",
+   "pattern_item": 19216,
+   "pattern_binds": "pickup",
+   "pattern_skill": 255,
+   "requires": "Requires Argent Dawn - Honored",
+   "spell": 23664,
+   "colors_wowhead": [
+    255,
+    270,
+    285,
+    300
+   ],
+   "client_buy_price_copper": 22000,
+   "sold_by": [
+    {
+     "npc_id": 10856,
+     "npc": "Argent Quartermaster Hasana",
+     "zone": "Tirisfal Glades",
+     "react_alliance_horde": [
+      1,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 20900
+     }
+    },
+    {
+     "npc_id": 10857,
+     "npc": "Argent Quartermaster Lightspark",
+     "zone": "Western Plaguelands",
+     "react_alliance_horde": [
+      0,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 20964
+     }
+    },
+    {
+     "npc_id": 11536,
+     "npc": "Quartermaster Miranda Breechlock",
+     "zone": "Eastern Plaguelands",
+     "react_alliance_horde": [
+      1,
+      0
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 22129
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=19216",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/19216",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "npc": "Argent Quartermaster Hasana",
+   "zone": "Tirisfal Glades",
+   "cost_copper": 22000
+  },
+  "Big Bag of Enchantment": {
+   "yaml_line": 369,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 22309,
+   "pattern_binds": "tradable",
+   "pattern_skill": 255,
+   "spell": 27660,
+   "colors_wowhead": [
+    255,
+    270,
+    285,
+    300
+   ],
+   "client_buy_price_copper": 50000,
+   "dropped_by": [
+    {
+     "npc_id": 11487,
+     "npc": "Magister Kalendris",
+     "zone": "Dire Maul",
+     "count": 497,
+     "outof": 2743,
+     "pct": 18.12,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=22309",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/22309",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Magister Kalendris",
+   "zone": "Dire Maul",
+   "drop_count": 497,
+   "drop_outof": 2743
+  },
+  "Earthenweave Cuffs": {
+   "yaml_line": 370,
+   "yaml_source": "auction",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254132,
+   "pattern_binds": "tradable",
+   "pattern_skill": 255,
+   "spell": 1257491,
+   "colors_wowhead": [
+    255,
+    270,
+    285,
+    300
+   ],
+   "client_buy_price_copper": 37500,
+   "dropped_by": [
+    {
+     "npc_id": 12178,
+     "npc": "Tortured Druid",
+     "zone": "Silithus",
+     "count": 80,
+     "outof": 6635,
+     "pct": 1.21,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254132",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254132",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Tortured Druid",
+   "zone": "Silithus",
+   "drop_count": 80,
+   "drop_outof": 6635
+  },
+  "Mooncloth Bag": {
+   "yaml_line": 371,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14499,
+   "pattern_binds": "tradable",
+   "pattern_skill": 255,
+   "spell": 18445,
+   "colors_wowhead": [
+    255,
+    270,
+    285,
+    300
+   ],
+   "client_buy_price_copper": 30000,
+   "dropped_by": [
+    {
+     "npc_id": 13996,
+     "npc": "Blackwing Technician",
+     "zone": "Blackwing Lair",
+     "count": 97,
+     "outof": 155661,
+     "pct": 0.06,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 15043,
+     "npc": "Zulian Crocolisk",
+     "zone": "Zul'Gurub",
+     "count": 28,
+     "outof": 248454,
+     "pct": 0.01,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 9097,
+     "npc": "Scarshield Legionnaire",
+     "zone": "Blackrock Spire",
+     "count": 27,
+     "outof": 44970,
+     "pct": 0.06,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 11350,
+     "npc": "Gurubashi Axe Thrower",
+     "zone": "Zul'Gurub",
+     "count": 25,
+     "outof": 56300,
+     "pct": 0.04,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 6109,
+     "npc": "Azuregos",
+     "zone": "Azshara",
+     "count": 23,
+     "outof": 1352,
+     "pct": 1.7,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 338,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14499",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14499",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Blackwing Technician",
+   "zone": "Blackwing Lair",
+   "drop_count": 97,
+   "drop_outof": 155661
+  },
+  "Mooncloth Reagent Bag": {
+   "yaml_line": 372,
+   "yaml_source": "vendor",
+   "yaml_fee": null,
+   "yaml_where": "Dala Fairmaw (Mount Hyjal)",
+   "pattern_item": 254134,
+   "pattern_binds": "pickup",
+   "pattern_skill": 255,
+   "requires": "Requires Barkskin Burrow - Honored",
+   "spell": 1257492,
+   "colors_wowhead": [
+    255,
+    270,
+    285,
+    300
+   ],
+   "sold_by": [
+    {
+     "npc_id": 256629,
+     "npc": "Dala Fairmaw",
+     "zone": "Mount Hyjal",
+     "react_alliance_horde": [
+      -1,
+      -1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "items": [
+       {
+        "item_id": 263439,
+        "qty": 10
+       }
+      ]
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=254134",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254134",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "note": "cost 10 Deadwood Tribal Beads (item 263439); tooltip: Requires Barkskin Burrow - Honored",
+   "npc": "Dala Fairmaw",
+   "zone": "Mount Hyjal",
+   "cost_copper": null,
+   "cost_other": {
+    "items": [
+     {
+      "item_id": 263439,
+      "qty": 10
+     }
+    ]
+   }
+  },
+  "Satchel of Cenarius": {
+   "yaml_line": 373,
+   "yaml_source": "vendor",
+   "yaml_fee": 50000,
+   "yaml_where": "Mishta (Silithus)",
+   "pattern_item": 22312,
+   "pattern_binds": "pickup",
+   "pattern_skill": 255,
+   "requires": "Requires Cenarion Circle - Revered",
+   "spell": 27725,
+   "colors_wowhead": [
+    255,
+    270,
+    285,
+    300
+   ],
+   "client_buy_price_copper": 50000,
+   "wowhead_url": "https://www.wowhead.com/forever/item=22312",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/22312",
+   "source": "unknown",
+   "grade": "requirement sourced (tooltip); vendor unknown",
+   "note": "Tooltip gives the reputation requirement; Wowhead Forever lists no vendor for this pattern (pages read for Satchel, Bloodvine Boots and Vest, Flarecore Gloves and Robe, Gaea's Embrace, Sylvan Crown), so the yaml's vendor is Classic's and may not sell it yet."
+  },
+  "Wisdom of the Timbermaw": {
+   "yaml_line": 374,
+   "yaml_source": "vendor",
+   "yaml_fee": 22000,
+   "yaml_where": "Meilosh (Felwood)",
+   "pattern_item": 19215,
+   "pattern_binds": "pickup",
+   "pattern_skill": 255,
+   "requires": "Requires Timbermaw Hold - Honored",
+   "spell": 23662,
+   "colors_wowhead": [
+    255,
+    270,
+    285,
+    300
+   ],
+   "client_buy_price_copper": 22000,
+   "sold_by": [
+    {
+     "npc_id": 11557,
+     "npc": "Meilosh",
+     "zone": "Felwood",
+     "react_alliance_horde": [
+      -1,
+      -1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 20964
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=19215",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/19215",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "npc": "Meilosh",
+   "zone": "Felwood",
+   "cost_copper": 22000
+  },
+  "Wizardweave Robe": {
+   "yaml_line": 375,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14500,
+   "pattern_binds": "tradable",
+   "pattern_skill": 255,
+   "spell": 18446,
+   "colors_wowhead": [
+    255,
+    270,
+    285,
+    300
+   ],
+   "client_buy_price_copper": 30000,
+   "dropped_by": [
+    {
+     "npc_id": 8526,
+     "npc": "Dark Caster",
+     "zone": "Eastern Plaguelands",
+     "count": 26,
+     "outof": 2088,
+     "pct": 1.25,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14500",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14500",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Dark Caster",
+   "zone": "Eastern Plaguelands",
+   "drop_count": 26,
+   "drop_outof": 2088
+  },
+  "Earthenweave Crown": {
+   "yaml_line": 376,
+   "yaml_source": "auction",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254138,
+   "pattern_binds": "tradable",
+   "pattern_skill": 260,
+   "spell": 1257494,
+   "colors_wowhead": [
+    260,
+    275,
+    290,
+    305
+   ],
+   "client_buy_price_copper": 37500,
+   "dropped_by": [
+    {
+     "npc_id": 1795,
+     "npc": "Searing Ghoul",
+     "zone": "Western Plaguelands",
+     "count": 170,
+     "outof": 11780,
+     "pct": 1.44,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254138",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254138",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Searing Ghoul",
+   "zone": "Western Plaguelands",
+   "drop_count": 170,
+   "drop_outof": 11780
+  },
+  "Felcloth Robe": {
+   "yaml_line": 377,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14506,
+   "pattern_binds": "tradable",
+   "pattern_skill": 260,
+   "spell": 18451,
+   "colors_wowhead": [
+    260,
+    275,
+    290,
+    305
+   ],
+   "client_buy_price_copper": 40000,
+   "dropped_by": [
+    {
+     "npc_id": 11665,
+     "npc": "Lava Annihilator",
+     "zone": "Molten Core",
+     "count": 255,
+     "outof": 163265,
+     "pct": 0.16,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 11673,
+     "npc": "Ancient Core Hound",
+     "zone": "Molten Core",
+     "count": 250,
+     "outof": 70481,
+     "pct": 0.35,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 11668,
+     "npc": "Firelord",
+     "zone": "Molten Core",
+     "count": 220,
+     "outof": 117437,
+     "pct": 0.19,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 313,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14506",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14506",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Lava Annihilator",
+   "zone": "Molten Core",
+   "drop_count": 255,
+   "drop_outof": 163265
+  },
+  "Ghostweave Hood": {
+   "yaml_line": 378,
+   "yaml_source": "auction",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254136,
+   "pattern_binds": "tradable",
+   "pattern_skill": 260,
+   "spell": 1257493,
+   "colors_wowhead": [
+    260,
+    275,
+    290,
+    305
+   ],
+   "client_buy_price_copper": 37500,
+   "dropped_by": [
+    {
+     "npc_id": 7149,
+     "npc": "Withered Protector",
+     "zone": "Felwood",
+     "count": 4,
+     "outof": 299,
+     "pct": 1.34,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254136",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254136",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Withered Protector",
+   "zone": "Felwood",
+   "drop_count": 4,
+   "drop_outof": 299
+  },
+  "Runecloth Shoulders": {
+   "yaml_line": 379,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14504,
+   "pattern_binds": "tradable",
+   "pattern_skill": 260,
+   "spell": 18449,
+   "colors_wowhead": [
+    260,
+    275,
+    290,
+    305
+   ],
+   "client_buy_price_copper": 40000,
+   "dropped_by": [
+    {
+     "npc_id": 11665,
+     "npc": "Lava Annihilator",
+     "zone": "Molten Core",
+     "count": 285,
+     "outof": 163265,
+     "pct": 0.17,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 11673,
+     "npc": "Ancient Core Hound",
+     "zone": "Molten Core",
+     "count": 283,
+     "outof": 70481,
+     "pct": 0.4,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 12101,
+     "npc": "Lava Surger",
+     "zone": "Molten Core",
+     "count": 213,
+     "outof": 96403,
+     "pct": 0.22,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 312,
+   "contained_in_object": [
+    {
+     "id": 160845,
+     "name": "Dark Coffer",
+     "count": 6,
+     "outof": 1146
+    },
+    {
+     "id": 153464,
+     "name": "Large Solid Chest",
+     "count": 15,
+     "outof": 3319
+    }
+   ],
+   "contained_in_item": [
+    {
+     "id": 5759,
+     "name": "Thorium Lockbox",
+     "count": 10,
+     "outof": 3277
+    },
+    {
+     "id": 5760,
+     "name": "Eternium Lockbox",
+     "count": 3,
+     "outof": 386
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=14504",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14504",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Lava Annihilator",
+   "zone": "Molten Core",
+   "drop_count": 285,
+   "drop_outof": 163265
+  },
+  "Wizardweave Turban": {
+   "yaml_line": 380,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14505,
+   "pattern_binds": "tradable",
+   "pattern_skill": 260,
+   "spell": 18450,
+   "colors_wowhead": [
+    260,
+    275,
+    290,
+    305
+   ],
+   "client_buy_price_copper": 40000,
+   "dropped_by": [
+    {
+     "npc_id": 8526,
+     "npc": "Dark Caster",
+     "zone": "Eastern Plaguelands",
+     "count": 28,
+     "outof": 2088,
+     "pct": 1.34,
+     "elite_or_boss": false
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14505",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14505",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Dark Caster",
+   "zone": "Eastern Plaguelands",
+   "drop_count": 28,
+   "drop_outof": 2088
+  },
+  "Felcloth Shoulders": {
+   "yaml_line": 381,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14508,
+   "pattern_binds": "tradable",
+   "pattern_skill": 265,
+   "spell": 18453,
+   "colors_wowhead": [
+    265,
+    280,
+    295,
+    310
+   ],
+   "client_buy_price_copper": 60000,
+   "dropped_by": [
+    {
+     "npc_id": 11673,
+     "npc": "Ancient Core Hound",
+     "zone": "Molten Core",
+     "count": 254,
+     "outof": 70481,
+     "pct": 0.36,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 12101,
+     "npc": "Lava Surger",
+     "zone": "Molten Core",
+     "count": 225,
+     "outof": 96403,
+     "pct": 0.23,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 11665,
+     "npc": "Lava Annihilator",
+     "zone": "Molten Core",
+     "count": 221,
+     "outof": 163265,
+     "pct": 0.14,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 312,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14508",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14508",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Ancient Core Hound",
+   "zone": "Molten Core",
+   "drop_count": 254,
+   "drop_outof": 70481
+  },
+  "Gordok Ogre Suit": {
+   "yaml_line": 382,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "source": "quest",
+   "note": "taught by the quest The Gordok Ogre Suit (5518 / 5519, Dire Maul North); Wowhead colours [-,285,290,295]",
+   "grade": "sourced"
+  },
+  "Mooncloth Vest": {
+   "yaml_line": 383,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14501,
+   "pattern_binds": "tradable",
+   "pattern_skill": 270,
+   "spell": 18447,
+   "colors_wowhead": [
+    270,
+    285,
+    300,
+    315
+   ],
+   "client_buy_price_copper": 30000,
+   "dropped_by": [
+    {
+     "npc_id": 11583,
+     "npc": "Nefarian",
+     "zone": "Blackwing Lair",
+     "count": 80,
+     "outof": 17318,
+     "pct": 0.46,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 6109,
+     "npc": "Azuregos",
+     "zone": "Azshara",
+     "count": 43,
+     "outof": 1352,
+     "pct": 3.18,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 14887,
+     "npc": "Ysondre",
+     "zone": "Duskwood, The Hinterlands",
+     "count": 18,
+     "outof": 430,
+     "pct": 4.19,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 14888,
+     "npc": "Lethon",
+     "zone": "Duskwood, The Hinterlands",
+     "count": 16,
+     "outof": 545,
+     "pct": 2.94,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 14890,
+     "npc": "Taerar",
+     "zone": "Duskwood, The Hinterlands",
+     "count": 14,
+     "outof": 562,
+     "pct": 2.49,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 66,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14501",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14501",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Nefarian",
+   "zone": "Blackwing Lair",
+   "drop_count": 80,
+   "drop_outof": 17318
+  },
+  "Mooncloth Boots": {
+   "yaml_line": 384,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "source": "quest",
+   "note": "spell 19435 is the reward of quest Sacred Cloth (6032); Wowhead colours [-,285,300,315]",
+   "grade": "sourced"
+  },
+  "Mooncloth Robe": {
+   "yaml_line": 385,
+   "yaml_source": "vendor",
+   "yaml_fee": 40000,
+   "yaml_where": "Shen'dralar Provisioner (Dire Maul)",
+   "pattern_item": 18487,
+   "pattern_binds": "tradable",
+   "pattern_skill": 275,
+   "spell": 22902,
+   "colors_wowhead": [
+    275,
+    290,
+    305,
+    320
+   ],
+   "client_buy_price_copper": 40000,
+   "dropped_by": [
+    {
+     "npc_id": 11457,
+     "npc": "Wildspawn Hellcaller",
+     "zone": "Dire Maul",
+     "count": 10,
+     "outof": 1296,
+     "pct": 0.77,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=18487",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/18487",
+   "source": "drop",
+   "grade": "sourced",
+   "note": "yaml had Shen'dralar Provisioner 4g: Wowhead Forever has no vendor; drop only (n small). Tradable.",
+   "npc": "Wildspawn Hellcaller",
+   "zone": "Dire Maul",
+   "drop_count": 10,
+   "drop_outof": 1296
+  },
+  "Mooncloth Shoulders": {
+   "yaml_line": 386,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14507,
+   "pattern_binds": "tradable",
+   "pattern_skill": 275,
+   "spell": 18448,
+   "colors_wowhead": [
+    275,
+    290,
+    305,
+    320
+   ],
+   "client_buy_price_copper": 40000,
+   "dropped_by": [
+    {
+     "npc_id": 11583,
+     "npc": "Nefarian",
+     "zone": "Blackwing Lair",
+     "count": 76,
+     "outof": 17324,
+     "pct": 0.44,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 6109,
+     "npc": "Azuregos",
+     "zone": "Azshara",
+     "count": 30,
+     "outof": 1352,
+     "pct": 2.22,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 14888,
+     "npc": "Lethon",
+     "zone": "Duskwood, The Hinterlands",
+     "count": 18,
+     "outof": 545,
+     "pct": 3.3,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 14890,
+     "npc": "Taerar",
+     "zone": "Duskwood, The Hinterlands",
+     "count": 15,
+     "outof": 562,
+     "pct": 2.67,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 13996,
+     "npc": "Blackwing Technician",
+     "zone": "Blackwing Lair",
+     "count": 8,
+     "outof": 155588,
+     "pct": 0.01,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 63,
+   "contained_in_object": [
+    {
+     "id": 153469,
+     "name": "Large Mithril Bound Chest",
+     "count": 3,
+     "outof": 1255
+    },
+    {
+     "id": 153464,
+     "name": "Large Solid Chest",
+     "count": 3,
+     "outof": 6552
+    }
+   ],
+   "contained_in_item": [
+    {
+     "id": 5760,
+     "name": "Eternium Lockbox",
+     "count": 1,
+     "outof": 386
+    },
+    {
+     "id": 19296,
+     "name": "Greater Darkmoon Prize",
+     "count": 1,
+     "outof": 150
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=14507",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14507",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Nefarian",
+   "zone": "Blackwing Lair",
+   "drop_count": 76,
+   "drop_outof": 17324
+  },
+  "Cloak of Warding": {
+   "yaml_line": 387,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 18418,
+   "pattern_binds": "pickup",
+   "pattern_skill": 280,
+   "spell": 22870,
+   "colors_wowhead": [
+    280,
+    295,
+    310,
+    325
+   ],
+   "client_buy_price_copper": 40000,
+   "contained_in_object": [
+    {
+     "id": 179501,
+     "name": "Knot Thimblejack's Cache",
+     "count": 98,
+     "outof": 849
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=18418",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/18418",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Knot Thimblejack's Cache",
+   "drop_count": 98,
+   "drop_outof": 849
+  },
+  "Felcloth Gloves": {
+   "yaml_line": 388,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 18415,
+   "pattern_binds": "pickup",
+   "pattern_skill": 280,
+   "spell": 22867,
+   "colors_wowhead": [
+    280,
+    295,
+    310,
+    325
+   ],
+   "client_buy_price_copper": 40000,
+   "contained_in_object": [
+    {
+     "id": 179501,
+     "name": "Knot Thimblejack's Cache",
+     "count": 89,
+     "outof": 849
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=18415",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/18415",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Knot Thimblejack's Cache",
+   "drop_count": 89,
+   "drop_outof": 849
+  },
+  "Inferno Gloves": {
+   "yaml_line": 389,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 18416,
+   "pattern_binds": "pickup",
+   "pattern_skill": 280,
+   "spell": 22868,
+   "colors_wowhead": [
+    280,
+    295,
+    310,
+    325
+   ],
+   "client_buy_price_copper": 40000,
+   "contained_in_object": [
+    {
+     "id": 179501,
+     "name": "Knot Thimblejack's Cache",
+     "count": 77,
+     "outof": 849
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=18416",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/18416",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Knot Thimblejack's Cache",
+   "drop_count": 77,
+   "drop_outof": 849
+  },
+  "Mooncloth Circlet": {
+   "yaml_line": 390,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14509,
+   "pattern_binds": "tradable",
+   "pattern_skill": 280,
+   "spell": 18452,
+   "colors_wowhead": [
+    280,
+    295,
+    310,
+    325
+   ],
+   "client_buy_price_copper": 60000,
+   "dropped_by": [
+    {
+     "npc_id": 11583,
+     "npc": "Nefarian",
+     "zone": "Blackwing Lair",
+     "count": 40,
+     "outof": 17318,
+     "pct": 0.23,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 6109,
+     "npc": "Azuregos",
+     "zone": "Azshara",
+     "count": 30,
+     "outof": 1352,
+     "pct": 2.22,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 14887,
+     "npc": "Ysondre",
+     "zone": "Duskwood, The Hinterlands",
+     "count": 10,
+     "outof": 430,
+     "pct": 2.33,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 14890,
+     "npc": "Taerar",
+     "zone": "Duskwood, The Hinterlands",
+     "count": 9,
+     "outof": 562,
+     "pct": 1.6,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 10464,
+     "npc": "Wailing Banshee",
+     "zone": "Stratholme",
+     "count": 4,
+     "outof": 19879,
+     "pct": 0.02,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 53,
+   "contained_in_item": [
+    {
+     "id": 5760,
+     "name": "Eternium Lockbox",
+     "count": 1,
+     "outof": 386
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=14509",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14509",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Nefarian",
+   "zone": "Blackwing Lair",
+   "drop_count": 40,
+   "drop_outof": 17318
+  },
+  "Mooncloth Gloves": {
+   "yaml_line": 391,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 18417,
+   "pattern_binds": "pickup",
+   "pattern_skill": 280,
+   "spell": 22869,
+   "colors_wowhead": [
+    280,
+    295,
+    310,
+    325
+   ],
+   "client_buy_price_copper": 40000,
+   "contained_in_object": [
+    {
+     "id": 179501,
+     "name": "Knot Thimblejack's Cache",
+     "count": 109,
+     "outof": 849
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=18417",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/18417",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Knot Thimblejack's Cache",
+   "drop_count": 109,
+   "drop_outof": 849
+  },
+  "Swarmtender's Gloves": {
+   "yaml_line": 392,
+   "yaml_source": "vendor",
+   "yaml_fee": 75000,
+   "yaml_where": "Mishta (Silithus)",
+   "pattern_item": 275583,
+   "pattern_binds": "pickup",
+   "pattern_skill": 285,
+   "requires": "Requires Cenarion Circle - Friendly",
+   "spell": 1297123,
+   "colors_wowhead": [
+    285,
+    290,
+    292,
+    295
+   ],
+   "client_buy_price_copper": 75000,
+   "sold_by": [
+    {
+     "npc_id": 15179,
+     "npc": "Mishta",
+     "zone": "Silithus",
+     "react_alliance_horde": [
+      0,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 71052
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=275583",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/275583",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "npc": "Mishta",
+   "zone": "Silithus",
+   "cost_copper": 75000
+  },
+  "Venomspew Gloves": {
+   "yaml_line": 393,
+   "yaml_source": "vendor",
+   "yaml_fee": 75000,
+   "yaml_where": "Mishta (Silithus)",
+   "pattern_item": 275580,
+   "pattern_binds": "pickup",
+   "pattern_skill": 285,
+   "requires": "Requires Cenarion Circle - Friendly",
+   "spell": 1297120,
+   "colors_wowhead": [
+    285,
+    290,
+    292,
+    295
+   ],
+   "client_buy_price_copper": 75000,
+   "sold_by": [
+    {
+     "npc_id": 15179,
+     "npc": "Mishta",
+     "zone": "Silithus",
+     "react_alliance_horde": [
+      0,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 71052
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=275580",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/275580",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "npc": "Mishta",
+   "zone": "Silithus",
+   "cost_copper": 75000
+  },
+  "Runed Stygian Belt": {
+   "yaml_line": 394,
+   "yaml_source": "auction",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 20548,
+   "pattern_binds": "tradable",
+   "pattern_skill": 285,
+   "spell": 24902,
+   "colors_wowhead": [
+    285,
+    300,
+    315,
+    330
+   ],
+   "client_buy_price_copper": 40000,
+   "contained_in_item": [
+    {
+     "id": 20469,
+     "name": "Decoded True Believer Clippings",
+     "count": 17,
+     "outof": 306
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=20548",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/20548",
+   "source": "drop",
+   "grade": "sourced",
+   "note": "from Decoded True Believer Clippings (item 20469), not a creature drop",
+   "npc": "Decoded True Believer Clippings",
+   "drop_count": 17,
+   "drop_outof": 306
+  },
+  "Runed Stygian Boots": {
+   "yaml_line": 395,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 20547,
+   "pattern_binds": "tradable",
+   "pattern_skill": 285,
+   "spell": 24903,
+   "colors_wowhead": [
+    285,
+    300,
+    315,
+    330
+   ],
+   "client_buy_price_copper": 40000,
+   "contained_in_item": [
+    {
+     "id": 20469,
+     "name": "Decoded True Believer Clippings",
+     "count": 4,
+     "outof": 306
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=20547",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/20547",
+   "source": "drop",
+   "grade": "sourced",
+   "note": "from Decoded True Believer Clippings (item 20469), not a creature drop",
+   "npc": "Decoded True Believer Clippings",
+   "drop_count": 4,
+   "drop_outof": 306
+  },
+  "Runed Stygian Leggings": {
+   "yaml_line": 396,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 20546,
+   "pattern_binds": "tradable",
+   "pattern_skill": 285,
+   "spell": 24901,
+   "colors_wowhead": [
+    285,
+    300,
+    315,
+    330
+   ],
+   "client_buy_price_copper": 40000,
+   "contained_in_item": [
+    {
+     "id": 20469,
+     "name": "Decoded True Believer Clippings",
+     "count": 15,
+     "outof": 306
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=20546",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/20546",
+   "source": "drop",
+   "grade": "sourced",
+   "note": "from Decoded True Believer Clippings (item 20469), not a creature drop",
+   "npc": "Decoded True Believer Clippings",
+   "drop_count": 15,
+   "drop_outof": 306
+  },
+  "Swarmtender's Cord": {
+   "yaml_line": 397,
+   "yaml_source": "vendor",
+   "yaml_fee": 75000,
+   "yaml_where": "Mishta (Silithus)",
+   "pattern_item": 275584,
+   "pattern_binds": "pickup",
+   "pattern_skill": 290,
+   "requires": "Requires Cenarion Circle - Honored",
+   "spell": 1297124,
+   "colors_wowhead": [
+    290,
+    295,
+    297,
+    300
+   ],
+   "client_buy_price_copper": 75000,
+   "sold_by": [
+    {
+     "npc_id": 15179,
+     "npc": "Mishta",
+     "zone": "Silithus",
+     "react_alliance_horde": [
+      0,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 71052
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=275584",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/275584",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "npc": "Mishta",
+   "zone": "Silithus",
+   "cost_copper": 75000
+  },
+  "Venomspew Cord": {
+   "yaml_line": 398,
+   "yaml_source": "vendor",
+   "yaml_fee": 75000,
+   "yaml_where": "Mishta (Silithus)",
+   "pattern_item": 275581,
+   "pattern_binds": "pickup",
+   "pattern_skill": 290,
+   "requires": "Requires Cenarion Circle - Honored",
+   "spell": 1297121,
+   "colors_wowhead": [
+    290,
+    295,
+    297,
+    300
+   ],
+   "client_buy_price_copper": 75000,
+   "sold_by": [
+    {
+     "npc_id": 15179,
+     "npc": "Mishta",
+     "zone": "Silithus",
+     "react_alliance_horde": [
+      0,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 71052
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=275581",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/275581",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "npc": "Mishta",
+   "zone": "Silithus",
+   "cost_copper": 75000
+  },
+  "Mantle of the Timbermaw": {
+   "yaml_line": 399,
+   "yaml_source": "vendor",
+   "yaml_fee": 40000,
+   "yaml_where": "Meilosh (Felwood)",
+   "pattern_item": 19218,
+   "pattern_binds": "pickup",
+   "pattern_skill": 290,
+   "requires": "Requires Timbermaw Hold - Revered",
+   "spell": 23663,
+   "colors_wowhead": [
+    290,
+    305,
+    319,
+    334
+   ],
+   "client_buy_price_copper": 40000,
+   "sold_by": [
+    {
+     "npc_id": 11557,
+     "npc": "Meilosh",
+     "zone": "Felwood",
+     "react_alliance_horde": [
+      -1,
+      -1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 38117
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=19218",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/19218",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "npc": "Meilosh",
+   "zone": "Felwood",
+   "cost_copper": 40000
+  },
+  "Argent Shoulders": {
+   "yaml_line": 400,
+   "yaml_source": "vendor",
+   "yaml_fee": 40000,
+   "yaml_where": "Quartermaster Miranda Breechlock (Eastern Plaguelands)",
+   "pattern_item": 19217,
+   "pattern_binds": "pickup",
+   "pattern_skill": 290,
+   "requires": "Requires Argent Dawn - Revered",
+   "spell": 23665,
+   "colors_wowhead": [
+    290,
+    305,
+    320,
+    335
+   ],
+   "client_buy_price_copper": 40000,
+   "sold_by": [
+    {
+     "npc_id": 10856,
+     "npc": "Argent Quartermaster Hasana",
+     "zone": "Tirisfal Glades",
+     "react_alliance_horde": [
+      1,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 38000
+     }
+    },
+    {
+     "npc_id": 10857,
+     "npc": "Argent Quartermaster Lightspark",
+     "zone": "Western Plaguelands",
+     "react_alliance_horde": [
+      0,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 38117
+     }
+    },
+    {
+     "npc_id": 11536,
+     "npc": "Quartermaster Miranda Breechlock",
+     "zone": "Eastern Plaguelands",
+     "react_alliance_horde": [
+      1,
+      0
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 40235
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=19217",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/19217",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "npc": "Argent Quartermaster Hasana",
+   "zone": "Tirisfal Glades",
+   "cost_copper": 40000
+  },
+  "Swarmtender's Footpads": {
+   "yaml_line": 401,
+   "yaml_source": "vendor",
+   "yaml_fee": 75000,
+   "yaml_where": "Mishta (Silithus)",
+   "pattern_item": 275585,
+   "pattern_binds": "pickup",
+   "pattern_skill": 295,
+   "requires": "Requires Cenarion Circle - Honored",
+   "spell": 1297125,
+   "colors_wowhead": [
+    295,
+    295,
+    297,
+    300
+   ],
+   "client_buy_price_copper": 75000,
+   "sold_by": [
+    {
+     "npc_id": 15179,
+     "npc": "Mishta",
+     "zone": "Silithus",
+     "react_alliance_horde": [
+      0,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 71052
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=275585",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/275585",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "npc": "Mishta",
+   "zone": "Silithus",
+   "cost_copper": 75000
+  },
+  "Venomspew Footpads": {
+   "yaml_line": 402,
+   "yaml_source": "vendor",
+   "yaml_fee": 75000,
+   "yaml_where": "Mishta (Silithus)",
+   "pattern_item": 275582,
+   "pattern_binds": "pickup",
+   "pattern_skill": 295,
+   "requires": "Requires Cenarion Circle - Honored",
+   "spell": 1297122,
+   "colors_wowhead": [
+    295,
+    295,
+    297,
+    300
+   ],
+   "client_buy_price_copper": 75000,
+   "sold_by": [
+    {
+     "npc_id": 15179,
+     "npc": "Mishta",
+     "zone": "Silithus",
+     "react_alliance_horde": [
+      0,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 71052
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=275582",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/275582",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "npc": "Mishta",
+   "zone": "Silithus",
+   "cost_copper": 75000
+  },
+  "Belt of the Archmage": {
+   "yaml_line": 403,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 18414,
+   "pattern_binds": "tradable",
+   "pattern_skill": 295,
+   "spell": 22866,
+   "colors_wowhead": [
+    295,
+    310,
+    325,
+    340
+   ],
+   "client_buy_price_copper": 120000,
+   "contained_in_object": [
+    {
+     "id": 179501,
+     "name": "Knot Thimblejack's Cache",
+     "count": 16,
+     "outof": 849
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=18414",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/18414",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Knot Thimblejack's Cache",
+   "drop_count": 16,
+   "drop_outof": 849
+  },
+  "Gloves of Spell Mastery": {
+   "yaml_line": 404,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14511,
+   "pattern_binds": "tradable",
+   "pattern_skill": 295,
+   "spell": 18454,
+   "colors_wowhead": [
+    295,
+    310,
+    325,
+    340
+   ],
+   "client_buy_price_copper": 60000,
+   "dropped_by": [
+    {
+     "npc_id": 11583,
+     "npc": "Nefarian",
+     "zone": "Blackwing Lair",
+     "count": 42,
+     "outof": 17324,
+     "pct": 0.24,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 6109,
+     "npc": "Azuregos",
+     "zone": "Azshara",
+     "count": 12,
+     "outof": 1352,
+     "pct": 0.89,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 14888,
+     "npc": "Lethon",
+     "zone": "Duskwood, The Hinterlands",
+     "count": 9,
+     "outof": 545,
+     "pct": 1.65,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 55,
+   "contained_in_item": [
+    {
+     "id": 5760,
+     "name": "Eternium Lockbox",
+     "count": 2,
+     "outof": 2600
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=14511",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14511",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Nefarian",
+   "zone": "Blackwing Lair",
+   "drop_count": 42,
+   "drop_outof": 17324
+  },
+  "Robe of the Archmage": {
+   "yaml_line": 405,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14513,
+   "pattern_binds": "tradable",
+   "pattern_skill": 295,
+   "spell": 18457,
+   "colors_wowhead": [
+    295,
+    310,
+    325,
+    340
+   ],
+   "client_buy_price_copper": 60000,
+   "dropped_by": [
+    {
+     "npc_id": 9264,
+     "npc": "Firebrand Pyromancer",
+     "zone": "Blackrock Spire",
+     "count": 618,
+     "outof": 3240,
+     "pct": 19.07,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14513",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14513",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Firebrand Pyromancer",
+   "zone": "Blackrock Spire",
+   "drop_count": 618,
+   "drop_outof": 3240
+  },
+  "Robe of the Void": {
+   "yaml_line": 406,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14514,
+   "pattern_binds": "tradable",
+   "pattern_skill": 295,
+   "spell": 18458,
+   "colors_wowhead": [
+    295,
+    310,
+    325,
+    340
+   ],
+   "client_buy_price_copper": 60000,
+   "dropped_by": [
+    {
+     "npc_id": 1853,
+     "npc": "Darkmaster Gandling",
+     "zone": "Scholomance",
+     "count": 1710,
+     "outof": 19950,
+     "pct": 8.57,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14514",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14514",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Darkmaster Gandling",
+   "zone": "Scholomance",
+   "drop_count": 1710,
+   "drop_outof": 19950
+  },
+  "Truefaith Vestments": {
+   "yaml_line": 407,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14512,
+   "pattern_binds": "tradable",
+   "pattern_skill": 295,
+   "spell": 18456,
+   "colors_wowhead": [
+    295,
+    310,
+    325,
+    340
+   ],
+   "client_buy_price_copper": 60000,
+   "dropped_by": [
+    {
+     "npc_id": 10812,
+     "npc": "Grand Crusader Dathrohan",
+     "zone": "Stratholme",
+     "count": 1153,
+     "outof": 13153,
+     "pct": 8.77,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14512",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14512",
+   "source": "drop",
+   "grade": "sourced",
+   "note": "Grand Crusader Dathrohan, Stratholme: 1153/13153 = 8.77%. Pattern is tradable (no bind line).",
+   "npc": "Grand Crusader Dathrohan",
+   "zone": "Stratholme",
+   "drop_count": 1153,
+   "drop_outof": 13153
+  },
+  "Loom": {
+   "yaml_line": 408,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 273124,
+   "pattern_binds": "tradable",
+   "pattern_skill": 300,
+   "spell": 1263080,
+   "colors_wowhead": [
+    300,
+    300,
+    300,
+    300
+   ],
+   "client_buy_price_copper": 480000,
+   "dropped_by": [
+    {
+     "npc_id": 10436,
+     "npc": "Baroness Anastari",
+     "zone": "Stratholme",
+     "count": 1275,
+     "outof": 19401,
+     "pct": 6.57,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=273124",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/273124",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Baroness Anastari",
+   "zone": "Stratholme",
+   "drop_count": 1275,
+   "drop_outof": 19401
+  },
+  "Cloak of Earth and Sky": {
+   "yaml_line": 409,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 279319,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "spell": 1306544,
+   "colors_wowhead": [
+    300,
+    310,
+    317,
+    325
+   ],
+   "client_buy_price_copper": 500000,
+   "dropped_by": [
+    {
+     "npc_id": 256478,
+     "npc": "Druid of the Claw",
+     "zone": "Hyjal Summit",
+     "count": 5,
+     "outof": 2888,
+     "pct": 0.17,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 260152,
+     "npc": "Frost Elemental",
+     "zone": "The Barrow Deeps",
+     "count": 5,
+     "outof": 28184,
+     "pct": 0.02,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 253745,
+     "npc": "Steelbark Ancient",
+     "zone": "Hyjal Summit",
+     "count": 3,
+     "outof": 690,
+     "pct": 0.43,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 267532,
+     "npc": "Blackmaw Shaman",
+     "zone": "The Barrow Deeps",
+     "count": 3,
+     "outof": 2422,
+     "pct": 0.12,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 256502,
+     "npc": "Frostsaber",
+     "zone": "Hyjal Summit",
+     "count": 2,
+     "outof": 1299,
+     "pct": 0.15,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 20,
+   "wowhead_url": "https://www.wowhead.com/forever/item=279319",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/279319",
+   "source": "drop",
+   "grade": "sourced",
+   "note": "binds when picked up; drops from elite creatures in Hyjal Summit and The Barrow Deeps (19 to 28 creatures listed, each under 1%); client buy price 50g but no vendor listed",
+   "npc": "Druid of the Claw",
+   "zone": "Hyjal Summit",
+   "drop_count": 5,
+   "drop_outof": 2888
+  },
+  "Fel Cape": {
+   "yaml_line": 410,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 279318,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "spell": 1306543,
+   "colors_wowhead": [
+    300,
+    310,
+    317,
+    325
+   ],
+   "client_buy_price_copper": 500000,
+   "dropped_by": [
+    {
+     "npc_id": 260152,
+     "npc": "Frost Elemental",
+     "zone": "The Barrow Deeps",
+     "count": 11,
+     "outof": 28184,
+     "pct": 0.04,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 256478,
+     "npc": "Druid of the Claw",
+     "zone": "Hyjal Summit",
+     "count": 5,
+     "outof": 2888,
+     "pct": 0.17,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 256502,
+     "npc": "Frostsaber",
+     "zone": "Hyjal Summit",
+     "count": 5,
+     "outof": 1299,
+     "pct": 0.38,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 256477,
+     "npc": "Druid of the Talon",
+     "zone": "Hyjal Summit",
+     "count": 2,
+     "outof": 338,
+     "pct": 0.59,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 260455,
+     "npc": "Doomed Naturalist",
+     "zone": "The Barrow Deeps",
+     "count": 2,
+     "outof": 1164,
+     "pct": 0.17,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 28,
+   "wowhead_url": "https://www.wowhead.com/forever/item=279318",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/279318",
+   "source": "drop",
+   "grade": "sourced",
+   "note": "binds when picked up; drops from elite creatures in Hyjal Summit and The Barrow Deeps (19 to 28 creatures listed, each under 1%); client buy price 50g but no vendor listed",
+   "npc": "Frost Elemental",
+   "zone": "The Barrow Deeps",
+   "drop_count": 11,
+   "drop_outof": 28184
+  },
+  "Felblood Soul Bag": {
+   "yaml_line": 411,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 279320,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "spell": 1306545,
+   "colors_wowhead": [
+    300,
+    310,
+    317,
+    325
+   ],
+   "client_buy_price_copper": 500000,
+   "dropped_by": [
+    {
+     "npc_id": 260152,
+     "npc": "Frost Elemental",
+     "zone": "The Barrow Deeps",
+     "count": 9,
+     "outof": 28184,
+     "pct": 0.03,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 271405,
+     "npc": "Legashi Spiritcaller",
+     "zone": "The Barrow Deeps",
+     "count": 3,
+     "outof": 1993,
+     "pct": 0.15,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 263338,
+     "npc": "Rotting Keeper",
+     "zone": "Hyjal Summit",
+     "count": 2,
+     "outof": 2049,
+     "pct": 0.1,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 265272,
+     "npc": "Blackthorne Ranger",
+     "zone": "Hyjal Summit",
+     "count": 2,
+     "outof": 1283,
+     "pct": 0.16,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 267968,
+     "npc": "Vor'danaar Sentinel",
+     "zone": "The Barrow Deeps",
+     "count": 2,
+     "outof": 1791,
+     "pct": 0.11,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 19,
+   "wowhead_url": "https://www.wowhead.com/forever/item=279320",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/279320",
+   "source": "drop",
+   "grade": "sourced",
+   "note": "binds when picked up; drops from elite creatures in Hyjal Summit and The Barrow Deeps (19 to 28 creatures listed, each under 1%); client buy price 50g but no vendor listed",
+   "npc": "Frost Elemental",
+   "zone": "The Barrow Deeps",
+   "drop_count": 9,
+   "drop_outof": 28184
+  },
+  "Mana-infused Cord": {
+   "yaml_line": 412,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 279316,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "spell": 1306541,
+   "colors_wowhead": [
+    300,
+    310,
+    317,
+    325
+   ],
+   "client_buy_price_copper": 500000,
+   "dropped_by": [
+    {
+     "npc_id": 260152,
+     "npc": "Frost Elemental",
+     "zone": "The Barrow Deeps",
+     "count": 11,
+     "outof": 28184,
+     "pct": 0.04,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 256478,
+     "npc": "Druid of the Claw",
+     "zone": "Hyjal Summit",
+     "count": 5,
+     "outof": 2888,
+     "pct": 0.17,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 266590,
+     "npc": "Deepscar Yeti",
+     "zone": "The Barrow Deeps",
+     "count": 3,
+     "outof": 1273,
+     "pct": 0.24,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 266598,
+     "npc": "Deepscar Brute",
+     "zone": "The Barrow Deeps",
+     "count": 3,
+     "outof": 1776,
+     "pct": 0.17,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 265272,
+     "npc": "Blackthorne Ranger",
+     "zone": "Hyjal Summit",
+     "count": 2,
+     "outof": 1283,
+     "pct": 0.16,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 23,
+   "wowhead_url": "https://www.wowhead.com/forever/item=279316",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/279316",
+   "source": "drop",
+   "grade": "sourced",
+   "note": "binds when picked up; drops from elite creatures in Hyjal Summit and The Barrow Deeps (19 to 28 creatures listed, each under 1%); client buy price 50g but no vendor listed",
+   "npc": "Frost Elemental",
+   "zone": "The Barrow Deeps",
+   "drop_count": 11,
+   "drop_outof": 28184
+  },
+  "Rime-encrusted Boots": {
+   "yaml_line": 413,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 279317,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "spell": 1306542,
+   "colors_wowhead": [
+    300,
+    310,
+    317,
+    325
+   ],
+   "client_buy_price_copper": 500000,
+   "dropped_by": [
+    {
+     "npc_id": 256478,
+     "npc": "Druid of the Claw",
+     "zone": "Hyjal Summit",
+     "count": 10,
+     "outof": 2888,
+     "pct": 0.35,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 260152,
+     "npc": "Frost Elemental",
+     "zone": "The Barrow Deeps",
+     "count": 9,
+     "outof": 28184,
+     "pct": 0.03,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 263338,
+     "npc": "Rotting Keeper",
+     "zone": "Hyjal Summit",
+     "count": 3,
+     "outof": 2049,
+     "pct": 0.15,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 271418,
+     "npc": "Fel Imp",
+     "zone": "The Barrow Deeps",
+     "count": 3,
+     "outof": 685,
+     "pct": 0.44,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 256502,
+     "npc": "Frostsaber",
+     "zone": "Hyjal Summit",
+     "count": 2,
+     "outof": 1299,
+     "pct": 0.15,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 26,
+   "wowhead_url": "https://www.wowhead.com/forever/item=279317",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/279317",
+   "source": "drop",
+   "grade": "sourced",
+   "note": "binds when picked up; drops from elite creatures in Hyjal Summit and The Barrow Deeps (19 to 28 creatures listed, each under 1%); client buy price 50g but no vendor listed",
+   "npc": "Druid of the Claw",
+   "zone": "Hyjal Summit",
+   "drop_count": 10,
+   "drop_outof": 2888
+  },
+  "Robes of Fiery Devastation": {
+   "yaml_line": 414,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 279315,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "spell": 1306540,
+   "colors_wowhead": [
+    300,
+    310,
+    317,
+    325
+   ],
+   "client_buy_price_copper": 500000,
+   "dropped_by": [
+    {
+     "npc_id": 260152,
+     "npc": "Frost Elemental",
+     "zone": "The Barrow Deeps",
+     "count": 8,
+     "outof": 28184,
+     "pct": 0.03,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 263338,
+     "npc": "Rotting Keeper",
+     "zone": "Hyjal Summit",
+     "count": 6,
+     "outof": 2049,
+     "pct": 0.29,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 256478,
+     "npc": "Druid of the Claw",
+     "zone": "Hyjal Summit",
+     "count": 5,
+     "outof": 2888,
+     "pct": 0.17,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 260575,
+     "npc": "Deathvenom Spider",
+     "zone": "The Barrow Deeps",
+     "count": 3,
+     "outof": 583,
+     "pct": 0.51,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 265272,
+     "npc": "Blackthorne Ranger",
+     "zone": "Hyjal Summit",
+     "count": 3,
+     "outof": 1283,
+     "pct": 0.23,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 19,
+   "wowhead_url": "https://www.wowhead.com/forever/item=279315",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/279315",
+   "source": "drop",
+   "grade": "sourced",
+   "note": "binds when picked up; drops from elite creatures in Hyjal Summit and The Barrow Deeps (19 to 28 creatures listed, each under 1%); client buy price 50g but no vendor listed",
+   "npc": "Frost Elemental",
+   "zone": "The Barrow Deeps",
+   "drop_count": 8,
+   "drop_outof": 28184
+  },
+  "Boots of Conviction": {
+   "yaml_line": 415,
+   "yaml_source": "vendor",
+   "yaml_fee": null,
+   "yaml_where": "Aisarra Nightmeadow (Mount Hyjal)",
+   "pattern_item": 273995,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Further progress ... specialize in Boots",
+   "spell": 1292964,
+   "colors_wowhead": [
+    300,
+    320,
+    325,
+    330
+   ],
+   "sold_by": [
+    {
+     "npc_id": 15179,
+     "npc": "Mishta",
+     "zone": "Silithus",
+     "react_alliance_horde": [
+      0,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 71052
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=273995",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/273995",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "note": "Aisarra Nightmeadow (Mount Hyjal) for 1 Seal of Armorcrafting. Tooltip: further Guardians of Hyjal reputation and choosing that slot's specialization.",
+   "npc": "Mishta",
+   "zone": "Silithus",
+   "cost_copper": null
+  },
+  "Demonheart Boots": {
+   "yaml_line": 416,
+   "yaml_source": "vendor",
+   "yaml_fee": null,
+   "yaml_where": "Aisarra Nightmeadow (Mount Hyjal)",
+   "pattern_item": 274011,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Further progress ... specialize in Boots",
+   "spell": 1292980,
+   "wowhead_url": "https://www.wowhead.com/forever/item=274011",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/274011",
+   "source": "vendor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Demonheart Leggings, not on this pattern)",
+   "as_sibling": "Demonheart Leggings",
+   "needs_reputation": true,
+   "note": "Aisarra Nightmeadow (Mount Hyjal) for 1 Seal of Armorcrafting. Tooltip: further Guardians of Hyjal reputation and choosing that slot's specialization."
+  },
+  "Demonheart Gloves": {
+   "yaml_line": 417,
+   "yaml_source": "vendor",
+   "yaml_fee": null,
+   "yaml_where": "Aisarra Nightmeadow (Mount Hyjal)",
+   "pattern_item": 274009,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Further progress ... specialize in Gloves",
+   "spell": 1292978,
+   "wowhead_url": "https://www.wowhead.com/forever/item=274009",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/274009",
+   "source": "vendor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Demonheart Leggings, not on this pattern)",
+   "as_sibling": "Demonheart Leggings",
+   "needs_reputation": true,
+   "note": "Aisarra Nightmeadow (Mount Hyjal) for 1 Seal of Armorcrafting. Tooltip: further Guardians of Hyjal reputation and choosing that slot's specialization."
+  },
+  "Demonheart Leggings": {
+   "yaml_line": 418,
+   "yaml_source": "vendor",
+   "yaml_fee": null,
+   "yaml_where": "Aisarra Nightmeadow (Mount Hyjal)",
+   "pattern_item": 274008,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Become Friendly with Guardians of Hyjal and complete the quest \"Friendly Advice\".",
+   "spell": 1292977,
+   "colors_wowhead": [
+    300,
+    320,
+    325,
+    330
+   ],
+   "sold_by": [
+    {
+     "npc_id": 264797,
+     "npc": "Aisarra Nightmeadow",
+     "zone": "Mount Hyjal",
+     "react_alliance_horde": [
+      0,
+      0
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "items": [
+       {
+        "item_id": 274020,
+        "qty": 1
+       }
+      ]
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=274008",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/274008",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "note": "Aisarra Nightmeadow (Mount Hyjal) for 1 Seal of Armorcrafting (item 274020, binds when picked up). Tooltip: Become Friendly with Guardians of Hyjal and complete the quest \"Friendly Advice\".",
+   "npc": "Aisarra Nightmeadow",
+   "zone": "Mount Hyjal",
+   "cost_copper": null,
+   "cost_other": {
+    "items": [
+     {
+      "item_id": 274020,
+      "qty": 1
+     }
+    ]
+   }
+  },
+  "Demonheart Spaulders": {
+   "yaml_line": 419,
+   "yaml_source": "vendor",
+   "yaml_fee": null,
+   "yaml_where": "Aisarra Nightmeadow (Mount Hyjal)",
+   "pattern_item": 274010,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Further progress ... specialize in Shoulders",
+   "spell": 1292979,
+   "wowhead_url": "https://www.wowhead.com/forever/item=274010",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/274010",
+   "source": "vendor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Demonheart Leggings, not on this pattern)",
+   "as_sibling": "Demonheart Leggings",
+   "needs_reputation": true,
+   "note": "Aisarra Nightmeadow (Mount Hyjal) for 1 Seal of Armorcrafting. Tooltip: further Guardians of Hyjal reputation and choosing that slot's specialization."
+  },
+  "Gloves of Conviction": {
+   "yaml_line": 420,
+   "yaml_source": "vendor",
+   "yaml_fee": null,
+   "yaml_where": "Aisarra Nightmeadow (Mount Hyjal)",
+   "pattern_item": 273989,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Further progress ... specialize in Gloves",
+   "spell": 1292958,
+   "wowhead_url": "https://www.wowhead.com/forever/item=273989",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/273989",
+   "source": "vendor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Pants of Conviction, not on this pattern)",
+   "as_sibling": "Pants of Conviction",
+   "needs_reputation": true,
+   "note": "Aisarra Nightmeadow (Mount Hyjal) for 1 Seal of Armorcrafting. Tooltip: further Guardians of Hyjal reputation and choosing that slot's specialization."
+  },
+  "Handguards of Conviction": {
+   "yaml_line": 421,
+   "yaml_source": "vendor",
+   "yaml_fee": null,
+   "yaml_where": "Aisarra Nightmeadow (Mount Hyjal)",
+   "pattern_item": 273993,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Further progress ... specialize in Gloves",
+   "spell": 1292962,
+   "colors_wowhead": [
+    300,
+    320,
+    325,
+    330
+   ],
+   "sold_by": [
+    {
+     "npc_id": 15179,
+     "npc": "Mishta",
+     "zone": "Silithus",
+     "react_alliance_horde": [
+      0,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 71052
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=273993",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/273993",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "note": "Aisarra Nightmeadow (Mount Hyjal) for 1 Seal of Armorcrafting. Tooltip: further Guardians of Hyjal reputation and choosing that slot's specialization.",
+   "npc": "Mishta",
+   "zone": "Silithus",
+   "cost_copper": null
+  },
+  "Leggings of Conviction": {
+   "yaml_line": 422,
+   "yaml_source": "vendor",
+   "yaml_fee": null,
+   "yaml_where": "Aisarra Nightmeadow (Mount Hyjal)",
+   "pattern_item": 273992,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Become Friendly with Guardians of Hyjal and complete the quest \"Friendly Advice\".",
+   "spell": 1292961,
+   "colors_wowhead": [
+    300,
+    320,
+    325,
+    330
+   ],
+   "sold_by": [
+    {
+     "npc_id": 264797,
+     "npc": "Aisarra Nightmeadow",
+     "zone": "Mount Hyjal",
+     "react_alliance_horde": [
+      0,
+      0
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "items": [
+       {
+        "item_id": 274020,
+        "qty": 1
+       }
+      ]
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=273992",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/273992",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "note": "Aisarra Nightmeadow (Mount Hyjal) for 1 Seal of Armorcrafting (item 274020, binds when picked up). Tooltip: Become Friendly with Guardians of Hyjal and complete the quest \"Friendly Advice\".",
+   "npc": "Aisarra Nightmeadow",
+   "zone": "Mount Hyjal",
+   "cost_copper": null,
+   "cost_other": {
+    "items": [
+     {
+      "item_id": 274020,
+      "qty": 1
+     }
+    ]
+   }
+  },
+  "Manaflare Boots": {
+   "yaml_line": 423,
+   "yaml_source": "vendor",
+   "yaml_fee": null,
+   "yaml_where": "Aisarra Nightmeadow (Mount Hyjal)",
+   "pattern_item": 273975,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Further progress ... specialize in Boots to purchase this recipe.",
+   "spell": 1292944,
+   "wowhead_url": "https://www.wowhead.com/forever/item=273975",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/273975",
+   "source": "vendor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Manaflare Pants, not on this pattern)",
+   "as_sibling": "Manaflare Pants",
+   "needs_reputation": true,
+   "note": "Aisarra Nightmeadow (Mount Hyjal) for 1 Seal of Armorcrafting. Tooltip: further Guardians of Hyjal reputation and choosing that slot's specialization."
+  },
+  "Manaflare Gloves": {
+   "yaml_line": 424,
+   "yaml_source": "vendor",
+   "yaml_fee": null,
+   "yaml_where": "Aisarra Nightmeadow (Mount Hyjal)",
+   "pattern_item": 273973,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Further progress your reputation with Guardians of Hyjal and choose to specialize in Gloves to purchase this recipe.",
+   "spell": 1292942,
+   "wowhead_url": "https://www.wowhead.com/forever/item=273973",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/273973",
+   "source": "vendor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Manaflare Pants, not on this pattern)",
+   "as_sibling": "Manaflare Pants",
+   "needs_reputation": true,
+   "note": "Aisarra Nightmeadow (Mount Hyjal) for 1 Seal of Armorcrafting. Tooltip: further Guardians of Hyjal reputation and choosing that slot's specialization."
+  },
+  "Manaflare Mantle": {
+   "yaml_line": 425,
+   "yaml_source": "vendor",
+   "yaml_fee": null,
+   "yaml_where": "Aisarra Nightmeadow (Mount Hyjal)",
+   "pattern_item": 273974,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Further progress ... specialize in Shoulders to purchase this recipe.",
+   "spell": 1292943,
+   "wowhead_url": "https://www.wowhead.com/forever/item=273974",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/273974",
+   "source": "vendor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Manaflare Pants, not on this pattern)",
+   "as_sibling": "Manaflare Pants",
+   "needs_reputation": true,
+   "note": "Aisarra Nightmeadow (Mount Hyjal) for 1 Seal of Armorcrafting. Tooltip: further Guardians of Hyjal reputation and choosing that slot's specialization."
+  },
+  "Manaflare Pants": {
+   "yaml_line": 426,
+   "yaml_source": "vendor",
+   "yaml_fee": null,
+   "yaml_where": "Aisarra Nightmeadow (Mount Hyjal)",
+   "pattern_item": 273972,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Become Friendly with Guardians of Hyjal and complete the quest \"Friendly Advice\".",
+   "spell": 1292941,
+   "colors_wowhead": [
+    300,
+    320,
+    325,
+    330
+   ],
+   "sold_by": [
+    {
+     "npc_id": 264797,
+     "npc": "Aisarra Nightmeadow",
+     "zone": "Mount Hyjal",
+     "react_alliance_horde": [
+      0,
+      0
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "items": [
+       {
+        "item_id": 274020,
+        "qty": 1
+       }
+      ]
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=273972",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/273972",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "note": "Aisarra Nightmeadow (Mount Hyjal) for 1 Seal of Armorcrafting (item 274020, binds when picked up). Tooltip: Become Friendly with Guardians of Hyjal and complete the quest \"Friendly Advice\".",
+   "npc": "Aisarra Nightmeadow",
+   "zone": "Mount Hyjal",
+   "cost_copper": null,
+   "cost_other": {
+    "items": [
+     {
+      "item_id": 274020,
+      "qty": 1
+     }
+    ]
+   }
+  },
+  "Mantle of Conviction": {
+   "yaml_line": 427,
+   "yaml_source": "vendor",
+   "yaml_fee": null,
+   "yaml_where": "Aisarra Nightmeadow (Mount Hyjal)",
+   "pattern_item": 273990,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Further progress ... specialize in Shoulders",
+   "spell": 1292959,
+   "wowhead_url": "https://www.wowhead.com/forever/item=273990",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/273990",
+   "source": "vendor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Pants of Conviction, not on this pattern)",
+   "as_sibling": "Pants of Conviction",
+   "needs_reputation": true,
+   "note": "Aisarra Nightmeadow (Mount Hyjal) for 1 Seal of Armorcrafting. Tooltip: further Guardians of Hyjal reputation and choosing that slot's specialization."
+  },
+  "Pants of Conviction": {
+   "yaml_line": 428,
+   "yaml_source": "vendor",
+   "yaml_fee": null,
+   "yaml_where": "Aisarra Nightmeadow (Mount Hyjal)",
+   "pattern_item": 273988,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Become Friendly with Guardians of Hyjal and complete the quest \"Friendly Advice\". (tooltip also carries the Gloves line)",
+   "spell": 1292957,
+   "colors_wowhead": [
+    300,
+    320,
+    325,
+    330
+   ],
+   "sold_by": [
+    {
+     "npc_id": 264797,
+     "npc": "Aisarra Nightmeadow",
+     "zone": "Mount Hyjal",
+     "react_alliance_horde": [
+      0,
+      0
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "items": [
+       {
+        "item_id": 274020,
+        "qty": 1
+       }
+      ]
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=273988",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/273988",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "note": "Aisarra Nightmeadow (Mount Hyjal) for 1 Seal of Armorcrafting (item 274020, binds when picked up). Tooltip: Become Friendly with Guardians of Hyjal and complete the quest \"Friendly Advice\".",
+   "npc": "Aisarra Nightmeadow",
+   "zone": "Mount Hyjal",
+   "cost_copper": null,
+   "cost_other": {
+    "items": [
+     {
+      "item_id": 274020,
+      "qty": 1
+     }
+    ]
+   }
+  },
+  "Pauldrons of Conviction": {
+   "yaml_line": 429,
+   "yaml_source": "vendor",
+   "yaml_fee": null,
+   "yaml_where": "Aisarra Nightmeadow (Mount Hyjal)",
+   "pattern_item": 273994,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Further progress ... specialize in Shoulders",
+   "spell": 1292963,
+   "colors_wowhead": [
+    300,
+    320,
+    325,
+    330
+   ],
+   "sold_by": [
+    {
+     "npc_id": 15179,
+     "npc": "Mishta",
+     "zone": "Silithus",
+     "react_alliance_horde": [
+      0,
+      1
+     ],
+     "stock": "unlimited",
+     "cost": {
+      "copper_wowhead": 71052
+     }
+    }
+   ],
+   "wowhead_url": "https://www.wowhead.com/forever/item=273994",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/273994",
+   "source": "vendor",
+   "grade": "sourced",
+   "needs_reputation": true,
+   "note": "Aisarra Nightmeadow (Mount Hyjal) for 1 Seal of Armorcrafting. Tooltip: further Guardians of Hyjal reputation and choosing that slot's specialization.",
+   "npc": "Mishta",
+   "zone": "Silithus",
+   "cost_copper": null
+  },
+  "Treads of Conviction": {
+   "yaml_line": 430,
+   "yaml_source": "vendor",
+   "yaml_fee": null,
+   "yaml_where": "Aisarra Nightmeadow (Mount Hyjal)",
+   "pattern_item": 273991,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Further progress ... specialize in Boots",
+   "spell": 1292960,
+   "wowhead_url": "https://www.wowhead.com/forever/item=273991",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/273991",
+   "source": "vendor",
+   "grade": "sourced (tooltip read; vendor/drop list read on its sibling Pants of Conviction, not on this pattern)",
+   "as_sibling": "Pants of Conviction",
+   "needs_reputation": true,
+   "note": "Aisarra Nightmeadow (Mount Hyjal) for 1 Seal of Armorcrafting. Tooltip: further Guardians of Hyjal reputation and choosing that slot's specialization."
+  },
+  "Bloodvine Boots": {
+   "yaml_line": 431,
+   "yaml_source": "vendor",
+   "yaml_fee": 50000,
+   "yaml_where": "Rin'wosho the Trader (Stranglethorn Vale)",
+   "pattern_item": 19766,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Requires Zandalar Tribe - Friendly",
+   "spell": 24093,
+   "colors_wowhead": [
+    300,
+    315,
+    330,
+    345
+   ],
+   "client_buy_price_copper": 50000,
+   "wowhead_url": "https://www.wowhead.com/forever/item=19766",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/19766",
+   "source": "unknown",
+   "grade": "requirement sourced (tooltip); vendor unknown",
+   "note": "Tooltip gives the reputation requirement; Wowhead Forever lists no vendor for this pattern (pages read for Satchel, Bloodvine Boots and Vest, Flarecore Gloves and Robe, Gaea's Embrace, Sylvan Crown), so the yaml's vendor is Classic's and may not sell it yet."
+  },
+  "Bloodvine Leggings": {
+   "yaml_line": 432,
+   "yaml_source": "vendor",
+   "yaml_fee": 50000,
+   "yaml_where": "Rin'wosho the Trader (Stranglethorn Vale)",
+   "pattern_item": 19765,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Requires Zandalar Tribe - Honored",
+   "spell": 24092,
+   "client_buy_price_copper": 50000,
+   "wowhead_url": "https://www.wowhead.com/forever/item=19765",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/19765",
+   "source": "unknown",
+   "grade": "requirement sourced (tooltip); vendor unknown",
+   "note": "Tooltip gives the reputation requirement; Wowhead Forever lists no vendor for this pattern (pages read for Satchel, Bloodvine Boots and Vest, Flarecore Gloves and Robe, Gaea's Embrace, Sylvan Crown), so the yaml's vendor is Classic's and may not sell it yet."
+  },
+  "Bloodvine Vest": {
+   "yaml_line": 433,
+   "yaml_source": "vendor",
+   "yaml_fee": 50000,
+   "yaml_where": "Rin'wosho the Trader (Stranglethorn Vale)",
+   "pattern_item": 19764,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Requires Zandalar Tribe - Revered",
+   "spell": 24091,
+   "colors_wowhead": [
+    300,
+    315,
+    330,
+    345
+   ],
+   "client_buy_price_copper": 50000,
+   "wowhead_url": "https://www.wowhead.com/forever/item=19764",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/19764",
+   "source": "unknown",
+   "grade": "requirement sourced (tooltip); vendor unknown",
+   "note": "Tooltip gives the reputation requirement; Wowhead Forever lists no vendor for this pattern (pages read for Satchel, Bloodvine Boots and Vest, Flarecore Gloves and Robe, Gaea's Embrace, Sylvan Crown), so the yaml's vendor is Classic's and may not sell it yet."
+  },
+  "Bottomless Bag": {
+   "yaml_line": 434,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 14510,
+   "pattern_binds": "tradable",
+   "pattern_skill": 300,
+   "spell": 18455,
+   "colors_wowhead": [
+    300,
+    315,
+    330,
+    345
+   ],
+   "client_buy_price_copper": 60000,
+   "dropped_by": [
+    {
+     "npc_id": 11583,
+     "npc": "Nefarian",
+     "zone": "Blackwing Lair",
+     "count": 50,
+     "outof": 17324,
+     "pct": 0.29,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 14890,
+     "npc": "Taerar",
+     "zone": "Duskwood, The Hinterlands",
+     "count": 26,
+     "outof": 562,
+     "pct": 4.63,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 6109,
+     "npc": "Azuregos",
+     "zone": "Azshara",
+     "count": 11,
+     "outof": 1352,
+     "pct": 0.81,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 14887,
+     "npc": "Ysondre",
+     "zone": "Duskwood, The Hinterlands",
+     "count": 6,
+     "outof": 430,
+     "pct": 1.4,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 12076,
+     "npc": "Lava Elemental",
+     "zone": "Molten Core",
+     "count": 5,
+     "outof": 123633,
+     "pct": 0.0,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 65,
+   "wowhead_url": "https://www.wowhead.com/forever/item=14510",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/14510",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Nefarian",
+   "zone": "Blackwing Lair",
+   "drop_count": 50,
+   "drop_outof": 17324
+  },
+  "Bottomless Reagent Bag": {
+   "yaml_line": 435,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 254140,
+   "pattern_binds": "tradable",
+   "pattern_skill": 300,
+   "spell": 1257495,
+   "colors_wowhead": [
+    300,
+    315,
+    330,
+    345
+   ],
+   "client_buy_price_copper": 37500,
+   "dropped_by": [
+    {
+     "npc_id": 10417,
+     "npc": "Venom Belcher",
+     "zone": "Stratholme",
+     "count": 1120,
+     "outof": 31294,
+     "pct": 3.58,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 1,
+   "wowhead_url": "https://www.wowhead.com/forever/item=254140",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/254140",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Venom Belcher",
+   "zone": "Stratholme",
+   "drop_count": 1120,
+   "drop_outof": 31294
+  },
+  "Core Felcloth Bag": {
+   "yaml_line": 436,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 21371,
+   "pattern_binds": "tradable",
+   "pattern_skill": 300,
+   "spell": 26087,
+   "colors_wowhead": [
+    300,
+    315,
+    330,
+    345
+   ],
+   "client_buy_price_copper": 80000,
+   "dropped_by": [
+    {
+     "npc_id": 12056,
+     "npc": "Baron Geddon",
+     "zone": "Molten Core",
+     "count": 639,
+     "outof": 55383,
+     "pct": 1.15,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 11988,
+     "npc": "Golemagg the Incinerator",
+     "zone": "Molten Core",
+     "count": 635,
+     "outof": 56053,
+     "pct": 1.13,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 12057,
+     "npc": "Garr",
+     "zone": "Molten Core",
+     "count": 612,
+     "outof": 52911,
+     "pct": 1.16,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 12118,
+     "npc": "Lucifron",
+     "zone": "Molten Core",
+     "count": 494,
+     "outof": 58647,
+     "pct": 0.84,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 12259,
+     "npc": "Gehennas",
+     "zone": "Molten Core",
+     "count": 427,
+     "outof": 53744,
+     "pct": 0.79,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 8,
+   "wowhead_url": "https://www.wowhead.com/forever/item=21371",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/21371",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Baron Geddon",
+   "zone": "Molten Core",
+   "drop_count": 639,
+   "drop_outof": 55383
+  },
+  "Flarecore Gloves": {
+   "yaml_line": 437,
+   "yaml_source": "vendor",
+   "yaml_fee": 80000,
+   "yaml_where": "Lokhtos Darkbargainer (Blackrock Depths)",
+   "pattern_item": 17018,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Requires Thorium Brotherhood - Friendly",
+   "spell": 20849,
+   "colors_wowhead": [
+    300,
+    315,
+    330,
+    345
+   ],
+   "client_buy_price_copper": 80000,
+   "wowhead_url": "https://www.wowhead.com/forever/item=17018",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/17018",
+   "source": "unknown",
+   "grade": "requirement sourced (tooltip); vendor unknown",
+   "note": "Tooltip gives the reputation requirement; Wowhead Forever lists no vendor for this pattern (pages read for Satchel, Bloodvine Boots and Vest, Flarecore Gloves and Robe, Gaea's Embrace, Sylvan Crown), so the yaml's vendor is Classic's and may not sell it yet."
+  },
+  "Flarecore Leggings": {
+   "yaml_line": 438,
+   "yaml_source": "vendor",
+   "yaml_fee": 90000,
+   "yaml_where": "Lokhtos Darkbargainer (Blackrock Depths)",
+   "pattern_item": 19220,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Requires Thorium Brotherhood - Revered",
+   "spell": 23667,
+   "client_buy_price_copper": 90000,
+   "wowhead_url": "https://www.wowhead.com/forever/item=19220",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/19220",
+   "source": "unknown",
+   "grade": "requirement sourced (tooltip); vendor unknown",
+   "note": "Tooltip gives the reputation requirement; Wowhead Forever lists no vendor for this pattern (pages read for Satchel, Bloodvine Boots and Vest, Flarecore Gloves and Robe, Gaea's Embrace, Sylvan Crown), so the yaml's vendor is Classic's and may not sell it yet."
+  },
+  "Flarecore Mantle": {
+   "yaml_line": 439,
+   "yaml_source": "vendor",
+   "yaml_fee": 180000,
+   "yaml_where": "Lokhtos Darkbargainer (Blackrock Depths)",
+   "pattern_item": 17017,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Requires Thorium Brotherhood - Honored",
+   "spell": 20848,
+   "client_buy_price_copper": 180000,
+   "wowhead_url": "https://www.wowhead.com/forever/item=17017",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/17017",
+   "source": "unknown",
+   "grade": "requirement sourced (tooltip); vendor unknown",
+   "note": "Tooltip gives the reputation requirement; Wowhead Forever lists no vendor for this pattern (pages read for Satchel, Bloodvine Boots and Vest, Flarecore Gloves and Robe, Gaea's Embrace, Sylvan Crown), so the yaml's vendor is Classic's and may not sell it yet."
+  },
+  "Flarecore Robe": {
+   "yaml_line": 440,
+   "yaml_source": "vendor",
+   "yaml_fee": 60000,
+   "yaml_where": "Lokhtos Darkbargainer (Blackrock Depths)",
+   "pattern_item": 19219,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Requires Thorium Brotherhood - Honored",
+   "spell": 23666,
+   "colors_wowhead": [
+    300,
+    315,
+    330,
+    345
+   ],
+   "client_buy_price_copper": 60000,
+   "wowhead_url": "https://www.wowhead.com/forever/item=19219",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/19219",
+   "source": "unknown",
+   "grade": "requirement sourced (tooltip); vendor unknown",
+   "note": "Tooltip gives the reputation requirement; Wowhead Forever lists no vendor for this pattern (pages read for Satchel, Bloodvine Boots and Vest, Flarecore Gloves and Robe, Gaea's Embrace, Sylvan Crown), so the yaml's vendor is Classic's and may not sell it yet."
+  },
+  "Gaea's Embrace": {
+   "yaml_line": 441,
+   "yaml_source": "vendor",
+   "yaml_fee": 90000,
+   "yaml_where": "Mishta (Silithus)",
+   "pattern_item": 22683,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Requires Cenarion Circle - Revered",
+   "spell": 28210,
+   "colors_wowhead": [
+    300,
+    315,
+    330,
+    345
+   ],
+   "client_buy_price_copper": 90000,
+   "wowhead_url": "https://www.wowhead.com/forever/item=22683",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/22683",
+   "source": "unknown",
+   "grade": "requirement sourced (tooltip); vendor unknown",
+   "note": "Tooltip gives the reputation requirement; Wowhead Forever lists no vendor for this pattern (pages read for Satchel, Bloodvine Boots and Vest, Flarecore Gloves and Robe, Gaea's Embrace, Sylvan Crown), so the yaml's vendor is Classic's and may not sell it yet."
+  },
+  "Sylvan Crown": {
+   "yaml_line": 442,
+   "yaml_source": "vendor",
+   "yaml_fee": 50000,
+   "yaml_where": "Mishta (Silithus)",
+   "pattern_item": 22773,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Requires Cenarion Circle - Honored",
+   "spell": 28481,
+   "colors_wowhead": [
+    300,
+    315,
+    330,
+    345
+   ],
+   "client_buy_price_copper": 50000,
+   "wowhead_url": "https://www.wowhead.com/forever/item=22773",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/22773",
+   "source": "unknown",
+   "grade": "requirement sourced (tooltip); vendor unknown",
+   "note": "Tooltip gives the reputation requirement; Wowhead Forever lists no vendor for this pattern (pages read for Satchel, Bloodvine Boots and Vest, Flarecore Gloves and Robe, Gaea's Embrace, Sylvan Crown), so the yaml's vendor is Classic's and may not sell it yet."
+  },
+  "Sylvan Shoulders": {
+   "yaml_line": 443,
+   "yaml_source": "vendor",
+   "yaml_fee": 50000,
+   "yaml_where": "Mishta (Silithus)",
+   "pattern_item": 22772,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Requires Cenarion Circle - Friendly",
+   "spell": 28482,
+   "client_buy_price_copper": 50000,
+   "wowhead_url": "https://www.wowhead.com/forever/item=22772",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/22772",
+   "source": "unknown",
+   "grade": "requirement sourced (tooltip); vendor unknown",
+   "note": "Tooltip gives the reputation requirement; Wowhead Forever lists no vendor for this pattern (pages read for Satchel, Bloodvine Boots and Vest, Flarecore Gloves and Robe, Gaea's Embrace, Sylvan Crown), so the yaml's vendor is Classic's and may not sell it yet."
+  },
+  "Sylvan Vest": {
+   "yaml_line": 444,
+   "yaml_source": "vendor",
+   "yaml_fee": 50000,
+   "yaml_where": "Mishta (Silithus)",
+   "pattern_item": 22774,
+   "pattern_binds": "pickup",
+   "pattern_skill": 300,
+   "requires": "Requires Cenarion Circle - Revered",
+   "spell": 28480,
+   "client_buy_price_copper": 50000,
+   "wowhead_url": "https://www.wowhead.com/forever/item=22774",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/22774",
+   "source": "unknown",
+   "grade": "requirement sourced (tooltip); vendor unknown",
+   "note": "Tooltip gives the reputation requirement; Wowhead Forever lists no vendor for this pattern (pages read for Satchel, Bloodvine Boots and Vest, Flarecore Gloves and Robe, Gaea's Embrace, Sylvan Crown), so the yaml's vendor is Classic's and may not sell it yet."
+  },
+  "Glacial Cloak": {
+   "yaml_line": 445,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "source": "unknown",
+   "note": "no pattern item in Forever (Classic's 22685 is 404); not obtainable until Naxxramas content",
+   "grade": "unknown"
+  },
+  "Glacial Gloves": {
+   "yaml_line": 446,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "source": "unknown",
+   "note": "no pattern item in Forever (22684 is 404)",
+   "grade": "unknown"
+  },
+  "Glacial Vest": {
+   "yaml_line": 447,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "source": "unknown",
+   "note": "no pattern item in Forever (22686 is 404); the item itself is a quest reward (9240)",
+   "grade": "unknown"
+  },
+  "Glacial Wrists": {
+   "yaml_line": 448,
+   "yaml_source": "unknown",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "source": "unknown",
+   "note": "no pattern item in Forever (22687 is 404)",
+   "grade": "unknown"
+  },
+  "Flarecore Wraps": {
+   "yaml_line": 449,
+   "yaml_source": "drop",
+   "yaml_fee": null,
+   "yaml_where": null,
+   "pattern_item": 18265,
+   "pattern_binds": "tradable",
+   "pattern_skill": 300,
+   "spell": 22759,
+   "colors_wowhead": [
+    300,
+    320,
+    335,
+    350
+   ],
+   "client_buy_price_copper": 120000,
+   "dropped_by": [
+    {
+     "npc_id": 11988,
+     "npc": "Golemagg the Incinerator",
+     "zone": "Molten Core",
+     "count": 692,
+     "outof": 56053,
+     "pct": 1.23,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 12056,
+     "npc": "Baron Geddon",
+     "zone": "Molten Core",
+     "count": 664,
+     "outof": 55383,
+     "pct": 1.2,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 12057,
+     "npc": "Garr",
+     "zone": "Molten Core",
+     "count": 637,
+     "outof": 52911,
+     "pct": 1.2,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 12118,
+     "npc": "Lucifron",
+     "zone": "Molten Core",
+     "count": 482,
+     "outof": 58647,
+     "pct": 0.82,
+     "elite_or_boss": true
+    },
+    {
+     "npc_id": 12264,
+     "npc": "Shazzrah",
+     "zone": "Molten Core",
+     "count": 450,
+     "outof": 49534,
+     "pct": 0.91,
+     "elite_or_boss": true
+    }
+   ],
+   "dropped_by_npcs_total": 7,
+   "wowhead_url": "https://www.wowhead.com/forever/item=18265",
+   "tooltip_url": "https://nether.wowhead.com/forever/tooltip/item/18265",
+   "source": "drop",
+   "grade": "sourced",
+   "npc": "Golemagg the Incinerator",
+   "zone": "Molten Core",
+   "drop_count": 692,
+   "drop_outof": 56053
+  }
+ }
+}

@@ -7,8 +7,14 @@ shopping list through Auctionator's public API (see addon/WowGold/WowGold.lua).
 
 File: WTF/Account/<account>/SavedVariables/Auctionator.lua
   AUCTIONATOR_PRICE_DATABASE = { __dbversion = 8, ["PvE Horde"] = <CBOR bytes as a Lua string>, ... }
-    decoded: { "<itemID>" | "gr:<itemID>:<ilvl>" : { m = latest min, h = {day: highest min that day},
+    decoded: { "<itemID>" | "gr:<itemID>:<n>" : { m = latest min, h = {day: highest min that day},
                l = {day: lowest min that day, only when different}, a = {day: quantity available} } }
+    "gr:<itemID>:<n>" is one random suffix of a gear piece: <n> is an index of the suffix name (older files spell
+    the name, "gr:15935:of the Sorcerer"), not an item level. Measured Dec 25, 2026 from his own posts matched to
+    his mail: 4 = of the Owl, 6 = of the Whale, 11 = of the Wolf, 16 = of Stamina, 17 = of Strength, 38 = of the
+    Defender; the other 45 seen are not named yet (research/gaps-2026-12-25/gear.md). A suffix piece is also kept
+    under its plain "<itemID>" key, all suffixes together: its price is the cheapest suffix on 93.5% of item-days
+    and its quantity is the piece's total. We fold every key into the base item.
     day = days since 2020-01-01 (Auctionator's epoch), e.g. 2522 = 2026-11-27. Prices in copper.
   AUCTIONATOR_POSTING_HISTORY = { ["<itemID>" | "gr:<itemID>:<suffix>"] = { {price=, quantity=, time=epoch}, ... } }
 "Normal" ruleset shows up as realm "PvE" in Forever, so Horde Normal is "PvE Horde".
@@ -150,14 +156,19 @@ def realm_keys(sections: dict) -> list[str]:
 
 
 def daily_rows(db: dict) -> pd.DataFrame:
-    """One row per item per Auctionator day: min_low, min_high (highest observed min), qty, last (latest min)."""
-    acc: dict[tuple[int, int], list] = {}
+    """One row per item per Auctionator day: min_low, min_high (highest observed min), qty, last (latest min).
+
+    A gear piece with random suffixes has a plain key and one key a suffix: the cheapest price of all of them
+    wins, and the quantity is the plain key's when the day has one (it already holds every suffix; adding the
+    suffix keys to it counted each unit twice until Dec 26), else the suffix keys' sum."""
+    acc: dict[tuple[int, int], list] = {}   # (item, day) -> [low, high, qty, last, qty is a plain key's]
     for key, v in db.items():
         if not isinstance(v, dict):
             continue
         item = item_id_from_key(key)
         if item is None:
             continue  # pets etc.
+        plain = not str(key).startswith("gr:")
         h = v.get("h") or {}
         if not isinstance(h, dict):
             continue
@@ -178,11 +189,14 @@ def daily_rows(db: dict) -> pd.DataFrame:
             cur = acc.get(k)
             last = _price(v.get("m")) if d == last_day else None
             if cur is None:
-                acc[k] = [lo, hi, q, last]
-            else:  # several variants of one item (gear item levels): cheapest wins, quantities add up
+                acc[k] = [lo, hi, q, last, plain]
+            else:  # several keys of one item (gear suffixes): cheapest wins
                 cur[0] = min(cur[0], lo)
                 cur[1] = min(cur[1], hi)
-                cur[2] += q
+                if plain:            # the plain key holds the piece's total: it replaces what the suffixes added
+                    cur[2], cur[4] = q, True
+                elif not cur[4]:     # suffix keys add up only while no plain key gave the total
+                    cur[2] += q
                 if last is not None:
                     cur[3] = last if cur[3] is None else min(cur[3], last)
     if not acc:
