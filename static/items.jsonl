@@ -21254,3 +21254,5 @@
 {"binding": "ON_EQUIP", "buy": 49382, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-12-26", "id": 15941, "inv_type": "HOLDABLE", "level": 64, "name": "High Councillor's Scepter", "quality": "UNCOMMON", "req_level": 59, "sell": 12345, "stackable": false, "subclass": "Miscellaneous", "subclass_id": 0}
 {"binding": null, "buy": 29356, "class": "Weapon", "class_id": 2, "equippable": true, "fetched": "2026-12-26", "id": 2527, "inv_type": "TWOHWEAPON", "level": 36, "name": "Battle Staff", "quality": "COMMON", "req_level": 31, "sell": 5871, "stackable": false, "subclass": "Staff", "subclass_id": 10}
 {"fetched": "2026-12-26", "id": 2254, "missing": true}
+{"fetched": "2026-12-26", "id": 14816, "missing": true}
+{"binding": null, "buy": 12284, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-12-26", "id": 3891, "inv_type": "HEAD", "level": 37, "name": "Augmented Chain Helm", "quality": "COMMON", "req_level": 32, "sell": 2456, "stackable": false, "subclass": "Mail", "subclass_id": 3}
