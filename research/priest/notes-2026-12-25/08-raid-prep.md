@@ -1,5 +1,7 @@
 # 08 Raid prep for a healing priest at 60 (beyond gear)
 
+> **Corrected Dec 25 (second pass):** `research/endgame/README.md` lists what in this note was wrong or guessed. Where they differ, that page wins.
+
 Researched Dec 25, 2026. Grades: A = Blizzard post or Forever tooltip (nether.wowhead.com/forever), B = Forever-specific
 guide or database, C = forum, video or boosting-site text. "checked" = confirmed on an A source by this agent today;
 "unchecked" = a guide says so and nothing primary confirms it.

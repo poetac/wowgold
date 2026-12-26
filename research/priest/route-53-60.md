@@ -106,7 +106,7 @@ is a third trip.
 ## Not settled
 - Does Galamav offer Commander Gor'shak after Disharmony of Flame, or only after Disharmony of Fire?
 - Blood of Morphaz: all three rewards, or one?
-- The Reals cap: 165 (Method) or 250 (ConquestCapped).
+- The Reals cap is 250 (tooltip, Dec 25). Whether they drop below 60 is still open.
 - Whether RestedXP ships a Forever route for 50 to 60 (it had none past 35 at launch, B).
 - Per-quest XP for the outdoor zones was not read; zone quest counts are one site (outof.games).
 

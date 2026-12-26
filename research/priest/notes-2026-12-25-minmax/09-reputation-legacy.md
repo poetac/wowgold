@@ -1,5 +1,7 @@
 # 09: Legacy, reputations, currencies, class quests, services (Dec 25, 2026)
 
+> **Corrected Dec 25 (second pass):** `research/endgame/README.md` lists what in this note was wrong or guessed. Where they differ, that page wins.
+
 Research agent 09. Edgarr, Undead Priest 53, about 6g. Everything outside gear drops and talents.
 
 **Grades**: T = Forever tooltip I read; A = Blizzard post; B = Forever guide, unchecked; C = one site, comment or

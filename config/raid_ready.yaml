@@ -5,7 +5,7 @@
 # - Blizzard, Dec 3 (config/calendar.yaml, raids-open): all three open Dec 9, level 60; Onyxia needs the Drakefire
 #   Amulet; the last Barrow Deeps bosses need the Brooch of the Wardens (four of them behind the door, per guides).
 # - Onyxia attunement, Horde, Forever: warcrafttavern.com/forever/guides/onyxias-lair-attunement-horde/ (14 quests,
-#   ids from its links, "the minimum level to pick up any of the quests as Horde is level 55"; Classic's chain).
+#   ids from its links; Dec 25: 15 with Blood and Thunder first, research/endgame/notes-2026-12-25/01-raid-access.md; "the minimum level to pick up any of the quests as Horde is level 55"; Classic's chain).
 # - The Watchers: method.gg/wow-forever/the-watchers-reputation-guide-and-all-reputation-rewards-in-wow-forever
 #   (770 a boss for the first five, trash stops at Friendly, Unsullied Owl Statuette 1,500);
 #   research/coach-2026-12-14/reputation-plan.md (Honored for the locked wing, from guides; Blizzard said only
@@ -20,7 +20,7 @@ raids:
     name: Hyjal Summit
     size: 20
     gate: level 60 only
-    note: 5 healers a night; Guardians of Hyjal (650 rep from five summit quests) gates the Tier 1 crafted patterns.
+    note: 4 to 5 healers a night; the crafted tier leg pattern needs Guardians of Hyjal at Friendly (3,000; quests give about 850 to 1,050, the rest is raid kills) and the quest Friendly Advice (guides).
   - id: barrow
     name: The Barrow Deeps
     size: 10
@@ -34,16 +34,18 @@ raids:
     boss_rep: 770              # each of the first five bosses, once a lockout
     bosses: 5
     trash_cap: 5               # trash rep stops at Friendly
-    note: Initiate's Signet of Resolve at Friendly (5g, +22 healing) is the first healer reward.
+    note: Initiate's Signet of Resolve at Friendly (+22 healing) is the first healer reward; its cost is unchecked (5g here, a quest for 8 Enchanted Thorium Bars in one guide). Reputation comes only from this raid.
   - id: onyxia
     name: Onyxia's Lair
     size: 40
-    gate: the Drakefire Amulet (a 14-quest chain from level 55 through Lower and Upper Blackrock Spire and four drakes)
+    gate: the Drakefire Amulet (a 15-quest chain from level 55 through Lower and Upper Blackrock Spire and four drakes; Upper Spire opens with one player's Seal of Ascension, guides)
     chain_from: 55
     note: Fire resistance advised (Greater Fire Protection Potion is on the shopping list); the amulet adds 15 fire.
 
 # The Horde chain, in order. `run`: the step needs a dungeon group; `group`: an outdoor elite that needs a few players.
 chain:
+  - {q: 98325, name: "Blood and Thunder", where: "Warlord Goretooth, Kargath (Badlands)", lead_in: true,
+     do: "talk to him; the letter he gives starts Warlord's Command"}
   - {q: 4903, name: "Warlord's Command", where: "Warlord Goretooth, Kargath (Badlands)", run: LBRS,
      do: "kill Omokk, Wyrmthalak and Voone in Lower Blackrock Spire; loot the Important Blackrock Documents"}
   - {q: 4941, name: "Eitrigg's Wisdom", where: "Eitrigg, then Thrall (Orgrimmar)", do: "talk"}

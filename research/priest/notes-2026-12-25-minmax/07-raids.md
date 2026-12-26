@@ -1,5 +1,7 @@
 # 07 Forever's level 60 raids for a healing priest, and how to arrive ready
 
+> **Corrected Dec 25 (second pass):** `research/endgame/README.md` lists what in this note was wrong or guessed. Where they differ, that page wins.
+
 Researched Dec 25, 2026 (agent 07). Builds on `notes-2026-12-25/08-raid-prep.md`; what that note already holds is not
 repeated unless it is corrected or completed here.
 
