@@ -77,7 +77,7 @@ Dec 25: every PR open before that night is merged (152, 153, 158, 161, 166, 170,
 that night's own work (181 to 191).
 | PR | What | Waits on |
 |----|------|----------|
-| (this PR, opened Dec 26) | Gap-closing pass: gold and professions. Checked facts into `config/professions/*.yaml`, `income60.yaml`, the gold study and FOREVER-SYSTEMS; the planner's `quest` and `reputation` sources; `wowgold gear-search`; the Auctionator units fix | the 24-hour veto: it merges after Dec 26, 6:20 pm Phoenix, unless he says no |
+| 200 (opened Dec 26) | Gap-closing pass: gold and professions. Checked facts into `config/professions/*.yaml`, `income60.yaml`, the gold study and FOREVER-SYSTEMS; the planner's `quest` and `reputation` sources; `wowgold gear-search`; the Auctionator units fix | the 24-hour veto: it merges after Dec 26, 6:20 pm Phoenix, unless he says no |
 
 193 and 195 merged on Dec 25 (the level log repair; the priest's buy list).
 
