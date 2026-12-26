@@ -1,1 +1,1 @@
-{"flips": [], "generated": "2026-12-26T08:19:42+00:00", "house": 114, "margin": 0.05, "suspect": [], "ts": "2026-12-26T08:15:00+00:00"}
+{"flips": [{"buy_under": 118, "cheapest": 110, "confirmed": true, "item": 5530, "listings": 3, "name": "Blinding Powder", "profit": 6570, "share": 0.04, "units": 438, "vendor": 125}], "generated": "2026-12-26T09:20:35+00:00", "house": 114, "margin": 0.05, "suspect": [], "ts": "2026-12-26T09:15:00+00:00"}
