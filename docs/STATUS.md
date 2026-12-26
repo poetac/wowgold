@@ -60,11 +60,13 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
+- **Gear watch** (branch `claude/project-thread-shuug7`, Dec 25 evening): under the 24-hour veto; may merge from Dec 26
+  10:15 pm Phoenix, or as soon as he says so.
 Dec 25: every PR open before that night is merged (152, 153, 158, 161, 166, 170, 176; log, Dec 25), and so is
 that night's own work (181 to 191).
 | PR | What | Waits on |
 |----|------|----------|
-| 196 | Route 53 to 60: the measured quest XP reduction rule (research page only) | 24-hour veto window, ends Dec 26 4:30 pm Phoenix |
+| 194 | Priest models rerun on his synced talents and sheet (research only) | CI; 24-hour veto ends Dec 26, 9:30 am Phoenix |
 | 193 | Level log repair (addon 0.11.1) and one Arcane potion on the raid list | its thread, CI |
 
 ## Where things stand (Dec 20, 2026)
@@ -156,6 +158,18 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 25 (evening): the gear watch, top ten pieces for every build, level and slot (thread "Rank best gear for every class")
+- **Asked** (owner): track the best gear for every class at every level, "not only BiS ... the top 10 items any player
+  might want for that slot per level", with "our eyes on that data more than any other gear".
+- **Done**: `config/gear_watch.csv` (every tradeable piece in a top ten for 25 builds, levels 1 to 60, each random
+  suffix apart) and `gearwatch.py`, which writes those pieces every hour on house 114 (`gear/` on the data branch,
+  docs/DATA.md) and is read with `wowgold gear-watch`. Blizzard's auctions do name the random suffix
+  (`item.bonus_lists`), which the project had taken as impossible to price; the collector dropped it.
+- **Weak**: stat weights come from the open-source Forever simulator at eleven levels, not from play; healers and
+  tanks from simple fights; effects on healing and tanking pieces are not scored.
+- **Next**: after two weeks of rows, "usual price" per suffix is real and cheap pieces can be called; whether the
+  lists are ever shared with other players is the owner's to say (they are not in this repository).
 
 ### Dec 25: the corrections the min-max pass listed, applied (thread "Align all plans and project data")
 The min-max pass (DECISIONS, Dec 25 night) left six config corrections "for a later session". Applied:

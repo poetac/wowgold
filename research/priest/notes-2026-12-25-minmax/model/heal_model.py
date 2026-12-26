@@ -182,7 +182,7 @@ TALENTS_HOLY = dict(TALENTS_NONE, meditation=0.50,          # T
 TALENTS_HYBRID = dict(TALENTS_HOLY, imp_shield=0.20, soul_warding=True, penance=True, mental_agility=0.0,
                       mental_strength=0.10, pom=False)
 # Level 55 (46 points), ASSUMED: his talents do not sync. Meditation, Twin Disciplines; Holy to Spiritual Healing.
-TALENTS_55 = dict(TALENTS_HOLY, mental_strength=0.0, inner_focus=False, mental_agility=0.0, pom=False)
+TALENTS_55 = dict(TALENTS_HOLY, inner_focus=False, mental_agility=0.0, pom=True, holy_spec=1.0)  # OWN: his synced 13/32/0 (Dec 25): Mental Strength 5, Prayer of Mending, no Inner Focus yet
 TALENTS_55_PENANCE = dict(TALENTS_55, penance=True)
 
 
@@ -398,7 +398,12 @@ def weights(stats, talents, sc, T, fn=None):
 # base_mana is the pool with Intellect taken out at 15 a point. At 60 the simulator gives 1376 + 20 - 15 x 20 =
 # 1096 (B-sim: sim/core/base_stats.go and mana.go: the first 20 Intellect give 1 mana each). The simulator is
 # level 60 only, so 55 is ASSUMED: the first pass's ratio (1250 / 1436) of 1376, less the same 280 = 918.
-STATS_55 = dict(level=55, heal=325.0, int=220.0, spirit=240.0, mp5=2.0, crit_extra=0.0, base_mana=918.0)
+# OWN, his sheet of Dec 25 18:25 UTC, read in the Shadow group with the morning's damage food and elixirs gone
+# (spell power 283, was 325): bonus healing 400 (no Spiritual Guidance in that group, so the model adds it),
+# Intellect 242 with Mental Strength (220 before it), Spirit 245, mana 4,588 (958 + 15 x 242), spell crit 16.02%.
+# crit_extra carries the sheet's crit above what the model derives from Intellect. The sheet's 400 is 111 above
+# the sum of the item tooltips (289): unexplained; with 339 in its place the weights move by under 0.1.
+STATS_55 = dict(level=55, heal=400.0, int=220.0, spirit=245.0, mp5=2.0, crit_extra=11.15, base_mana=958.0)
 SC_DUNGEON = dict(name="5-player dungeon, level 55, current gear",
                   overheal=dict(direct=0.15, hot=0.25, shield=0.10), litany_share=0.5,
                   renew_targets=1, shield_targets=1, potion=1200.0,      # Superior Mana Potion 900-1500 (T)
