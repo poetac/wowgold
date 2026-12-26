@@ -52,8 +52,8 @@ quest rewards worth taking, each from its tooltip) is in `route-53-60.md`.
 - **Shadowform bars a fixed list of spells** (game data, `sim/core/shapeshift.go:22-34`): Lesser Heal, Heal, Greater
   Heal, Flash Heal, Renew, Prayer of Healing, Prayer of Mending, Holy Nova, Desperate Prayer, Penance. Not barred:
   Power Word: Shield, Dispel Magic, Cure and Abolish Disease, Fear Ward, Dark Sacrifice, Inner Focus, Resurrection,
-  bandages, potions, the wand. Re-entering costs 40% of base mana. Cannibalize in Shadowform is still unknown: its
-  row is not in the data (section 11's checks).
+  bandages, potions, the wand. Re-entering costs 40% of base mana. **Cannibalize works in Shadowform** (OWN: his
+  in-game check, Dec 25).
 - **Will of the Forsaken**: removes charm, fear and sleep; 2-minute cooldown; no immunity afterwards.
 - **Shadow Word: Death**: 18 s cooldown; if the target lives, he takes 30% of his max health. A finisher only.
 - **Devouring Plague**: 24 s cooldown, heals him. **Devouring Contagion**: half its mana cost, and it jumps to 2
@@ -378,7 +378,8 @@ evidence notes, **U** still unknown. Where this section and an earlier one diffe
   buff Rallying Cry of the Dragonslayer: "+80 spell damage and healing, 10% crit, 140 attack power, 2 hours, no effect
   while in a raid instance" (T). The reconstruction hits all five Dec 25 readings exactly (400 in forest zones, 384
   in Orgrimmar). Warchief's Blessing (300 health, 15% haste, 10 mp5; T) fits the haste 15 and mp5 12 on the same
-  readings. The addon does not record buffs, so the buff names are a fit, not a reading.
+  readings. The addon does not record buffs; the owner confirmed on Dec 25 that he has both buffs "often but not
+  always" while questing (OWN).
 - **His own numbers at 53 are healing 304 and spell damage 187 as worn (320 and 203 in forest and grassland zones),
   crit about 6%, 2 mp5.** Holy adds Spiritual Guidance (25% of Spirit). Raid plans use these, not 400 and 16%.
 - The Jewel is 24/24 in Felwood, Winterspring, the Plaguelands, Un'Goro, Dire Maul, Blackmaw Hold and the
@@ -491,9 +492,15 @@ evidence notes, **U** still unknown. Where this section and an earlier one diffe
 - He stands Unfriendly with Timbermaw Hold, 300 into Neutral with the Cenarion Circle, 550 Neutral with the Argent
   Dawn, 90 Favor with Durotar Supply and Logistics (M, Dec 25).
 
+**Training from 54 (owner, Dec 25: "I'll stick to healing ranks only now").** He trains healing ranks only, so his
+Shadow spells stay at the ranks he holds at 53 while he quests to 60. The Shadow model's numbers above assume ranks
+trained as they open: its kill times past 54 are optimistic, and cast-to-the-kill against the wand should be read as
+a level 53 result. Advice that names a new Shadow rank (Dark Sacrifice rank 5 at 60 is his racial, not a damage rank)
+checks this line first.
+
 **Still unknown, each a check of under a minute in his client.**
-1. Buff bar while questing: are Rallying Cry of the Dragonslayer and Warchief's Blessing on it?
-2. Cannibalize while in Shadowform: does it start?
+1. (Answered Dec 25, OWN: both world buffs are on him often but not always while questing.)
+2. (Answered Dec 25, OWN: Cannibalize does start in Shadowform.)
 3. Elixir of Fortitude under his own Fortitude: does max health rise by 200?
 4. Scroll of Intellect IV with an Intellect elixir up and no mage buff: does Intellect rise by 16?
 5. Camp buff (Fish Bowl) at a dungeon door: is it still there inside?
