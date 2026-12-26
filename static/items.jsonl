@@ -21208,3 +21208,4 @@
 {"binding": "ON_ACQUIRE", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 274605, "inv_type": "INVTYPE_WAIST", "level": 40, "name": "Briny Sash", "quality": "RARE", "req_level": 35, "sell": 2625, "source": "client", "stack": 1, "stackable": false, "subclass": "Cloth", "subclass_id": 1}
 {"fetched": "2026-12-26", "id": 2254, "missing": true}
 {"fetched": "2026-12-26", "id": 286750, "missing": true}
+{"fetched": "2026-12-26", "id": 9422, "missing": true}
