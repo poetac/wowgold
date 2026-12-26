@@ -39,6 +39,21 @@ data in another form.
 
 ## data branch
 
+### `gear/` (the gear watch, `gearwatch.py`; house 114 only; from the merge of the Dec 26, 2026 pull request)
+The pieces of `config/gear_watch.csv`: every tradeable piece that ranks in the first ten of its slot for some class
+setup at some level from 1 to 60 (Forever item stats and a simulator; owner's ask, Dec 26). **Each random suffix has
+its own rows.** Blizzard's item auctions name the suffix in `item.bonus_lists` (one id of `config/gear_suffixes.csv`,
+e.g. 12735 "of Healing"; read Dec 26: 52,828 of 176,564 listings on house 114). Every other file keys a listing by
+its base item, so its price is the cheapest of all suffixes.
+- `gear/hourly/<house>/<YYYY-MM>/<YYYY-MM-DD>.csv[.gz]` (raw, 30 days, not in backups; UTC days): `ts, item, sfx`
+  (0: none), `n` listings, `min` lowest buyout, `p50` the median listing's, `new` and `gone` listings since the
+  snapshot before (`gone` leaves out those whose time left was SHORT; bought or cancelled, the API does not say;
+  blank after a gap over 6 hours). A row is written **when something changed**; the first snapshot of a day writes
+  all pieces. `item` 0 marks each snapshot, with the watched listings in all as `n`.
+- `gear/daily/<house>/<YYYY-MM>.csv` (derived, kept for good): `day, item, sfx, hours` (snapshots that day),
+  `snapshots` (those that had it listed), `min_low, min_med, n_avg, new, gone`.
+Read with `wowgold gear-watch`. Nothing in it feeds the forecast, the alerts or the bets.
+
 ### `hourly/<house>/<YYYY-MM>/<YYYY-MM-DD>.csv` (tracked items; one row per item per snapshot; append-only; `.csv.gz` once the UTC day is over, on every house but the primary)
 | column | meaning |
 |---|---|
