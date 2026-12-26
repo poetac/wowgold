@@ -65,6 +65,7 @@ that night's own work (181 to 191).
 | PR | What | Waits on |
 |----|------|----------|
 | 193 | Level log repair (addon 0.11.1) and one Arcane potion on the raid list | its thread, CI |
+| 201 | Auction house panel: flips on their own tab (addon 0.12.0) | his in-game check |
 
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
