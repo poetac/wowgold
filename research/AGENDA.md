@@ -893,3 +893,12 @@ change in the advice still goes to him as a finding.
   113 +0.05, 114 +0.04, 116 +0.09, 117 +0.08, 120 +0.05, 124 +0.03 (7 up: "rises" so far; verdict on Dec 1 to Jan 31).
   House 114 held 0.78 to 0.83 since the unlock (0.85 on Dec 9, 0.78 on Dec 19), down from the run-up's peak but
   above the 0.70-0.75 of early December.
+- 2026-12-27, weekly research: **C2, second Sunday reading** (`raid_fade_c2.py`, to market day Dec 26). Run-up Dec 8
+  +0.34; week from Dec 9 median +0.18; week from Dec 16 -0.06; four days from Dec 23 -0.17 (Dec 25 -0.26, Dec 26
+  -0.18). First week under half and under 0.10: Dec 16. The group is now below its pre-run-up base: the Dec 17 herb
+  hotfix measured nine days on (`research/history/scripts/dec17_events.py`) has herbs -57% to -64% and potions and
+  flasks -44% against the control, so the Dec 30 verdict ("faster than the prior") reads a supply shock, not the
+  fade; the session that writes it must say so. The `hyjal_raid` herb hump of Dec 21-25 is not visible in the group
+  median. **LC3, fourth Sunday reading** (`server_lifecycle.py --index`, Dec 1-26): slopes a week 111 +0.02, 113
+  +0.03, 114 +0.02, 116 +0.06, 117 +0.05, 120 +0.03, 124 +0.02 (7 up, flatter than Dec 20's +0.03 to +0.09). House
+  114 0.79-0.83 Dec 17-23, 0.75 on Dec 24-25 (Christmas; leveling spending held while endgame dipped), 0.80 Dec 26.

@@ -105,8 +105,10 @@ Warcraft Tavern's pages for the old 58-60 dungeons say they are based on the ori
 - Group size of Upper Spire, Stratholme and Scholomance (guides say 10 for Upper Spire, the client's finder says 5).
 - Whether a level 58 or 59 can enter a raid; the minimum level of the token quests.
 - Whether the 5 entries an hour is per character or per account; whether a daily cap exists.
-- Kathris's mind control (does Dispel Magic end it), Shackle Undead on her Fragmented Souls, Will of the Forsaken on
-  the Ravus and Darlissa charm, any fire resistance figure for Onyxia.
+- Shackle Undead on Kathris's Fragmented Souls; whether Will of the Forsaken frees him from the Ravus and Darlissa
+  charm or Kathris's mind control (spell data says probably not: neither carries the Charm mechanic); any Forever fire
+  resistance figure for Onyxia (none exists; the 45 printed for healers is Classic-based). Dec 27:
+  `notes-2026-12-27-raid-gaps.md`.
 - Reputation per run for the Argent Dawn; the Watchers' gain from the door bosses; the first Watchers ring's cost (5g
   or 8 Enchanted Thorium Bars); the standing for the glove, shoulder and boot Conviction patterns.
 - Honor per game as a published number; the season's end date; Field of Honor weeks 9 and 10.

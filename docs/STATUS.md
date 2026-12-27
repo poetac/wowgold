@@ -29,7 +29,8 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   open to him (Cenarion Circle Honored; he is Neutral); the Hyjal Runecloth Cuffs pattern is a free quest reward.
   The mage waits until the priest is 60, levels to 35 and stops: Tailoring only to Mooncloth (her Tailoring earns
   no Legacy point: the priest earned 150 and 225), Alchemy kept (the Arcanite transmute needs Alchemy 275 and
-  Gadgetzan recipes; 225 to 275 is unpriced), Skinning dropped (`owner.leaving`).
+  Gadgetzan recipes; 225 to 275 priced Dec 27: about 20g cash, 14g to 17.5g net, to the
+  first cast, decided at 225 by the margin then, `research/studies/2026-12-27-mage-arcanite.md`), Skinning dropped (`owner.leaving`).
 - **Legacy points**: 7 earned of 65, spent on the priest as Well Rested 5 and Talented 2 (Dec 25 sync). 16 is the
   cap a character can spend, not what he has (`docs/FOREVER-SYSTEMS.md`, `research/gaps-2026-12-25/legacy.md`).
 - **Checked facts replace guesses** (Dec 26): `research/gaps-2026-12-25/` holds what was read from Wowhead Forever,
@@ -37,9 +38,8 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   listings, each row graded measured, sourced, guide or unknown.
 - **At 60**: regular raiding as deep Holy, battleground healing, arena once it is released (owner, Dec 25).
 - **The War Chest is paused until he says `goal done warchest_go`** (rule 2). Every card is paper-traded.
-- **Addons**: the repository has Goblin Ledger 0.10.0 and Goblin Scout 0.3.1 (merged Dec 25 untested, on his word
-  for that night); his game still runs 0.9.0 until he installs. 0.11.0 (quest log, talents, perks; PR 186) merged
-  the same night.
+- **Addons**: the repository has Goblin Ledger 0.12.0 and Goblin Scout 0.3.1 (merged untested, on his word); his
+  game runs Goblin Ledger 0.12.0 since his Dec 26 evening sync, so its in-game check can happen now.
 - **Reference to read before advising**: `research/priest/README.md` (the priest: camping in 7a, the min-max pass
   in section 9; his kit in `config/consumables.yaml` follows "the best I can use, fewer kinds" and carries the camp) and
   `docs/FOREVER-SYSTEMS.md` (what each Forever system does for his characters).
@@ -76,7 +76,33 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
 - Merchant flips and bargains removed (addon 0.13.0, thread "Rethink the auction flip strategy"): on his word
   (decision card, Dec 27); waits for his in-game check of the addon. Log, Dec 27.
 
-Before it, none open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
+Dec 27: the Blinding Powder fix (items a merchant refuses have no floor; DECISIONS.md, Dec 27), under the
+24-hour veto, window ends Dec 28 about 1 pm Phoenix (20:00 UTC). Before it: none open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
+
+Dec 27: the group XP rule in research/priest/leveling-xp-rules.md section 2 (docs only; 24-hour veto ends Dec 28,
+4 am Phoenix). Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
+
+- **208** (Dec 27, research only: raid thin spots, Kathris, the charm, Sonya, Onyxia fire resistance). 24-hour veto ends
+  Dec 28 about 2:30 am Phoenix; merge after that unless he says no.
+Otherwise none open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
+
+Open: **209** (Forever news catch-up, docs only; 24-hour veto ends Dec 28, 2:00 am Phoenix). Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
+
+- Dec 27 overnight: gold at 60 recheck (research text only; `research/gaps-2026-12-25/gold60-recheck-2026-12-27.md`),
+  under the 24-hour veto: merges after Dec 28 ~2 am Phoenix unless he says no.
+
+- Dec 27: one answer per fact, the consistency pass (`research/consistency-2026-12-27.md`; docs only), under the
+  24-hour veto: merges after Dec 28 about 3 am Phoenix unless he says no.
+None open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
+
+- 210 (Dec 27): the mage's Alchemy 225 -> 275 priced (study + docs only); 24-hour window ends Dec 28, 2:30 am Phoenix.
+
+Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
+
+- PR 211, Mount Hyjal in the 56-60 route (`research/priest/hyjal.md`, route and XP-rule pages): research only, 24-hour veto
+  ends Dec 28 about 2 am Phoenix; merge then unless he says no.
+
+None open before it on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
 night's own work (181 to 196). Dec 26: gear watch (202). Dec 27, on his word ("merge anything open now"): 197, 198,
 199, 200, 201, 203, 204, 205, each brought up to date with main and the full suite run on the result (log, Dec 27).
 
@@ -190,6 +216,43 @@ hour once the addon update syncs.
   Sell flips are gone (addon 0.13.0); the hourly record stays. DECISIONS.md, Dec 27.
 - Speed-free edges named to him instead: Mooncloth, buying what he needs at cheap hours with Auctionator max prices,
   posting 8 am-4 pm, selling where dear.
+### Dec 27: weekly research update (20261227-1951, 18 findings)
+- Data findings as the run made them, less three dropped by hand (the update file's header says why): the Dec 9 raid
+  study by tag (resist_nature, hyjal_raid, enchanting_mat, pre_raid_bis), daily movers and Forever-only goods (four of
+  the camp objects among them), first listings, two Pristine drop rates from his skinning log, raid_consumable drift.
+- Session findings: the Dec 17 herb hotfix gets its own event type (herbs fell twice as far as the prior, potions and
+  flasks followed, scarce goods did not move though the forecast still carried -70% for them and called a 40% rebound);
+  the Dec 22 Arcanum of Rapidity buff (haste for casters too, tooltip checked; Libram of Rapidity 40s to 3-8g) as a
+  calendar marker and a tracked good; a note for 1.60.2's cheaper camp objects.
+- Event studies: Dec 16 raid nerfs and Dec 17 herb hotfix (`research/history/scripts/dec17_events.py`, analogs.yaml).
+  C2 and LC3 Sunday readings in research/AGENDA.md. Winter Veil is left to its Jan 7 scoring.
+- Issue 168 (Dec 20 update) is still open; this run's update repeats none of its findings.
+- `pytest -q` with the data worktree present: 3 failures not from this change (no code or config here):
+  `test_forecast_shadow_v3` fails under full-suite load and passes alone (site/addon/WowGold_Data.lua differs), and
+  two `test_profpath` checks against the data branch's recipe table (Enchanting: Enchant Necklace - Healing Power;
+  Tailoring: 99 rows such as Novice Ardent's Sash and the Filigreed gowns). CI has no data worktree and skips them.
+
+### Dec 27: Forever news catch-up: Winter Veil, hotfixes since Dec 18, 1.60.2, PvP queues
+- **Why**: owner, Dec 27: "spend the rest of the night working to improve all of our research and fill gaps in our
+  knowledge base"; this thread took current Forever news and the unread Winter Veil guide.
+- **What**: `research/news/2026-12-27-forever-catchup.md`; `docs/FOREVER-SYSTEMS.md` gains a Winter Veil row, a
+  consumable-mana row and a 1.60.2 row, the PvP row's queue recheck, and the guides list. Findings: every Winter Veil
+  quest is level 60 in Forever (full XP at 53-59); Treats, Reason and Metzen are about 7.5k XP for a short detour, the
+  Greench chain is not worth the trip; the presents give a sellable pet; the event ends Jan 2, 06:00 server time.
+  Drinks give about 20% more mana than Classic (Dec 22, tooltips confirm). No Blizzard hotfix notes after Dec 18; no
+  priest, raid, auction house or PvP change in 1.60.2; solo battleground queues unchanged.
+- **Docs only**: no config, code, addon, bet or gold change. PR 209, 24-hour veto to Dec 28, 2:00 am Phoenix.
+
+### Dec 27: one answer per fact (consistency pass)
+- **Why**: owner, Dec 27: "spend the rest of the night working to improve all of our research and fill gaps in our
+  knowledge base". This pass read every project note and the front pages for answers that disagree, are stale or
+  state a guess as fact, and settled each from a Forever source; it builds on PRs 208 to 212 without editing them.
+- **What**: `research/consistency-2026-12-27.md`: 17 disputes with the one answer to use, six gaps closed (Blood of
+  Morphaz gives all three items; Artisan at level 35 and Expert at 20 from players' trainer windows; the Onyxia
+  cloak enchant is a trainer recipe he lacks, Hgarth 27s; Torch of Light's materials, about 250g; the level 60
+  healing ranks list four spells, not the two the budget counts; scroll and elixir groups), the stale lines fixed
+  here, and what is still open. New source: EG Link's `trainers.json` and the server quest records.
+- **Docs only**: no config, code, addon, bet or gold change. The training table at 60 waits for his word.
 
 ### Dec 27: every open PR merged (owner: "keep going - merge anything open now")
 - 205 (route order), 197 (leveling XP rules), 198 (life at 60, second pass), 203 (best in slot at 60), 204 (priest
@@ -242,7 +305,7 @@ Wowhead Forever's pages and tooltips, Blizzard's posts and his own records; thei
   Reals, bags, fishing, Enchanting, Tailoring, the reset cap's wording, rank level gates (guide-only) and suffixes.
 - **Not applied** (his word needed; listed under "Waiting on the owner"): the addon's disenchant rows, the training
   line of his gold goals, the deposit wording in settings, per-suffix Auctionator rows.
-- **Next**: his answers to the one-minute checks; Alchemy 225 to 275 for the mage priced; the six other
+- **Next**: his answers to the one-minute checks; the six other
   Earthenweave pieces' disenchant counts; `requires` checked against his synced reputations instead of left as text.
 - **Open questions**: how a Seal of Armorcrafting is earned; whether the reset cap counts per dungeon; whether
   disenchanting is gated by skill above item level 60; which faction the Merchant's Favor patterns mean; the 2-hour
