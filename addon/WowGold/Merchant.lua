@@ -1,7 +1,7 @@
 -- Goblin Ledger: the merchant floor.
--- A merchant always pays an item's vendor price, so nobody should sell it on the auction house for less. When
--- Auctionator's last scan saw it listed under that price, buying it there and selling it to a merchant is free gold;
--- when something in your bags sells for less on the AH than at a merchant, vendor it instead of posting it.
+-- A merchant always pays an item's vendor price: when something in your bags sells for less on the AH than at a
+-- merchant, vendor it instead of posting it. (Merchant flips, buying under that price on the AH, were removed on
+-- Dec 27, owner: "Remove flips entirely"; they were sold before he could reach them.)
 -- Read-only: this only compares prices and tells you. You do the buying and selling yourself.
 
 local ADDON, ns = ...
@@ -68,8 +68,7 @@ local function itemName(id, fallback)
 	return (saved and saved.n) or fallback or ("item " .. tostring(id))
 end
 
--- Every flip right now: the toolkit's candidates (items the Blizzard API saw listed under the floor) plus
--- everything in your bags. Sorted by gold per unit, biggest first. One redraw asks several times (the page, its tab
+-- Everything in your bags that sells for less on the AH than at a merchant. Sorted by gold per unit, biggest first. One redraw asks several times (the page, its tab
 -- badge, the panel), so the answer is kept for half a second.
 local cache, cacheAt = nil, nil
 function M.Find()
@@ -83,19 +82,17 @@ end
 function M.FindNow()
 	local out, seen = {}, {}
 	local held = bagCounts()
-	local function add(id, hint, name, units)
+	local function add(id)
 		if not id or seen[id] then return end
 		seen[id] = true
-		local r = M.Check(id, hint)
+		local r = M.Check(id)
 		if r then
-			r.name = itemName(id, name)
+			r.name = itemName(id)
 			r.held = held[id] or 0
-			r.unitsSeen = units
 			table.insert(out, r)
 		end
 	end
-	for _, f in ipairs(WG.Data().flips or {}) do add(f.i, f.v, f.n, f.u) end
-	for id in pairs(held) do add(id, nil, nil, nil) end
+	for id in pairs(held) do add(id) end
 	table.sort(out, function(a, b)
 		if a.unconfirmed ~= b.unconfirmed then return not a.unconfirmed end
 		if a.stale ~= b.stale then return not a.stale end
@@ -104,38 +101,30 @@ function M.FindNow()
 	return out
 end
 
--- One line per flip for the Quest Log and chat.
+-- One line per item, for chat.
 function M.Describe(r)
 	local age = r.stale and string.format(" |cff888888(scan %dd old)|r", math.floor(r.age or 0)) or ""
 	if r.unconfirmed then age = age .. " |cff888888(merchant price not confirmed in game yet: hover the item)|r" end
-	if r.held and r.held > 0 then
-		return string.format("%s: vendor your %d, don't post them (merchant %s, AH %s)%s",
-			r.name, r.held, fmt(r.vendor), fmt(r.ah), age)
-	end
-	return string.format("%s: buy on the AH, sell to a merchant: +%s each (AH %s, merchant %s)%s",
-		r.name, fmt(r.gain), fmt(r.ah), fmt(r.vendor), age)
+	return string.format("%s: vendor your %d, don't post them (merchant %s, AH %s)%s",
+		r.name, r.held or 0, fmt(r.vendor), fmt(r.ah), age)
 end
 
--- Said once each time the auction house opens. Only prices the game confirmed count.
+-- Said once each time the auction house opens (without the panel). Only prices the game confirmed count.
 function M.ChatSummary()
 	local list = {}
 	for _, r in ipairs(M.Find()) do
 		if not r.unconfirmed then table.insert(list, r) end
 	end
 	if #list == 0 then return nil end
-	local fresh, held = 0, 0
+	local fresh = 0
 	for _, r in ipairs(list) do
 		if not r.stale then fresh = fresh + 1 end
-		if r.held > 0 then held = held + 1 end
 	end
 	local best = list[1]
-	local msg = string.format("Merchant floor: %d item%s on the AH under what a merchant pays (best: %s, +%s each).",
-		#list, #list == 1 and "" or "s", best.name, fmt(best.gain))
-	if held > 0 then
-		msg = msg .. string.format(" %d of them are in your bags: vendor those.", held)
-	end
+	local msg = string.format("Merchant floor: %d item%s in your bags sell%s for less on the AH than a merchant pays (best: %s, +%s each): vendor those.",
+		#list, #list == 1 and "" or "s", #list == 1 and "s" or "", best.name, fmt(best.gain))
 	if fresh < #list then msg = msg .. " Some scans are old; a fresh Auctionator scan confirms them." end
-	return msg .. " /gl flips"
+	return msg
 end
 
 -- The tooltip line: "Merchant floor: 12s 50c" (+ a warning when the AH is under it).

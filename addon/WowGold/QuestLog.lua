@@ -1,7 +1,6 @@
--- Goblin Ledger: the ledger window (the Quest Log). Six pages behind tabs along the bottom, like the game's own windows:
+-- Goblin Ledger: the ledger window (the Quest Log). Five pages behind tabs along the bottom, like the game's own windows:
 --   Quests  today's plan: your next 10 minutes, what to sell, farming, wagers to place, holds, crafting, alerts
 --   Wagers  each wager's chance, what it makes if right, the bad case, expected gold and trust, with Place / Skip
---   Flips   the merchant floor: AH listings under what a merchant pays, and bag items to vendor instead of posting
 --   Bags    what all your characters hold (bags, bank, mail) and what it's worth
 --   Arena   the Gurubashi Arena's best challengers, and Gladiators waiting to be hired (Hire / Pass)
 --   Scout   scout report findings waiting for your decision (Accept / Ignore)
@@ -17,8 +16,8 @@ local QL = { tab = "quests" }
 WG.QuestLog = QL
 
 local NAME = "GoblinLedgerQuestLog"
-local TABS = { "quests", "wagers", "flips", "bags", "arena", "scout" }
-local LABEL = { quests = "Quests", wagers = "Wagers", flips = "Flips", bags = "Bags", arena = "Arena", scout = "Scout" }
+local TABS = { "quests", "wagers", "bags", "arena", "scout" }
+local LABEL = { quests = "Quests", wagers = "Wagers", bags = "Bags", arena = "Arena", scout = "Scout" }
 QL.TABS, QL.LABEL = TABS, LABEL
 local W_DEF, H_DEF, W_MIN, H_MIN, W_MAX, H_MAX = 640, 480, 560, 380, 1100, 900
 local STRIP_H, STRIP2_H, COLS_H = 24, 36, 18
@@ -33,7 +32,6 @@ local MINUS = "|TInterface\\Buttons\\UI-MinusButton-Up:0|t "
 local PLUS = "|TInterface\\Buttons\\UI-PlusButton-Up:0|t "
 QL.SORTS = {
 	wagers = { { "ev", "expected gold" }, { "ph", "chance" }, { "tr", "trust" }, { "up", "upside" } },
-	flips = { { "gain", "gold each" }, { "total", "total gold" } },
 	bags = { { "value", "value" }, { "count", "count" }, { "name", "name" } },
 }
 
@@ -732,93 +730,6 @@ local function wagerRows()
 	return rows, { strip = strip }
 end
 
--------------------------------------------------------------------------------- Flips
-local function flipTotal(r)
-	local units = (r.held and r.held > 0) and r.held or (r.unitsSeen and r.unitsSeen > 0 and r.unitsSeen) or 1
-	return r.gain * units
-end
-QL.FlipTotal = flipTotal
-
-function QL.FlipRow(r)
-	local sub
-	if r.held and r.held > 0 then
-		sub = string.format("In your bags: vendor your %d, don't post them (AH %s, merchant %s)", r.held,
-			W.Plain(coins(r.ah)), W.Plain(coins(r.vendor)))
-	else
-		sub = "AH " .. W.Plain(coins(r.ah)) .. " -> merchant " .. W.Plain(coins(r.vendor))
-		if r.unitsSeen and r.unitsSeen > 0 then sub = sub .. string.format(" · ~%d listed under", r.unitsSeen) end
-	end
-	if r.stale then sub = sub .. W.Color(W.GRAY, string.format(" · scan %dd old", math.floor(r.age or 0))) end
-	if r.unconfirmed then sub = sub .. W.Color(W.GRAY, " · merchant price not confirmed in game yet: hover it") end
-	local detail = { string.format("A merchant pays %s each; Auctionator's last scan saw it at %s.", coins(r.vendor), coins(r.ah)) }
-	if r.unitsSeen and r.unitsSeen > 0 then table.insert(detail, string.format("The Blizzard API saw about %d listed under the floor.", r.unitsSeen)) end
-	table.insert(detail, "About " .. coins(flipTotal(r)) .. " in all. You buy and sell by hand; Goblin Ledger only points.")
-	local text = name(r.item, r.name)
-	if r.unconfirmed or r.stale then text = W.Color(W.GRAY, W.Plain(text)) end
-	return { item = r.item, text = text, right = W.Color(W.GREEN, "+" .. W.Plain(coins(r.gain))) .. " each", sub = sub,
-		search = r.name, actions = { { label = "Search", search = r.name } }, detail = detail, flip = r }
-end
-
--- One-off cheap listings the toolkit saw (plan.bargains): worth grabbing only if they're still up when you're there.
-function QL.BargainRow(b)
-	local now = WG.AuctionatorPrice(b.i)
-	local listed = now and b.b and now <= b.b
-	local seen = ""
-	if b.at and b.at > 0 then
-		local h = (time() - b.at) / 3600
-		seen = h < 1.5 and " · seen within the hour" or (h < 48 and string.format(" · seen %dh ago", math.floor(h))
-			or string.format(" · seen %dd ago", math.floor(h / 24)))
-	end
-	local sub = string.format("buy under %s (usually %s) · ~%s for %d", W.Plain(coins(b.b)), W.Plain(coins(b.us)),
-		W.Plain(coins(b.p)), b.u or 1) .. seen
-	if now then
-		sub = sub .. " · " .. (listed and W.Color(W.GREEN, "listed now at " .. W.Plain(coins(now))) or W.Color(W.GRAY, "not under it in the last scan"))
-	end
-	return { item = b.i, text = name(b.i, b.n) .. " x" .. (b.u or 1), right = W.Color(W.GREEN, "+" .. W.Plain(coins(b.pe))) .. " each",
-		sub = sub, search = b.n, actions = { { label = "Search", search = b.n } }, bargain = b, listed = listed,
-		detail = { "A one-off cheap listing: buy it and post it again near the usual price. Gone fast, so only if it's still listed.",
-			string.format("About %s in all after the 5%% cut.", coins(b.p)) } }
-end
-
-local function flipRows()
-	local bargains = (WG.Data().plan or {}).bg or {}
-	if not WG.Auctionator() then
-		local rows = {}
-		if #bargains > 0 and header(rows, "f_bargain", "Bargains: grab now if listed", #bargains) then
-			for _, b in ipairs(bargains) do table.insert(rows, QL.BargainRow(b)) end
-		end
-		table.insert(rows, empty("Auctionator isn't loaded, so there are no scan prices to compare with the merchant floor."))
-		return rows, { strip = "Merchant floor" }
-	end
-	local list = {}
-	for _, r in ipairs(WG.Merchant.Find()) do table.insert(list, r) end   -- a copy: Find's answer is shared
-	local rows = {}
-	if #bargains > 0 and header(rows, "f_bargain", "Bargains: grab now if listed", #bargains) then
-		for _, b in ipairs(bargains) do table.insert(rows, QL.BargainRow(b)) end
-	end
-	if #list > 0 then header(rows, "f_flip", "Under the merchant floor", #list) end
-	if #list == 0 then
-		table.insert(rows, empty("Nothing under the merchant floor in Auctionator's last scan. A fresh Full Scan may find some."))
-		return rows, { strip = "Merchant floor: nothing to flip" }
-	end
-	local key = sortKey("flips")
-	if key == "total" then
-		table.sort(list, function(a, b)
-			if a.unconfirmed ~= b.unconfirmed then return not a.unconfirmed end
-			return flipTotal(a) > flipTotal(b)
-		end)
-	end
-	local confirmed = 0
-	local open = sectionOpen("f_flip")
-	for _, r in ipairs(list) do
-		if not r.unconfirmed then confirmed = confirmed + 1 end
-		if open then table.insert(rows, QL.FlipRow(r)) end
-	end
-	local strip = string.format("Merchant floor: %d flip%s (%d confirmed in game) · a merchant always pays the vendor price",
-		#list, #list == 1 and "" or "s", confirmed)
-	return rows, { strip = strip }
-end
-
 -------------------------------------------------------------------------------- Bags
 -- Everything your characters hold, from the addon's own scans (bags always, the bank and mail when you last opened them).
 function QL.Holdings()
@@ -970,7 +881,7 @@ local function scoutRows()
 	return rows, { strip = strip }
 end
 
-local BUILDERS = { quests = questRows, wagers = wagerRows, flips = flipRows, bags = bagRows, arena = arenaRows, scout = scoutRows }
+local BUILDERS = { quests = questRows, wagers = wagerRows, bags = bagRows, arena = arenaRows, scout = scoutRows }
 
 -- How many things on a page need you (the tab's badge).
 function QL.Badge(tab)
@@ -984,8 +895,6 @@ function QL.Badge(tab)
 		for _, f in ipairs(d.scout or {}) do if undecided(f.id) then n = n + 1 end end
 	elseif tab == "arena" then
 		for _, g in ipairs((d.arena or {}).glad or {}) do if g.id and undecided(g.id) then n = n + 1 end end
-	elseif tab == "flips" and WG.Auctionator() and WG.Merchant then
-		for _, r in ipairs(WG.Merchant.Find()) do if not r.unconfirmed then n = n + 1 end end
 	elseif tab == "quests" then
 		n = #((d.plan or {}).alerts or {})
 	end
@@ -1065,7 +974,6 @@ local function makeTabs(f)
 			GameTooltip:SetText(LABEL[self.tabKey])
 			local tips = { quests = "Today: your next 10 minutes, what to sell, farming, wagers to place, holds, crafting and alerts.",
 				wagers = "Each wager's odds and gold at stake. Place or Skip.",
-				flips = "Bargains to grab, and items listed under what a merchant pays.",
 				bags = "What all your characters hold, and what it's worth.",
 				arena = "The Gurubashi Arena's best strategies, and Gladiators to hire.",
 				scout = "Scout report findings waiting for your decision." }

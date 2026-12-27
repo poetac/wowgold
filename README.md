@@ -24,8 +24,8 @@ Dashboard: https://poetac.github.io/wowgold/
 - **An in-game addon that works with Auctionator** instead of copying it: your buy list becomes an Auctionator
   shopping list with max prices, clicks search through Auctionator, tooltips add forecasts and your targets. The
   addon never acts on its own: every game action is one click of yours. Searches and purchases happen in
-  Auctionator's windows; its one action is a "Sell flips" button at a merchant that sells only what you bought
-  as merchant flips.
+  Auctionator's windows; the addon itself takes no game action (its "Sell flips" button went with merchant flips on
+  Dec 27).
 
 ## Where the data comes from
 | Source | Used for |

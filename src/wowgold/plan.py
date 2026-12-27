@@ -1751,45 +1751,27 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10, level
     farm = plan.get("farm") or {}
     cands = []
     batch = plan.get("sell_batch")
-    # a flip counts toward a trip only at a price his own client gave (anomalies.merchant_check): Dec 7, five flips on
-    # the data files' 2g 50s claimed about 53g a merchant didn't pay
-    flips = [f for f in (plan.get("flips") or []) if f.get("confirmed", True) and int(f.get("profit") or 0) >= 2_000][:3]
-    # one floor per town trip: what it sells and its flips together (sell_batch carries the floor); under it the
-    # lines wait on the dashboard and in the Quest Log for a trip that is worth making
+    # one floor per town trip (sell_batch carries it); under it the lines wait on the dashboard and in the Quest Log
+    # for a trip that is worth making. Merchant flips are gone (owner, Dec 27: they never lasted until he got there)
     trip_floor = int((batch or {}).get("floor") or plan.get("alert_floor_held") or 0)
-    trip_gold = int((batch or {}).get("gold") or 0) + sum(int(f.get("profit") or 0) for f in flips)
-    if (batch or flips) and trip_gold >= trip_floor:
+    trip_gold = int((batch or {}).get("gold") or 0)
+    if batch and trip_gold >= trip_floor:
         items = [{"item": x["item"], "name": x["name"], "qty": x["qty"], "price": x["price"]} for x in plan.get("sell") or []]
         gold = trip_gold
-        minutes = int((batch or {}).get("minutes") or 1) + len(flips)
-        bits = []
-        if batch:
-            bits.append(batch["text"])
-        if flips:
-            bits.append(f"Merchant flips: buy {', '.join(f['name'] for f in flips)} under their merchant price and "
-                        f"sell to any vendor (+{fmt(sum(int(f.get('profit') or 0) for f in flips))}).")
+        minutes = int(batch.get("minutes") or 1)
+        bits = [batch["text"]]
         sells = plan.get("sell") or []
-        if batch and len(sells) == 1:
+        if len(sells) == 1:
             title = f"{'Vendor' if sells[0].get('kind') == 'vendor' else 'Post'} your {sells[0]['name']}"
             counted = f", counted at {fmt(sells[0]['count'])}" if sells[0].get("count") else ""
             bits[0] = f"×{sells[0]['qty']} at {fmt(sells[0]['price'])}{counted}: about {fmt(batch['gold'])} after the cut."
-        elif batch:
+        else:
             posts, vend = int(batch.get("posts", batch["count"])), int(batch.get("vendor") or 0)
             title = (f"Post {posts} item{'s' if posts != 1 else ''} at the auction house" + (f", vendor {vend}" if vend else "")
                      if posts else f"Vendor {vend} items at a merchant")
             more = len(sells) - MAX_SELLS
             bits[0] = (", ".join(f"{x['name']} ×{x['qty']}" for x in sells[:MAX_SELLS]) + (f" and {more} more" if more > 0 else "")
                        + f": about {fmt(batch['gold'])}.")
-        else:
-            title = "Merchant flips at the auction house"
-        flip_gold = sum(int(f.get("profit") or 0) for f in flips)
-        if batch and flips:
-            # the title names both, the larger first: Dec 26 it read "Vendor your Lesser Wizard Oil (~4g 47s)" when
-            # 4g 37s of that was merchant flips (owner's thread "Clean up the in game addon ui")
-            if flip_gold > int(batch.get("gold") or 0):
-                title = f"Merchant flips and {title[0].lower()}{title[1:]}"
-            else:
-                title = f"{title}, and merchant flips"
         cands.append({"kind": "ah", "title": title, "detail": " ".join(bits), "minutes": minutes, "gold": gold, "items": items})
     loops = farm.get("loops") or []
     loop = next((lp for lp in loops if lp.get("safe")), loops[0] if loops else None)

@@ -219,7 +219,6 @@ WowGoldDB = {{
         "fire_items_forecast_up": bool(ctx.fc_summary.loc[6049, "best_median"] > ctx.fc_summary.loc[6049, "level"]) if 6049 in ctx.fc_summary.index else False,
         "plan_built": bool(ctx.plan.get("headline")),
         "anomalies_found": len(ctx.anomalies) > 0,
-        "vendor_arb_found": any(a["type"] == "vendor_arb" for a in ctx.anomalies),
         "positions": len(ctx.portfolio.get("positions", [])) >= 2,
         "ingest": rep["files"] == 1 and rep["new_events"] == 2,
         "site_files": (paths.site_out / "data" / "plan.json").exists() and (paths.site_out / "addon" / "WowGold_Data.lua").exists(),
