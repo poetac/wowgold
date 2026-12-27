@@ -1979,3 +1979,10 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   Mooncloth login. Artisan needs level 35 (trainer record; the client gives rank spells no level).
 - **Proposed (nothing spent before then)**: decide at Alchemy 225 with the study's script: go to 275 if the 7-day
   margin of the better transmute is 4g a cast or more. His call when Glas gets there.
+
+## Dec 27, 2026: one answer per fact (consistency pass)
+- **Decision (session, under the Dec 18 veto rule)**: where project notes and repository pages disagreed, the answer
+  in `research/consistency-2026-12-27.md` section 1 is the one to use; each row names its grade and source. Pages are
+  corrected in place only where no open PR touches them; settled questions are marked answered rather than deleted.
+- **Not decided here**: the class-training table at 60 (two spells counted, the trainers list four healing ranks; his
+  gold goal), `gear.py`'s Holy weights (a later code PR), the settings comment on Tailoring (PR 212's list waits for him).
