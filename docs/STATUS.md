@@ -78,6 +78,16 @@ Dec 27: the Blinding Powder fix (items a merchant refuses have no floor; DECISIO
 
 Dec 27: the group XP rule in research/priest/leveling-xp-rules.md section 2 (docs only; 24-hour veto ends Dec 28,
 4 am Phoenix). Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
+
+- **208** (Dec 27, research only: raid thin spots, Kathris, the charm, Sonya, Onyxia fire resistance). 24-hour veto ends
+  Dec 28 about 2:30 am Phoenix; merge after that unless he says no.
+Otherwise none open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
+
+Open: **209** (Forever news catch-up, docs only; 24-hour veto ends Dec 28, 2:00 am Phoenix). Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
+
+- Dec 27 overnight: gold at 60 recheck (research text only; `research/gaps-2026-12-25/gold60-recheck-2026-12-27.md`),
+  under the 24-hour veto: merges after Dec 28 ~2 am Phoenix unless he says no.
+None open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
 night's own work (181 to 196). Dec 26: gear watch (202). Dec 27, on his word ("merge anything open now"): 197, 198,
 199, 200, 201, 203, 204, 205, each brought up to date with main and the full suite run on the result (log, Dec 27).
 
@@ -208,6 +218,17 @@ hour once the addon update syncs.
   `test_forecast_shadow_v3` fails under full-suite load and passes alone (site/addon/WowGold_Data.lua differs), and
   two `test_profpath` checks against the data branch's recipe table (Enchanting: Enchant Necklace - Healing Power;
   Tailoring: 99 rows such as Novice Ardent's Sash and the Filigreed gowns). CI has no data worktree and skips them.
+
+### Dec 27: Forever news catch-up: Winter Veil, hotfixes since Dec 18, 1.60.2, PvP queues
+- **Why**: owner, Dec 27: "spend the rest of the night working to improve all of our research and fill gaps in our
+  knowledge base"; this thread took current Forever news and the unread Winter Veil guide.
+- **What**: `research/news/2026-12-27-forever-catchup.md`; `docs/FOREVER-SYSTEMS.md` gains a Winter Veil row, a
+  consumable-mana row and a 1.60.2 row, the PvP row's queue recheck, and the guides list. Findings: every Winter Veil
+  quest is level 60 in Forever (full XP at 53-59); Treats, Reason and Metzen are about 7.5k XP for a short detour, the
+  Greench chain is not worth the trip; the presents give a sellable pet; the event ends Jan 2, 06:00 server time.
+  Drinks give about 20% more mana than Classic (Dec 22, tooltips confirm). No Blizzard hotfix notes after Dec 18; no
+  priest, raid, auction house or PvP change in 1.60.2; solo battleground queues unchanged.
+- **Docs only**: no config, code, addon, bet or gold change. PR 209, 24-hour veto to Dec 28, 2:00 am Phoenix.
 
 ### Dec 27: every open PR merged (owner: "keep going - merge anything open now")
 - 205 (route order), 197 (leveling XP rules), 198 (life at 60, second pass), 203 (best in slot at 60), 204 (priest
