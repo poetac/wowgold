@@ -13,7 +13,7 @@ Dec 26, 2026. Andrew: "I also want to ensure we have a COMPLETE list of endgame 
   Intellect). The game data from Dec 18 on has the new numbers, and that is what this list uses. Notes and guides
   written before Dec 15 (Method's list of Dec 16 included) can be wrong on raid items.
 - **Score = healing-point equivalents** for a 5-minute raid fight where mana matters, from the model on his own
-  talents (research/priest README section 11): 1 healing = 1, Spirit 1.06, Intellect 0.63, mp5 2.0, 1% crit 4.2,
+  talents (research/priest README section 12): 1 healing = 1, Spirit 1.06, Intellect 0.63, mp5 2.0, 1% crit 4.2,
   Stamina 0.1. Shadow uses the simulator's raid weights: shadow/spell damage 1, hit 1.2 up to the 12% cap
   (120 rating), crit 0.99 per rating, Intellect 0.26.
 - **Forever zone bonuses are counted per raid.** Hyjal Summit is Forest/Grassland + Mountainous; the Barrow Deeps

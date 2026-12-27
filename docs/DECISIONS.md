@@ -1830,7 +1830,7 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
 ## Dec 25, 2026 (evening): the priest's guesses replaced by checked answers
 Owner: "keep pushing to fill gaps in your knowledge ... fill ALL GAPS". Nine research passes over the simulator's game
 data, Forever's interface code, his synced data and 90 Forever tooltips. The summary is `research/priest/README.md`
-section 11; the reports are `research/priest/notes-2026-12-26-gaps/`.
+section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-26-gaps/`.
 - **His sheet**: the healing of 400 was 304 of his own (289 on item lines, 15 from three armor kits), 16 from Jewel of
   the Guard Captain's forest bonus and 80 from the world buff Rallying Cry of the Dragonslayer. Raid plans use 304
   and about 6% crit. Both models are rerun on his own stats and his synced talents (no Wand Specialization,

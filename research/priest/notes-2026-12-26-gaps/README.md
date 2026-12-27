@@ -4,7 +4,7 @@ The owner asked that every guess in the priest's reference be replaced by a chec
 research passes ran in parallel, each over one area, with the same rules: no Classic values, every answer graded
 MEASURED (his own synced data), SOURCED-GAME (game data in the simulator's database or Forever's interface code),
 SOURCED-SIM (simulator code or its evidence notes), SOURCED-TOOLTIP / SOURCED-WEB, or STILL UNKNOWN with a one-minute
-in-game check. The summary that wins over older text is section 11 of `../README.md`.
+in-game check. The summary that wins over older text is section 12 of `../README.md`.
 
 | Note | Area |
 |---|---|
