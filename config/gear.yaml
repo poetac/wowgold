@@ -47,10 +47,11 @@ items:
   - {item: Mooncloth Shoulders, slot: shoulder, healing: 37, use_at: 56, get: ah, where: "Tailoring, binds on equip", spi: 11}
   # added Dec 21, 2026 (the Reddit pre-BiS guide; stats from Wowhead's Forever tooltips that day): the dungeon set 1
   # pieces that start the Tier 0.5 chain (bracers, then belt and gloves; the chain starts at 58 with Mokvar, Orgrimmar,
-  # 20g + 80g for those two steps). 3 Devout pieces: +18 healing, which the score leaves out.
-  - {item: Devout Bracers, slot: wrist, healing: 11, use_at: 52, get: ah, where: "Scholomance drop, binds on equip; Tier 0.5 step 1", int: 8, spi: 10}
-  - {item: Devout Belt, slot: waist, healing: 11, use_at: 53, get: ah, where: "Stratholme drop, binds on equip; Tier 0.5 step 2", int: 20, spi: 9}
-  - {item: Devout Gloves, slot: hands, healing: 15, use_at: 54, get: ah, where: "Scholomance drop, binds on equip; Tier 0.5 step 2", int: 10, spi: 17}
+  # 20g, then 40g + 40g in fees and about 42g of materials: 142g for those steps, about 496g for the whole chain at
+  # Dec 24 prices, research/endgame/README.md). 3 Devout pieces: +18 healing, which the score leaves out.
+  - {item: Devout Bracers, slot: wrist, healing: 11, use_at: 52, get: ah, where: "Stratholme trash, binds on equip; Tier 0.5 step 1", int: 8, spi: 10}
+  - {item: Devout Belt, slot: waist, healing: 11, use_at: 53, get: ah, where: "Blackrock Spire trash, binds on equip; Tier 0.5 step 2", int: 20, spi: 9}
+  - {item: Devout Gloves, slot: hands, healing: 15, use_at: 54, get: ah, where: "Archivist Galford (Stratholme), binds on equip; Tier 0.5 step 2", int: 10, spi: 17}
   - {item: Mooncloth Circlet, slot: head, healing: 51, use_at: 57, get: ah, where: "Tailoring, binds on equip", spi: 15}
 
   # ---- dungeons, levels 39 to 60 (Horde can take every one)
@@ -100,7 +101,9 @@ items:
   - {item: Fordring's Seal, slot: ring, healing: 37, use_at: 60, get: quest, where: "In Dreams, the end of the Western Plaguelands chain", int: 6}
   - {item: Royal Seal of Eldre'Thalas, slot: trinket, healing: 22, use_at: 60, get: quest, where: "Holy Bologna: What the Light Won't Tell You, Dire Maul (priest version)", extra: "+16 Spi in cavernous or underground areas"}
 
-  # ---- Pix Xizzix, Booty Bay: Tarnished Undermine Reals (one per level 55+ dungeon boss a day, after Show Me the Money!)
+  # ---- Pix Xizzix, Booty Bay: Tarnished Undermine Reals (cap 250; one a day from each boss on a list that
+  # starts in Sunken Temple; the quest Show Me the Money! only asks for one Real; whether a character below 60 loots
+  # them is unknown: research/endgame/README.md)
   - {item: Drape of Recovery, slot: back, healing: 31, use_at: 60, get: vendor, where: "Pix Xizzix, 75 Reals", mp5: 4}
   - {item: Blessed Band of Light, slot: ring, healing: 31, use_at: 60, get: vendor, where: "Pix Xizzix, 75 Reals", spi: 8}
   - {item: Penitent's Cinch, slot: waist, healing: 23, use_at: 60, get: vendor, where: "Pix Xizzix, 100 Reals", spi: 24}
@@ -133,7 +136,7 @@ enchants:
   - name: Bracer - Healing Power
     effect: +24 healing
     skill: 300
-    formula: "vendor, Argent Dawn"
+    formula: "vendor, Argent Dawn (Revered)"
     reagents: {Large Brilliant Shard: 2, Illusion Dust: 20, Greater Eternal Essence: 4, Living Essence: 6}
   - name: Weapon - Healing Power
     effect: +55 healing

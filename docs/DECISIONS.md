@@ -1809,3 +1809,21 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   dungeons give about 476,000 of the 795,000 XP from 56 to 60, Hyjal the rest (`research/priest/route-53-60.md`).
 - **Cost**: Lower Blackrock Spire's and Blackmaw Hold's quest XP (about 195,000) is lost if they wait until 60.
 - **Undo**: run them at 59 when a group forms and skip the same amount of Hyjal.
+
+### Dec 25, 2026 (evening): the endgame gaps are closed or named
+- **Why**: the owner, Dec 25: "keep pushing to fill gaps in your knowledge ... fill ALL GAPS". This pass took life at
+  60: raid entry, the boss cards, Reals and Favor, Tier 0.5, reputations, level 60 dungeons, PvP, the Forever systems
+  nobody had read, and the guild scene. Nine notes in `research/endgame/notes-2026-12-25/`, summary in
+  `research/endgame/README.md` (what was wrong, what changes in the advice, what is still unknown, his checks).
+- **Corrected in the repository** (a session's fix under the 24-hour veto; no addon, bet or gold setting touched):
+  `config/raid_ready.yaml` (the Onyxia chain is 15 quests, Blood and Thunder first; Upper Spire's Seal; the Guardians
+  and Watchers lines), `config/gear.yaml` (where the Devout pieces drop, the Tier 0.5 cost, the Reals rule, the
+  bracer formula's Revered), `config/calendar.yaml` (the Wild King's -40%), `docs/FOREVER-SYSTEMS.md` (rewritten),
+  `research/priest/README.md` (debuff types regraded to tooltips, Tier 0.5, Reals, world buffs).
+- **Advice that changed**: no Tier 0.5 before raid tier (about 496g, not 220g); no plan to bank Reals until one drops
+  for him below 60 (cap 250); trinkets by raid (Royal Seal in The Barrow Deeps and Onyxia, Second Wind in Hyjal
+  Summit); Onyxia's chain starts at 55 in Kargath and costs no gold.
+- **Left for others**: `config/income60.yaml`'s In Demand satchel odds and the Essence income line (gold settings:
+  his word, and the gold thread's subject); adding Mount Hyjal's quests to the 53-60 route (the route thread's).
+- **Undo**: revert the PR; nothing here changes a number a screen computes except the raid readiness chain's count.
+
