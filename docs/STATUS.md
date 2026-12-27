@@ -37,9 +37,8 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   listings, each row graded measured, sourced, guide or unknown.
 - **At 60**: regular raiding as deep Holy, battleground healing, arena once it is released (owner, Dec 25).
 - **The War Chest is paused until he says `goal done warchest_go`** (rule 2). Every card is paper-traded.
-- **Addons**: the repository has Goblin Ledger 0.10.0 and Goblin Scout 0.3.1 (merged Dec 25 untested, on his word
-  for that night); his game still runs 0.9.0 until he installs. 0.11.0 (quest log, talents, perks; PR 186) merged
-  the same night.
+- **Addons**: the repository has Goblin Ledger 0.12.0 and Goblin Scout 0.3.1 (merged untested, on his word); his
+  game runs Goblin Ledger 0.12.0 since his Dec 26 evening sync, so its in-game check can happen now.
 - **Reference to read before advising**: `research/priest/README.md` (the priest: camping in 7a, the min-max pass
   in section 9; his kit in `config/consumables.yaml` follows "the best I can use, fewer kinds" and carries the camp) and
   `docs/FOREVER-SYSTEMS.md` (what each Forever system does for his characters).
@@ -73,6 +72,8 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
+- Dec 27: one answer per fact, the consistency pass (`research/consistency-2026-12-27.md`; docs only), under the
+  24-hour veto: merges after Dec 28 about 3 am Phoenix unless he says no.
 None open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
 night's own work (181 to 196). Dec 26: gear watch (202). Dec 27, on his word ("merge anything open now"): 197, 198,
 199, 200, 201, 203, 204, 205, each brought up to date with main and the full suite run on the result (log, Dec 27).
@@ -179,6 +180,17 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 27: one answer per fact (consistency pass)
+- **Why**: owner, Dec 27: "spend the rest of the night working to improve all of our research and fill gaps in our
+  knowledge base". This pass read every project note and the front pages for answers that disagree, are stale or
+  state a guess as fact, and settled each from a Forever source; it builds on PRs 208 to 212 without editing them.
+- **What**: `research/consistency-2026-12-27.md`: 17 disputes with the one answer to use, six gaps closed (Blood of
+  Morphaz gives all three items; Artisan at level 35 and Expert at 20 from players' trainer windows; the Onyxia
+  cloak enchant is a trainer recipe he lacks, Hgarth 27s; Torch of Light's materials, about 250g; the level 60
+  healing ranks list four spells, not the two the budget counts; scroll and elixir groups), the stale lines fixed
+  here, and what is still open. New source: EG Link's `trainers.json` and the server quest records.
+- **Docs only**: no config, code, addon, bet or gold change. The training table at 60 waits for his word.
 
 ### Dec 27: every open PR merged (owner: "keep going - merge anything open now")
 - 205 (route order), 197 (leveling XP rules), 198 (life at 60, second pass), 203 (best in slot at 60), 204 (priest

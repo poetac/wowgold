@@ -199,13 +199,14 @@ Honored for its last stage: `research/endgame/README.md`); the free route is dun
   for himself; wand between heals.
 - **Stat priority for healing**: four guides give four orders and none shows its working. Ours is the script
   `/mnt/project-files/analysis/priest-stat-weights.py` (in `gear.py` as two profiles): when mana lasts the fight,
-  healing 1, Spirit 0.25; when it runs out, Spirit 2.0, Intellect 1.6, 1 mp5 5.7.
+  healing 1, Spirit 0.25; when it runs out, Spirit 2.0, Intellect 1.6, 1 mp5 5.7. (Superseded: section 11's weights
+  on his own unbuffed stats.)
 - **Shadow questing**: Shield, Mind Blast, Shadow Word: Pain, Devouring Plague on a tough mob, Mind Flay to the end
   of the channel, wand to finish. Shadow Word: Death only as the killing blow. On packs, kill the plagued target first
   so the plague jumps. A wand's first shot comes 0.5 s after pressing Shoot or one full
   wand speed after the last cast, whichever is later (simulator code, no log). Spell power adds nothing to a wand.
 - **Shadow builds**: Timesaver (Dec 23) leveling 17/0/34, raid 15/3/33; no guide gives a point order for 40-60.
-  His own talents do not sync (the addon cannot read them), so ask before advising on points.
+  His talents sync since addon 0.11.0 (`wowgold quests`): Holy 14/32/0 and Shadow 14/0/32 on Dec 26.
 - **Raids open**: The Barrow Deeps (10), Hyjal Summit (20), Onyxia's Lair (40; the only attunement). No Molten Core.
   Protection potions by boss (ConquestCapped, Dec 24): Nature in Hyjal, Frost and Arcane in Barrow Deeps, Fire for
   Onyxia.
@@ -522,5 +523,5 @@ checks this line first.
 7. A crafted Pauldrons of Conviction on the auction house: the number after "Unique-Equipped: Artisan's Tier".
 8. Class trainer: the price to reset talents.
 9. Legacy pane: is "Adaptability" there, and what does it cost?
-10. Blood of Morphaz in the quest log: is the reward a choice of one or all three?
+10. Answered Dec 27: Blood of Morphaz gives all three (`research/consistency-2026-12-27.md`).
 11. Search the auction house for "of Healing" and hover one piece: does it read healing only, as the table says?
