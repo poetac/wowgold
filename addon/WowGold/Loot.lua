@@ -10,8 +10,9 @@
 --               a few points at 26-45; at 46-50 they show more dust and fewer essences, and from 51 up fewer
 --               shards (3%, not 5%) and a little more essence (Wowhead Forever disenchant lists, Dec 25-26, 2026,
 --               n = 1,561 / 404 / 806: research/gaps-2026-12-25/enchanting.md). Weapons (more essence,
---               less dust), blues and epics are Classic only, not seen on Forever. There is no skill gate on
---               Forever: Enchanting 1 disenchants anything green or blue (Forever guides, Dec 15). Each output is priced at the synced market price (the data file's
+--               less dust), blues and epics are Classic only, not seen on Forever. No skill gate on
+--               Forever, say guides (wow-professions and two more, Dec 15): UNCHECKED, no primary source (it
+--               matters above item level 60, where Classic needs 250; owner's yes to the label, Dec 27, 2026). Each output is priced at the synced market price (the data file's
 --               `prices`, the lower of the typical and the lowest listing, like the Bags page) or, when the sync
 --               has none, at Auctionator's last scan; less the auction house's 5% cut.
 --   auction     Auctionator's last scan of this exact item (its link, so the suffix counts), less the 5% cut.
@@ -282,8 +283,9 @@ function L.Verdict(item, link, bound)
 	r.upgrade, r.worn = L.Upgrade(info)
 	if r.upgrade then r.call = "keep"; return r end
 	if info.q == 4 then r.call = "epic"; return r end
-	-- Forever has no skill gate: any green or blue disenchants from Enchanting 1 (wow-professions.com's Forever
-	-- disenchanting guide, Mobalytics, Wowhead's Forever leveling guide); the table's skill column is Classic's, unused
+	-- No skill gate on Forever, say guides (wow-professions.com's Forever disenchanting guide, Mobalytics, Wowhead's
+	-- Forever leveling guide): unchecked, no primary source (his check: one green of required level 56+ at skill 225).
+	-- The table's skill column is Classic's, unused
 	local canDE = r.de and r.skill > 0
 	local best, bestV, second = nil, -1, 0
 	local function try(kind, v)
