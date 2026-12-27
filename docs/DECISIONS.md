@@ -1967,6 +1967,18 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   Aisarra Nightmeadow's quests 96344, 96366-96368; no gold line for it.
 - **Repriced**: Mooncloth 34.6g a cast, Tailoring 231-300 213g with disenchanting, Enchanting 225-300 55g, satchel
   about 19g. The plan's order holds. Research text only: `research/gaps-2026-12-25/gold60-recheck-2026-12-27.md`.
+
+## Dec 27, 2026: the mage's Alchemy 225 -> 275 priced (`research/studies/2026-12-27-mage-arcanite.md`)
+- **Found**: 225 to the first Arcanite cast costs about 20g in cash and 14g to 17.5g after the crafts sell back (5g
+  Artisan at Rogvar, Stonard, or Shurome, Felwood; 5g recipe, also on the AH; about 21 Greater Mana Potions then about
+  42 Elixirs of Greater Agility, from Forever's own skill colours, read from the client table SkillLineAbility through
+  wago.tools, and the trainer windows recorded by EG Link). It pays back in two or three casts at Dec 27's 7.5g a cast, but
+  the margin fell 0.53g a day over 14 market days (Arcane Crystal up). Alchemy 300 after that is a cheap Legacy point
+  (about 4g net). Arcanite and Legionite share one 47-hour cooldown (client spell category 310), so Legionite is an
+  alternative, not a second income. The old pair-test "Alchemy 4.9g a day" is about 1.9g a day at one cast per
+  Mooncloth login. Artisan needs level 35 (trainer record; the client gives rank spells no level).
+- **Proposed (nothing spent before then)**: decide at Alchemy 225 with the study's script: go to 275 if the 7-day
+  margin of the better transmute is 4g a cast or more. His call when Glas gets there.
 ## Dec 27, 2026: every approved finding and update applied
 - **His word** (thread "Apply all approved findings and updates", answering the coordinator's list of open items): "I
   say yes to all the ones besides the ones I need to confirm in game, which I'll do later".

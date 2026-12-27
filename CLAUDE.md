@@ -71,7 +71,8 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   the priest (owner, Dec 25): Runecloth Belts to 253 any time (about 11g net when disenchanted), the rest (about
   200g, Earthenweave Cuffs disenchanted; about 213g in all at Dec 27 prices, his yes Dec 27: the gold study, section 9) after the first raid week is paid for (the gold study, section 7).
 - **The mage waits until the priest is 60**, then levels to 35 and stops: Legacy points first, Tailoring only to
-  Mooncloth (230) for a second cooldown, Alchemy kept (owner, Dec 25; the Arcanite transmute needs Alchemy 275, so Artisan, and 225 to 275 is not priced yet). Skinning is being dropped on both characters
+  Mooncloth (230) for a second cooldown, Alchemy kept (owner, Dec 25; the Arcanite transmute needs Alchemy 275, so Artisan: about 20g cash, 14g to 17.5g net from 225 to the first cast, decided at 225
+  by the margin then, `research/studies/2026-12-27-mage-arcanite.md`). Skinning is being dropped on both characters
   (`owner.leaving`): no leather farming, no Skinning ranks.
 - **At 60**: regular raiding (deep Holy), battleground healing, arena once it is released.
 - **Camping**: a camp object needs its profession to place. The priest can place a Fish Bowl, not a Camp Tent.
