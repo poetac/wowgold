@@ -3,7 +3,8 @@
 A card per dungeon for the Holy priest (Edgarr, level 53 at 89% on Dec 27, Felwood) to glance at while playing:
 the quests to carry in, what he can remove, the pulls and bosses that kill healers, where mana goes, and the drops
 worth a Need roll. The order and the XP behind it are `route-53-60.md` and `hyjal-route.md`; this page does not
-change them. The playable copy is the project document "Healer cards: leveling dungeons 53-60".
+change them. The playable copy is the project document "Healer cards: leveling dungeons 53-60"
+(https://claude.ai/artifact/2cXRaWwETFBNJD8VGEazpb).
 
 **Grades.** **CL** = seen in Forever's own combat logs (EG Link, players' logs on Forever builds up to 1.60.1.71619,
 CC BY 4.0, Efficient Games): which spells each mob and boss really casts, and how often. **DB** = Forever's client
