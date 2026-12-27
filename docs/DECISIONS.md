@@ -1980,6 +1980,13 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Proposed (nothing spent before then)**: decide at Alchemy 225 with the study's script: go to 275 if the 7-day
   margin of the better transmute is 4g a cast or more. His call when Glas gets there.
 
+## Dec 27, 2026: one answer per fact (consistency pass)
+- **Decision (session, under the Dec 18 veto rule)**: where project notes and repository pages disagreed, the answer
+  in `research/consistency-2026-12-27.md` section 1 is the one to use; each row names its grade and source. Pages are
+  corrected in place only where no open PR touches them; settled questions are marked answered rather than deleted.
+- **Not decided here**: the class-training table at 60 (two spells counted, the trainers list four healing ranks; his
+  gold goal), `gear.py`'s Holy weights (a later code PR), the settings comment on Tailoring (PR 212's list waits for him).
+
 ## Dec 27, 2026: the market clock (buy time, sell time, neutral) in the addon
 - **His ask**: buy consumables and gear at the low times of the day and week, sell what he gathers at the peaks, and
   an indicator of whether he is playing in a buy time, a sell time or a neutral time.
@@ -1991,6 +1998,8 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Built**: `clock.py` rebuilds the pattern once a day from the last four weeks and re-tests it out of sample
   (`learn/clock/114.json`, settings `market_clock`, `wowgold clock`); a kind that fails is "unknown", never a guess.
   Addon 0.13.0 `Clock.lua`: a line at the top of the auction house panel, the minimap tooltip, `/gl clock`.
-- **Not tried in his client**: the addon part waits for his in-game check (Dec 15 rule). The pipeline part only adds a
-  derived file and a field in the data file that older addons ignore.
+- **Split** (Dec 27 evening, his "update everything before my next session"): the pipeline half (clock.py, the
+  `clock` field in the data file, `wowgold clock`) merged in PR 222 so the test build installed on his Mac has data to
+  show; older addons ignore the field. The addon half (Clock.lua, addon 0.13.0) waits for his in-game check (Dec 15
+  rule) in its own PR, combined in one test build with the flip removal (PR 223).
 - **Undo**: revert the PR.
