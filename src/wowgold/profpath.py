@@ -1029,10 +1029,12 @@ def render(plan: dict, title: str | None = None) -> str:
         L.append("## Crafts that sell on the auction house")
         L.append("The steps above count a craft at a merchant's price. These sell for more than their materials "
                  f"after the {round(AH_CUT * 100)}% cut. Sales a day are the whole market's over the last "
-                 f"{SELLS_DAYS} full days (listings that left the bottom of the book: sold, or pulled by the seller), "
-                 "so list a few a day, not a step's worth; the deposit is not counted.")
+                 f"{SELLS_DAYS} full days (listings that left the bottom of the book: sold, or pulled by the seller). "
+                 "For gear and wands, one item an auction, nothing tells a sale from a pulled listing, so the "
+                 "count is an upper bound and the real sales are unknown until one of yours sells (Dec 27 check). "
+                 "List a few a day, not a step's worth; the deposit is not counted.")
         L.append("")
-        L.append("| craft | learn | materials | sells for | left after the cut | market sales a day | skill |")
+        L.append("| craft | learn | materials | sells for | left after the cut | left the house a day (sold or pulled) | skill |")
         L.append("|---|---|---|---|---|---|---|")
         for a in plan["auction_crafts"]:
             how = "known" if a["known"] else (a["source"] + (f", {a['stop']}" if a["source"] == "vendor" and a["stop"]

@@ -1,0 +1,37 @@
+Varrox Bleakhoof L60-60 hp43k d6: Nightmare Detonationx15; Crimson Wrestx14; Fearx10[Magic/fleeing]; Shadow Bolt Volleyx5;
+Blackmaw Behemoth L59-59 hp33k d6: Vicious Maulx22[bleeding]; Bestial Roarx15; Thunder Roarx15; Best Served Coldx12; Whirlwindx10;
+Elder Shaman Bloodmane L59-59 hp29k d6: Feral Spiritx12; Chain Lightningx11; Purgex10;
+Unbound Spirit L59-59 hp16k d5: Fire Novax34; Fireballx11;
+Elder Bramblesnap L59-59 hp21k d0: Purifyx30; Lightning Boltx27; Flame Shockx11[Magic]; Frost Shockx9[Magic/ensnared];
+Withermaw L58-58 hp28k d6: Writhing Massx36; Maulx30; Intimidating Roarx8[fleeing];
+Bonesnout the Unbroken L58-58 hp26k d6: Tramplex21; Stompx18;
+Clawbert L58-58 hp24k d0: Lightning Boltx15; Restorex8; Improvised Weaponx6;
+Feral Spirit L58-58 hp12k d12:
+Profane Totem L58-58 hp28k d0:
+Impaan the Imprisoner L57-57 hp27k d6: Imps!!x10; Improvised Shadowboltx8; Impeccable Shadowboltx4; Impotent Shadowboltx3; Impalpable Shadowboltx2; Impassioned Shadowboltx2; Imperiling Shadowboltx2; Impish Shadowboltx2; Improper Shadowboltx1; Important Shadowboltx1; Impure Shadowboltx1;
+Blackmaw Berserker L55-57 hp12k d73: Maulx169; Enragex73;
+Legashi Summoner L55-57 hp10k d24: Fearx13[Magic/fleeing]; Shadow Word: Painx10[Magic];
+Ethereal Wolf L55-57 hp7k d28:
+Ethereal Bear L56-57 hp11k d9:
+Blackmaw Thrall L55-57 hp11k d118: Strikex222; Rendx120[bleeding];
+Blackmaw Headhunter L55-57 hp10k d99: Shootx321; Poisoned Shotx156[Poison];
+Legashi Slayer L55-57 hp11k d114: Rendx220[bleeding]; Sunder Armorx128;
+Blackmaw Champion L57-57 hp15k d39: Slamx46[stunned]; Terrifying Roarx34[fleeing];
+Blackmaw Spearfisher L55-57 hp11k d16: Netx20[rooted]; Rendx15[bleeding];
+Depraved Owlbeast L56-57 hp15k d37: Moonfirex97[Magic]; Enragex37;
+Bloated Grizzly L55-57 hp11k d21: Corpse Explosionx21[Disease]; Ravagex13[stunned];
+Blackmaw Shaman L56-57 hp11k d28: Chain Lightningx49; Flame Shockx38[Magic];
+Blackmaw Druid L56-57 hp10k d12: Wrathx39; Regrowthx14[Magic];
+Legashi Ritualist L56-57 hp13k d20:
+Legashi Plaguebringer L55-57 hp10k d9: Conjure Swarmx60; Shadow Boltx16; Conjure Swarmx15;
+Blackmaw Devotee L56-57 hp2k d216:
+Felfire Imp L55-56 hp3k d44: Fireballx145;
+Ethereal Spider L55-56 hp2k d69:
+Swarming Imp L55-56 hp3k d167: Soulburstx64;
+Festering Swarmer L55-56 hp3k d172: Dark Plaguex214[Disease];
+Imp L56-56 hp7k d12: Impairx35;
+Legashi Subjugator L55-55 hp10k d60: Shadow Boltx131; Curse of the Satyrx77[Curse];
+Flesh Maggot L55-55 hp2k d855: Maggot Slimex842[Disease]; Dying Throesx254;
+Tunnelweb Matriarch L55-55 hp21k d1: Webx1[rooted]; Sneakx1[5];
+Moontouched Wanderer L55-55 hp14k d5: Moonfirex10[Magic]; Enragex5;
+Sabella No-Eyes L55-55 hp14k d1:

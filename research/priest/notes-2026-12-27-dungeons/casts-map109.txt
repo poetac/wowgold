@@ -1,0 +1,46 @@
+Shade of Eranikus L55-55 hp46k d5: Thrashx37; Deep Slumberx30[Magic]; Acid Breathx20; War Stompx13[stunned];
+Jammal'an the Prophet L54-54 hp17k d5: Healing Wavex15; Earthgrab Totemx12; Flamestrikex10; Hex of Jammal'anx3[Curse];
+Earthgrab Totem L29-54 hp0k d0:
+Ogom the Wretched L53-53 hp9k d5: Shadow Boltx29; Shadow Word: Painx3[Magic]; Curse of Weaknessx3[Curse];
+Dreamscythe L53-53 hp16k d5: Acid Breathx13; Wing Flapx5;
+Hazzas L53-53 hp16k d5: Acid Breathx15; Wing Flapx7;
+Hukku L52-52 hp15k d5: Shadow Boltx15; Hukku's Guardiansx5; Curse of Bloodx2[Curse];
+Zul'Lor L52-52 hp23k d5: Frailtyx13[Magic]; Cleavex8;
+Mijan L52-52 hp19k d5: Healing Wardx7; Renewx6[Magic]; Thorns Aurax5; Healing Wavex1;
+Morphaz L52-52 hp15k d5: Acid Breathx11; Wing Flapx7;
+Hukku's Voidwalker L52-52 hp4k d5:
+Hukku's Succubus L52-52 hp2k d5: Seductionx9[Magic/charmed]; Lash of Painx5;
+Hukku's Imp L52-52 hp3k d5: Fireboltx47;
+Greater Healing Ward L52-52 hp0k d0:
+Atal'ai Deathwalker L50-51 hp9k d75: Fearx146[Magic/fleeing]; Shadow Word: Painx90[Magic]; Summon Atal'ai Deathwalker's Spiritx75;
+Atal'ai High Priest L50-51 hp9k d15: Shadow Boltx111; Summon Atal'ai Skeletonx24; Healx11; Shadow Shieldx9[Magic]; Renewx7[Magic];
+Nightmare Scalebane L50-51 hp9k d58: Improved Blockingx117;
+Nightmare Wyrmkin L50-51 hp9k d62: Acid Spitx200; Sleepx100[Magic/asleep];
+Spawn of Hakkar L51-51 hp9k d5: Acid of Hakkarx49[Poison];
+Zolo L51-51 hp15k d5: Chain Lightningx16; Atal'ai Skeleton Totemx3;
+Gasher L51-51 hp9k d5:
+Loro L51-51 hp9k d5: Shield Slamx5[stunned]; Improved Blockingx2;
+Weaver L51-51 hp15k d5: Acid Breathx14; Wing Flapx7;
+Atal'ai Deathwalker's Spirit L50-51 hp9k d75:
+Atal'ai Skeleton L50-51 hp3k d18:
+Atal'ai Totem L51-51 hp0k d0: Summon Atal'ai Skeletonx6;
+Atal'ai Witch Doctor L49-50 hp8k d115: Lightning Boltx499; Healing Wavex89; Chain Lightningx49; Hexx33[Magic/polymorphed];
+Atal'ai Corpse Eater L49-50 hp8k d40:
+Nightmare Wanderer L49-50 hp8k d34: Strikex72; Pierce Armorx43;
+Hakkari Frostwing L49-50 hp8k d5: Swoopx2[stunned]; Frostbolt Volleyx2[Magic/ensnared];
+Nightmare Whelp L49-50 hp3k d206:
+Hakkari Sapper L49-50 hp8k d19: Mana Burnx31; Wing Flapx12;
+Hakkari Bloodkeeper L49-50 hp10k d20: Shadow Boltx93; Corruptionx25[Magic]; Summoned Demonx20;
+Nightmare Suppressor L49-50 hp11k d15: Summoned Demonx15;
+Atal'alarion L50-50 hp21k d5: Ground Tremorx5[stunned]; Sweeping Slamx5;
+Atal'ai Warrior L48-49 hp8k d36: Strikex46; Rendx32[bleeding];
+Unliving Atal'ai L48-49 hp8k d66: Thrashx92; Enragex65;
+Deep Lurker L47-49 hp8k d70: Tramplex82;
+Avatar of Hakkar L49-49 hp19k d5: Summon Hakkarx20; Lashx3[stunned]; Cause Insanityx3[Magic]; Curse of Tonguesx3[Curse];
+Murk Worm L47-48 hp8k d80:
+Saturated Ooze L47-48 hp8k d32: Summon Oozelingx47; Summon Oozelingx32;
+Atal'ai Slave L46-47 hp3k d170:
+Slime Maggot L45-46 hp1k d221:
+Hakkari Minion L45-46 hp2k d206:
+Oozeling L40-40 hp0k d190:
+Snake L1-1 hp0k d51:
