@@ -1,5 +1,7 @@
 # 06 — Pre-raid healing set for Edgarr at 60, as an acquisition plan from level 53
 
+> **Corrected Dec 25 (second pass):** `research/endgame/README.md` lists what in this note was wrong or guessed. Where they differ, that page wins.
+
 Research agent 06, 2026-12-25. Builds on `notes-2026-12-25/05-healer-gear.md` (guide lists, house prices) and the README.
 Scratch: `/tmp/mm/06/score.py` (the item table and both scores; edit the weights there and re-run to re-score).
 

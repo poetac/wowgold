@@ -20,7 +20,7 @@ def plan():
 def test_real_plan_loads_clean():
     p, chain, bad = plan()
     assert bad == []
-    assert len(chain) == 14 and chain[0].q == 4903 and chain[-1].q == 6602
+    assert len(chain) == 15 and chain[0].q == 98325 and chain[0].lead_in and chain[-1].q == 6602
     assert {r["id"] for r in p["raids"]} == {"hyjal", "barrow", "onyxia"}
 
 
@@ -52,12 +52,12 @@ def test_chain_progress_from_turn_ins():
     assert done == {4903, 4941}
     r = raid_ready.assess(p, chain, 56, {}, done, date(2027, 1, 1))
     ch = r["chain"]
-    assert ch["done"] == 2 and ch["next"].q == 4974 and ch["can_start"]
+    assert ch["done"] == 3 and ch["next"].q == 4974 and ch["can_start"]     # the lead-in counts with Warlord's Command
     text = "\n".join(raid_ready.lines(r))
-    assert "2 of 14 done; next, now: For The Horde!" in text and "(UBRS group)" in text
+    assert "3 of 15 done; next, now: For The Horde!" in text and "(UBRS group)" in text
     assert "about Jan 1" in text
     low = raid_ready.lines(raid_ready.assess(p, chain, 47, {}, set()))
-    assert any("next, at 55: Warlord's Command" in ln for ln in low)
+    assert any("next, at 55: Blood and Thunder" in ln for ln in low)
     full = raid_ready.lines(raid_ready.assess(p, chain, 60, {}, {s.q for s in chain}))
     assert any("Drakefire Amulet chain: done" in ln for ln in full) and full[0].startswith("- Level 60")
 

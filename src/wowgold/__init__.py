@@ -8,6 +8,8 @@ Layout (see docs/ARCHITECTURE.md):
   hardcore   the Hardcore watch: notices the hour the Hardcore houses open, collects them from then, analyses none
   fates     each hour's listing fates (taken, partial, pulled, lapsed, passed, stood, born), counts only
   own_hours  the owner's own listings (his logged auction ids) hour by hour, for the sales count's test G1
+  gearwatch  the gear players look for (config/gear_watch.csv) by the hour, each random suffix apart
+             (`wowgold gear-watch`; the only reader of an auction's bonus_lists)
   universe   curated + automatic item universe with demand/supply tags
   calendar   content and recurring events
   analytics  history loading, market index, bands, volatility

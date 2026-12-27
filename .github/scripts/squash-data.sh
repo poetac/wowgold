@@ -58,9 +58,9 @@ except Exception: print("")' "$state"
 }
 
 # Files of what is kept for good (daily rows, the ledger, the learning record, the Arena, the inbox). Their number
-# only grows: a month gzipped keeps its count, and raw rows (hourly/, contrib/, sync/, static/) are not counted.
+# only grows: a month gzipped keeps its count, and raw rows (hourly/, gear/hourly/, contrib/, sync/, static/) are not counted.
 derived_files() {
-  git ls-files -- daily ledger learn arena inbox | wc -l | tr -d ' '
+  git ls-files -- daily ledger learn arena inbox gear/daily | wc -l | tr -d ' '
 }
 
 recorded_files() {  # the count at the last squash, or 0
@@ -91,7 +91,7 @@ backup() {  # a bundle of one parentless commit: the tree without hourly/ (deriv
   local idx tree commit file
   idx="$(mktemp)"
   GIT_INDEX_FILE="$idx" git read-tree HEAD || { rm -f "$idx"; return 1; }
-  GIT_INDEX_FILE="$idx" git rm -r -q --cached --ignore-unmatch hourly >/dev/null
+  GIT_INDEX_FILE="$idx" git rm -r -q --cached --ignore-unmatch hourly gear/hourly >/dev/null
   tree="$(GIT_INDEX_FILE="$idx" git write-tree)"; rm -f "$idx"
   [ -n "$tree" ] || return 1
   commit="$(git commit-tree "$tree" -m "data branch backup $day: derived data (no hourly rows)")" || return 1
