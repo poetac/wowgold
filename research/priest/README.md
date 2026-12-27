@@ -354,7 +354,7 @@ ranks at 30, 42 and 56; the two Prayer books do not bind (about 1g 48s each on h
 | | Elder Tangleclaw | Crushing Waters (1301177) | none (Incapacitated) | D | The bubble is killed, not dispelled |
 | | Sonya Darkhallow | Fan of Knives (1292396) | none (Bleeding) | D | |
 | | Del'lynar Songwood | Runic Tempest (1295651) | none | D | 366-384 Arcane within 5 yd for 12 s |
-| | Ravus and Darlissa | Primal Attraction (1292375) | none | D | Charm with no dispel type: Dispel Magic does nothing. Breaks at 50% health (Method, B); picks the furthest non-tank player. Will of the Forsaken on it is unproven |
+| | Ravus and Darlissa | Primal Attraction (1292375) | none | D | Mind control with no dispel type and no mechanic (Wowhead spell data, Dec 27): Dispel Magic does nothing, and Will of the Forsaken (immunity to the Charm mechanic) probably does nothing. Breaks at about 50% health (B); picks the furthest non-tank player; Heartbreak kills short of the boss |
 | | Umbrinoth | Mark of Doom (1295704) | Curse | D | Kills at expiry; removal detonates 17,807-19,681 Shadow within 3 yd |
 | | Umbrinoth | Mark of Chaos (1295767) | Magic | D | An Infernal spawns when it ends or is dispelled: dispel only on a call |
 | Hyjal Summit | Anara Chillwind | Lunar Mark (1271351) | Magic | D | 623-655 Arcane a second until removed; removal leaves a Collapsing Star |
@@ -364,13 +364,14 @@ ranks at 30, 42 and 56; the two Prayer books do not bind (about 1g 48s each on h
 | | Time-Lost Battalion | Fel Kindling; Arcane Bloom | Magic | T | Arcane Bloom explodes on removal |
 | | Time-Lost Battalion | Curse of the Mountain; Poison Spear | Curse; Poison | T | |
 | | Sylvestris / Stormwraith | Ruination (1272973) | Curse | T | Tooltip (D): 8,669-10,075 Shadow after 15 s |
-| | Kathris | Tortured Mind | Curse | T | Mind control after 12 s |
-| | Kathris | Soul Rip (1269555) | do not dispel | D (tooltip) | "When the Phantasm is dispelled it will cause damage to the dispeller" |
+| | Kathris | Tortured Mind (1289435) | Curse | T | Mind control after 12 s, likely Cause Insanity (1289434): a charm with no dispel type and no mechanic, so neither Dispel Magic nor (probably) Will of the Forsaken ends it (Dec 27) |
+| | Kathris | Soul Rip (1269555) | none | T (client table) | Nothing to dispel. The tooltip line about dispelling refers to the Phantasm, not the player |
 | | Elder Minderel | Wither; Bloom; Enfeeble | Disease; Poison; Curse | T | Prismatic Affliction picks one; Wither is his to remove. Moonfire and Faerie Fire on this boss cannot be dispelled |
 | | Council of Thorns | Moonfire (Starsong); Mass Insect Swarm | Magic; Poison | T | Rejuvenation on the bosses is dispelled offensively |
 | | The Wild King | Dreadful Screech; Malignancy | Magic (a fear); Poison | T | The fear lands on 5 random players: Dispel Magic is the answer; Fear Ward should block it (data), untested |
 
-Wowhead's bot check stopped the spell-page reads after about 25 pages: tooltips (nether.wowhead.com) kept answering,
+Dec 27 follow-up: `research/endgame/notes-2026-12-27-raid-gaps.md` (Kathris's mind control, the charm and Will of the
+Forsaken, Sonya, Onyxia fire resistance). Wowhead's bot check stopped the spell-page reads after about 25 pages: tooltips (nether.wowhead.com) kept answering,
 spell pages did not. Space page reads out, and do not retry through the check.
 
 ## 11. Life at 60: the second pass (Dec 25)

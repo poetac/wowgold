@@ -104,3 +104,8 @@
   the WoW Weekly of Dec 18 (worldofwarcraft.blizzard.com/en-us/news/24319213); Warcraft Tavern, Blizzard Watch and
   Massively OP on the same date (Dec 16-17); PC Gamer on the Dec 16 raid post (consumables on the January podcast).
   Warcraft Tavern's Forever news page had nothing newer than Dec 12 on Dec 20. References, not data.
+- Added Dec 27, 2026 (weekly research): Wowhead Forever news "Arcanum of Rapidity Enchant Buffed for Casters"
+  (wowhead.com/forever/news/...-384328, about Dec 23); the Forever tooltip of spell 22840 (nether.wowhead.com, read Dec
+  27); wowhandbook.com's Dec 22-23 hotfix list and gaminghq.eu (Dec 26), fan sites with no primary source; Half-Baked
+  Warcraft on crowded high-level layers (Dec 26). Blizzard's hotfix article still ended Dec 18 on Dec 27. References,
+  not data.

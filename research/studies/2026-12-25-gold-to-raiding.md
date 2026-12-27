@@ -223,7 +223,8 @@ the mid case up at 60 itself; at the low case it takes the casts of Jan 5 and Ja
 - **Dungeon vendor loot.** Six endgame boss materials sell to a vendor for 50s (sourced); that they were 2g 50s
   before about Dec 9 is a blog's reading with no Blizzard post. Boss blues still sell for 0.5g to 5.6g. Blizzard's
   reset line reads "each dungeon a maximum of 5 times per hour"; whether that is per dungeon, character or account
-  is unknown (`research/gaps-2026-12-25/farms.md`).
+  is unknown (`research/gaps-2026-12-25/farms.md`); the Dec 27 recheck plans it as five per account, all dungeons
+  together, from player reports (`research/gaps-2026-12-25/gold60-recheck-2026-12-27.md`, which also reprices this plan).
 
 ## What changed (this PR)
 - `config/settings.yaml`: `tailoring230` and `dualspec40` marked done on Dec 24 (his sync and his gold log). The War
