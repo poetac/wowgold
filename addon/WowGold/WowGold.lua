@@ -10,7 +10,7 @@ local WG = {}
 ns.WG = WG
 _G.WowGold = WG
 
-WG.version = "0.13.0"
+WG.version = "0.12.0"
 WG.brand = "Goblin Ledger"
 local LOG_CAP = 6000
 local MAIL_SEEN_CAP = 3000
@@ -1730,7 +1730,6 @@ do
 		fw = rows({ i = N, n = S, v = N, r = N, g = N, k = N, c = N }),
 		fwc = rec({ mp = N, m = N }),
 		fwr = rec({ b = N, s = N, p = N, d = S }),
-		clock = rec({ t = N, asof = S, k = rows({ k = S, n = S, side = S, g = N, s = list(N) }), u = list(S) }),
 		done = map({ any = { S, B } }),
 		doneUids = map(B),
 	})

@@ -58,7 +58,6 @@ function WG.SummaryTooltip(tip, hints)
 		tip:AddDoubleLine("Bought without Place", string.format("%d buy%s, %s", c.unplaced.n, c.unplaced.n == 1 and "" or "s",
 			coins(c.unplaced.c or 0, true)), 1, 0.82, 0, 0.7, 0.7, 0.7)
 	end
-	if WG.Clock then WG.Clock.Tooltip(tip) end   -- buy, sell or neutral time (Clock.lua)
 	local todo = WG.TodoCounts()
 	local parts = {}
 	if todo.wagers > 0 then table.insert(parts, todo.wagers .. " wager" .. (todo.wagers == 1 and "" or "s") .. " to decide") end

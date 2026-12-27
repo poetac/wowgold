@@ -10,7 +10,7 @@ and sold at medium or high times, how much would it have changed his gold?
 It is worth most on raid consumables (Tuesday to Thursday evenings about 10% dearer than Friday to Sunday middays) and
 least on gear and enchanting mats (about 2%). On his own record it would have been worth about 3g in the month (Nov 28
 to Dec 27), about 1% of the 466g he traded, because most of his trades already fell in neutral hours and he already
-buys listings under the market. The indicator is in the addon (0.13.0, `Clock.lua`) and the pipeline rebuilds the
+buys listings under the market. The indicator is in the addon (0.13.0, `Clock.lua`, its own PR) and the pipeline rebuilds the
 pattern once a day (`clock.py`, `learn/clock/114.json`, `wowgold clock`).
 
 ## Method

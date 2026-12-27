@@ -38,7 +38,6 @@ character sheet), `Traits.lua`, `QuestSync.lua` and `Extras.lua` (the quest log 
 | `/gl scale 1.1`, `/gl reset` | window scale (0.6-1.5); put the windows back |
 | `/gl xp` | this session's XP an hour, when the next level comes at that pace, rested XP, the hours left to 60 (0.10.0) |
 | `/gl train` | what your class trainer costs level by level to 60, from the last time you opened its window (0.10.0) |
-| `/gl clock` | the market clock: buy time, sell time or neutral, kind by kind, and when the next good hour comes; also at the top of the auction house panel and in the minimap coin's tooltip (0.13.0) |
 | `/gl town` | what is worth doing before you leave town: restock, train, repair, disenchant, bags (0.10.0) |
 | `/gl debug` | write a report of every screen into `WowGoldDB.uiReport` (below); `/reload` sends it |
 | `/gl dump [page]` | print a page as plain text in chat |
