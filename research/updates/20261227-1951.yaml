@@ -81,8 +81,9 @@ findings:
         old: 0.35
     confidence: 0.4
     impact: high
-    status: pending
+    status: accepted
     id: R20261227-1951-02
+    decided_at: '2026-12-27T20:23:21.937345+00:00'
   - type: event_study
     title: 'the Dec 9 raids: hyjal raid peaked +43% on day -1 (prior +57% on day 0)'
     summary: "Measured on 7 houses (3.4 effective; one event, so the houses replicate the market's noise, not the event) against
@@ -168,8 +169,9 @@ findings:
         old: 0.6
     confidence: 0.42
     impact: high
-    status: pending
+    status: accepted
     id: R20261227-1951-03
+    decided_at: '2026-12-27T20:23:21.937345+00:00'
   - type: event_study
     title: 'the Dec 9 raids: enchanting mat peaked +37% on day 0 (prior +22% on day 0)'
     summary: "Measured on 7 houses (7.0 effective; one event, so the houses replicate the market's noise, not the event) against
@@ -250,8 +252,9 @@ findings:
         old: 7
     confidence: 0.6
     impact: high
-    status: pending
+    status: accepted
     id: R20261227-1951-04
+    decided_at: '2026-12-27T20:23:21.937345+00:00'
   - type: event_study
     title: 'the Dec 9 raids: pre raid bis peaked -6% on day -7 (prior -18% on day 3)'
     summary: "Measured on 7 houses (7.0 effective; one event, so the houses replicate the market's noise, not the event) against
@@ -337,8 +340,9 @@ findings:
         old: 1.0
     confidence: 0.6
     impact: high
-    status: pending
+    status: accepted
     id: R20261227-1951-05
+    decided_at: '2026-12-27T20:23:21.937345+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: consumables (3): Silk Bandage, Lean Wolf Steak, Crocolisk Gumbo'
     summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
@@ -370,8 +374,9 @@ findings:
         line: 'Crocolisk Gumbo | food | promoted automatically: about 20g a day traded'
     confidence: 0.55
     impact: medium
-    status: pending
+    status: accepted
     id: R20261227-1951-06
+    decided_at: '2026-12-27T20:23:21.937345+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: crafting materials (1): Tough Condor Meat'
     summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
@@ -389,8 +394,9 @@ findings:
         line: 'Tough Condor Meat | farm_fish lowlevel_mat | promoted automatically: about 22g a day traded'
     confidence: 0.55
     impact: medium
-    status: pending
+    status: accepted
     id: R20261227-1951-07
+    decided_at: '2026-12-27T20:23:21.937345+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: other goods (3): Letter of Recommendation: Engineering, Drums of Glory,
       Blessed Moonwell Water'
@@ -423,8 +429,9 @@ findings:
         line: 'Blessed Moonwell Water | epic | promoted automatically: about 50g a day traded'
     confidence: 0.55
     impact: low
-    status: pending
+    status: accepted
     id: R20261227-1951-08
+    decided_at: '2026-12-27T20:23:21.937345+00:00'
   - type: forever_only
     title: "Forever-only goods trading daily, not on the list (9): Wisplight Lantern, Dark Iron Brazier, Moongazer's Lens
       and 6 more"
@@ -494,8 +501,9 @@ findings:
           5g a day
     confidence: 0.5
     impact: medium
-    status: pending
+    status: accepted
     id: R20261227-1951-09
+    decided_at: '2026-12-27T20:23:21.937345+00:00'
   - type: forever_only
     title: 2 Forever-only items trade daily and have no name yet
     summary: "Neither Blizzard's item API, the client tables nor the addon has named them (most are gear, which a name then
@@ -510,8 +518,9 @@ findings:
         text: name the unnamed Forever goods (addon sync)
     confidence: 0.35
     impact: low
-    status: pending
+    status: accepted
     id: R20261227-1951-10
+    decided_at: '2026-12-27T20:23:21.937345+00:00'
   - type: first_listing
     title: 'First listings of goods on the list: Gingerbread Cookie, Imp in a Jar, Preserved Holly, Green Helper Box and 4
       more'
@@ -548,8 +557,9 @@ findings:
         text: 'first listings: Gingerbread Cookie, Imp in a Jar, Preserved Holly, Green Helper Box and 4 more'
     confidence: 0.6
     impact: medium
-    status: pending
+    status: accepted
     id: R20261227-1951-11
+    decided_at: '2026-12-27T20:23:21.937345+00:00'
   - type: first_listing
     title: 'Forever-only goods listed for the first time (28): Formula: Enchant Bracer - Agility, Hyjal Berries, Recipe: Bat
       Hachee, Recipe: Savory Turtle Stew and 24 more'
@@ -647,8 +657,9 @@ findings:
           Stew and 24 more'
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261227-1951-12
+    decided_at: '2026-12-27T20:23:21.937345+00:00'
   - type: measured_yield
     title: Pristine Leather dropped from 0.0% of your windows, not the assumed 5%
     summary: 'Measured from your own loot log: 0 of 5 skinning windows that could hold it, over 5 sessions (90% range 0.0%
@@ -672,8 +683,9 @@ findings:
         value: 0.0
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261227-1951-13
+    decided_at: '2026-12-27T20:23:21.937345+00:00'
   - type: measured_yield
     title: Pristine Scale dropped from 0.0% of your windows, not the assumed 5%
     summary: 'Measured from your own loot log: 0 of 95 skinning windows that could hold it, over 26 sessions (90% range 0.0%
@@ -697,8 +709,9 @@ findings:
         value: 0.0
     confidence: 0.6
     impact: low
-    status: pending
+    status: accepted
     id: R20261227-1951-14
+    decided_at: '2026-12-27T20:23:21.937345+00:00'
   - type: tag_drift
     title: 'raid_consumable: prices ran -7% a week off the priors'
     summary: 'Over 26 market days on the seven houses, 172 goods tagged raid_consumable moved -5.2% a week against the market
@@ -763,8 +776,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261227-1951-17
+    decided_at: '2026-12-27T20:23:21.937345+00:00'
   - title: 'The Dec 17 herb hotfix hit herbs twice as hard as assumed and never touched the scarce goods: give it its own
       event type'
     summary: "The calendar files the Dec 17 hotfix (herb nodes give twice the herbs, not scarce or zone herbs) as a respawn_change,
@@ -831,8 +845,9 @@ findings:
         field: type
         value: herb_yield_change
     type: external
-    status: pending
+    status: accepted
     id: R20261227-1951-18
+    decided_at: '2026-12-27T20:23:21.937345+00:00'
   - title: 'Dec 22 hotfix: Arcanum of Rapidity gives 1% haste to casters too; Libram of Rapidity went from 40s to 3-8g'
     summary: "Around the Dec 22 weekly reset Arcanum of Rapidity (Libram of Rapidity + Pristine Black Diamond + 2 Large Brilliant
       Shards + 2 Blood of Heroes, a head or leg enchant) changed from attack speed +1% to haste +1%, which now counts for
@@ -874,8 +889,9 @@ findings:
           source: 
             https://www.wowhead.com/forever/news/arcanum-of-rapidity-enchant-buffed-for-casters-in-wow-forever-hotfix-384328
     type: external
-    status: pending
+    status: accepted
     id: R20261227-1951-19
+    decided_at: '2026-12-27T20:23:21.937345+00:00'
   - title: 'Track Libram of Rapidity: a caster and healer good since Dec 22'
     summary: "Libram of Rapidity (item 18332, Dire Maul drop, tradeable, listed every day) is not on the curated list, so
       its jump from about 40s to 3-8g after the Dec 22 hotfix carries no tag and no event response. Accepting adds it to the
@@ -894,8 +910,9 @@ findings:
           1% haste for head or legs (spells too since the Dec 22 hotfix); also 1 Pristine Black Diamond, 2 Large Brilliant
           Shards, 2 Blood of Heroes'
     type: external
-    status: pending
+    status: accepted
     id: R20261227-1951-20
+    decided_at: '2026-12-27T20:23:21.937345+00:00'
   - title: '1.60.2 test build: five Forever camp objects need fewer rare materials (no date): a note for the camp goods'
     summary: "The datamined 1.60.2 test build (on the test realm since Dec 15; Blizzard's Dec 16 notes announce the realm
       and Hardcore testing only) cuts 4-6 rare materials from the recipes of Dark Iron Brazier, Wisplight Lantern, Moongazer's
@@ -914,5 +931,6 @@ findings:
         text: "When 1.60.2 is dated, add it to the calendar: Tier-3 camp object recipes (Dark Iron Brazier, Wisplight Lantern,
           Moongazer's Lens, Drums of Glory, Shroud of Stars) need 4-6 fewer rare materials (datamine)."
     type: external
-    status: pending
+    status: accepted
     id: R20261227-1951-21
+    decided_at: '2026-12-27T20:23:21.937345+00:00'

@@ -20,8 +20,9 @@ findings:
         old: 0.3
     confidence: 0.65
     impact: medium
-    status: pending
+    status: accepted
     id: R20261220-1942-01
+    decided_at: '2026-12-27T20:23:18.474481+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: consumables (2): Spiced Chili Crab, Succulent Pork Ribs'
     summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
@@ -46,8 +47,9 @@ findings:
         line: 'Succulent Pork Ribs | food | promoted automatically: about 20g a day traded'
     confidence: 0.55
     impact: medium
-    status: pending
+    status: accepted
     id: R20261220-1942-02
+    decided_at: '2026-12-27T20:23:18.474481+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: bags (1): Bottomless Bag'
     summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
@@ -65,8 +67,9 @@ findings:
         line: 'Bottomless Bag | bag | promoted automatically: about 104g a day traded'
     confidence: 0.55
     impact: medium
-    status: pending
+    status: accepted
     id: R20261220-1942-03
+    decided_at: '2026-12-27T20:23:18.474481+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: crafting materials (1): Crawler Claw'
     summary: "Goods that traded 20g a day or more over the last week (sales at the week's median price, or at the latest price
@@ -84,8 +87,9 @@ findings:
         line: 'Crawler Claw | farm_fish lowlevel_mat | promoted automatically: about 21g a day traded'
     confidence: 0.55
     impact: medium
-    status: pending
+    status: accepted
     id: R20261220-1942-04
+    decided_at: '2026-12-27T20:23:18.474481+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: other goods (8): Letter of Recommendation: Alchemy, Letter of Recommendation:
       Leatherworking, Letter of Recommendation: Blacksmithing and 5 more'
@@ -153,8 +157,9 @@ findings:
         line: 'Steam Tonk Controller | | promoted automatically: about 22g a day traded'
     confidence: 0.55
     impact: low
-    status: pending
+    status: accepted
     id: R20261220-1942-05
+    decided_at: '2026-12-27T20:23:18.474481+00:00'
   - type: forever_only
     title: 'Forever-only goods trading daily, not on the list (2): Hyjal Berries, Musical Gustjumper'
     summary: Goods Classic never had (no Classic line for the id) that traded 5g a day or more and are not on the 
@@ -178,8 +183,9 @@ findings:
           day
     confidence: 0.5
     impact: medium
-    status: pending
+    status: accepted
     id: R20261220-1942-06
+    decided_at: '2026-12-27T20:23:18.474481+00:00'
   - type: first_listing
     title: 'First listings of goods on the list: Arcanite Reaper, Gingerbread Cookie, Preserved Holly, Red Winter Clothes'
     summary: 'Goods on the curated list that had never been listed on any house we collect until this week: a new source opened
@@ -203,8 +209,9 @@ findings:
         text: 'first listings: Arcanite Reaper, Gingerbread Cookie, Preserved Holly, Red Winter Clothes'
     confidence: 0.6
     impact: medium
-    status: pending
+    status: accepted
     id: R20261220-1942-07
+    decided_at: '2026-12-27T20:23:18.474481+00:00'
   - type: first_listing
     title: 'Forever-only goods listed for the first time (20): Formula: Enchant Bracer - Agility, Hyjal Berries, Recipe: Bat
       Hachee, Recipe: Savory Turtle Stew and 16 more'
@@ -278,8 +285,9 @@ findings:
           Stew and 16 more'
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261220-1942-08
+    decided_at: '2026-12-27T20:23:18.474481+00:00'
   - type: new_client_items
     title: 'Build 1.60.1.71542 adds 2 tradeable items: Big Bauble Bag, Damaged Undermine Supply Crate'
     summary: "Datamined from Forever's client tables (wago.tools), not announced: what the next content may bring. A session
@@ -306,13 +314,14 @@ findings:
         text: review the items of build 1.60.1.71542
     confidence: 0.5
     impact: medium
-    status: pending
+    status: accepted
     id: R20261220-1942-09
+    decided_at: '2026-12-27T20:23:18.474481+00:00'
   - type: calendar_check
     title: 'Confirm: Winter Veil gifts - presents under the tree and the Smokywood Pastures Special Gift (Dec 25)'
-    summary: "Confidence is 'estimated'. Checked Dec 20: Blizzard's WoW Weekly of Dec 18 says Greatfather Winter leaves
-      presents under the tree on December 25 (https://worldofwarcraft.blizzard.com/en-us/news/24319213); it gives no hour,
-      and does not name the Smokywood Pastures gift. Accepting marks it confirmed."
+    summary: "Confidence is 'estimated'. Checked Dec 20: Blizzard's WoW Weekly of Dec 18 says Greatfather Winter leaves presents
+      under the tree on December 25 (https://worldofwarcraft.blizzard.com/en-us/news/24319213); it gives no hour, and does
+      not name the Smokywood Pastures gift. Accepting marks it confirmed."
     evidence:
       event: winter-veil-gifts-2026
       start: '2026-12-25T08:00:00+00:00'
@@ -323,8 +332,9 @@ findings:
         value: confirmed
     confidence: 0.3
     impact: low
-    status: pending
+    status: accepted
     id: R20261220-1942-10
+    decided_at: '2026-12-27T20:23:18.474481+00:00'
   - type: tag_drift
     title: 'pre_raid_bis: prices ran -16% a week off the priors'
     summary: 'Over 19 market days on the seven houses, 53 goods tagged pre_raid_bis moved -26.2% a week against the market
@@ -382,8 +392,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261220-1942-13
+    decided_at: '2026-12-27T20:23:18.474481+00:00'
   - type: tag_drift
     title: 'collectible: prices ran -33% a week off the priors'
     summary: 'Over 19 market days on the seven houses, 39 goods tagged collectible moved -36.6% a week against the market
@@ -441,8 +452,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261220-1942-14
+    decided_at: '2026-12-27T20:23:18.474481+00:00'
   - title: 'Hardcore opens Thu Feb 4, 2027, 3 pm Pacific (23:00 UTC): Blizzard dated it'
     summary: "Blizzard's news post of Dec 16-18 (\"The World of Warcraft: Forever Hardcore Ruleset Goes Live February 4\"\
       ) and the Dec 18 WoW Weekly give 3:00 pm PST on Feb 4, 2027, i.e. 23:00 UTC (market day Feb 4). The calendar still holds
@@ -484,5 +496,6 @@ findings:
           cannot mail, trade or use the auction house. Legacy points from other rulesets do not carry into Hardcore. On Normal
           it may pull players away at first.'
     type: external
-    status: pending
+    status: accepted
     id: R20261220-1942-15
+    decided_at: '2026-12-27T20:23:18.474481+00:00'

@@ -32,11 +32,23 @@ from pathlib import Path
 CUT = 0.95                       # the faction house keeps 5% of a sale
 PHOENIX = timedelta(hours=-7)
 HOUSES = (114, 117, 111, 113, 116, 120, 124)
-NIGHT_CORE = {"Major Mana Potion": 4, "Superior Mana Potion": 3, "Greater Mageblood Elixir": 2, "Dark Rune": 3,
-              "Sage's Tea": 4, "Lesser Mana Oil": 1}
-NIGHT_EXTRA = {"Greater Cleric's Elixir": 2, "Elixir of the Whale": 1, "Major Healing Potion": 2,
-               "Elixir of Greater Intellect": 2, "Greater Nature Protection Potion": 2,
-               "Greater Frost Protection Potion": 1, "Greater Arcane Protection Potion": 1}
+SHOPPING = Path(__file__).resolve().parents[2] / "config" / "shopping.yaml"
+
+
+def night_lists(path: Path = SHOPPING, list_id: str = "raid-week-1", nights: int = 2) -> tuple[dict, dict]:
+    """A raid night's core and extras, read from the shopping list the coach page prices (one list everywhere,
+    owner's yes, Dec 27, 2026; research/gaps-2026-12-25/PROPOSALS.md, D). The list holds two nights' quantities."""
+    import yaml
+    lists = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("lists") or []
+    lines = next((x.get("lines") or [] for x in lists if x.get("id") == list_id), [])
+    out: dict[str, dict] = {"core": {}, "extra": {}}
+    for line in lines:
+        if line.get("group") in out and line.get("qty") and not line.get("need_by"):
+            out[line["group"]][line["item"]] = line["qty"] / nights
+    return out["core"], out["extra"]
+
+
+NIGHT_CORE, NIGHT_EXTRA = night_lists()
 FLASK = "Flask of Distilled Wisdom"
 WATCH = ("Mooncloth", "Felcloth", "Mooncloth Bag", "Swarmtender's Footpads", "Venomspew Footpads",
          "Felblood Soul Bag", "Malleable Essence of Nature")

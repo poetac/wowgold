@@ -69,8 +69,7 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   raids, are paid by questing, dungeons and a Mooncloth cast every 95 hours. Gold is a long-term goal (owner, Dec 19).
 - **Professions**: Enchanting stays at 225 until 60 (`capital.goals.professions_wait`). Tailoring goes to 300 on
   the priest (owner, Dec 25): Runecloth Belts to 253 any time (about 11g net when disenchanted), the rest (about
-  170g, Earthenweave Cuffs disenchanted; about 180g in all, 125g to 227g: rechecked Dec 26,
-  `research/gaps-2026-12-25/tailoring.md`) after the first raid week is paid for (the gold study, section 7).
+  200g, Earthenweave Cuffs disenchanted; about 213g in all at Dec 27 prices, his yes Dec 27: the gold study, section 9) after the first raid week is paid for (the gold study, section 7).
 - **The mage waits until the priest is 60**, then levels to 35 and stops: Legacy points first, Tailoring only to
   Mooncloth (230) for a second cooldown, Alchemy kept (owner, Dec 25; the Arcanite transmute needs Alchemy 275, so Artisan: about 20g cash, 14g to 17.5g net from 225 to the first cast, decided at 225
   by the margin then, `research/studies/2026-12-27-mage-arcanite.md`). Skinning is being dropped on both characters

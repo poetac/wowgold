@@ -33,13 +33,18 @@ ALERT_WORTH = 10_000        # copper: the fallback floor (1g) when settings carr
 # phone or the Quest Log's headlines: 1g while leveling, 10g at 60. The rest are quiet lines. Questing pays a few gold
 # an hour at 39; the 58 alerts of Nov 20 - Dec 4 held one worth more than 1g (docs/DECISIONS.md, Dec 4).
 SAVING_HOLD_DAYS, SAVING_HOLD_GAIN = 14, 0.25   # while saving for riding: hold only for a big, near gain
-# The auction deposit per unit as a share of the vendor price (Forever keeps Classic's rule; the 8 h rate matched all
-# 9 of the owner's deposit mails, Nov 27; 1c minimum since Nov 17). It comes back with a sale and is lost on expiry.
+# The auction deposit per unit as a share of the vendor price. The 8 h rate (20%) is measured: all 9 of the owner's
+# deposit mails, Nov 27, and 243 of 286 sale mails to Dec 25. The 2 h (5%) and 24 h (60%) rates are Classic's,
+# unchecked in Forever (no sale mail from a 2 h or 24 h post; owner's yes to the label, Dec 27, 2026; his check: the
+# Deposit line for one Mooncloth at 2, 8 and 24 hours). 1c minimum since Nov 17. Back with a sale, lost on expiry.
 DEPOSIT_RATE = {2: 0.05, 8: 0.20, 24: 0.60}
 # When a short listing does best on his house (Phoenix): measured Dec 18 on house 114, market days Dec 3-16, 108 of his
 # goods (research/studies/2026-12-18-post-hours.md). A 2 h post made 8 am-4 pm sold 83-89% of what was posted against
 # 68-78% from 9 pm to 1 am, and the lowest listing runs 1-3% over the day's median from 6 am to 2 pm and 3-4% under
 # it from 8 pm to midnight. Was "between 4 and 8 pm" (published retail/Classic studies, never measured here).
+# Rerun on Dec 18-25 (research/gaps-2026-12-25/goldplan.md, section 6): the tide holds; the 8 h gain is about 1 point
+# (count) and reversed under the certain reading; the 2 h contrast did not repeat (80% against 82%). His own posts are
+# all 8 h.
 PEAK_HOURS = "between 8 am and 4 pm"
 # What followed a jump of the lowest listing on items that sell steadily: research/studies/2026-11-29-relists-and-
 # dumps.md (seven houses, market day Nov 28; 389 jumps followed for six hours). A post at the jumped price sold
