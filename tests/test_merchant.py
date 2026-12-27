@@ -64,7 +64,8 @@ def test_weekly_refresh_logs_changes_and_appends_only_changed_rows(tmp_path, mon
     assert al and al[0]["type"] == "vendor_change" and "was 5s" in al[0]["headline"]
 
 
-def test_flips_file_and_alarms(tmp_path):
+def test_flips_file_is_still_written(tmp_path):
+    """Flips are no longer alerted (owner, Dec 27): the snapshot still writes them, for the record."""
     store = Store(tmp_path / "d", tmp_path / "c")
     df = book([(1, 10, 40, 50, "LONG", "c"), (2, 10, 960, 200, "LONG", "c")])
     ts = datetime(2026, 11, 28, 3, 0, tzinfo=timezone.utc)
@@ -73,21 +74,18 @@ def test_flips_file_and_alarms(tmp_path):
     f = doc["flips"][0]
     assert f["name"] == "Iron Grenade" and f["buy_under"] == 95 and f["profit"] == 2000
     assert anomalies.fresh_flips(doc, ts + timedelta(hours=1)) and not anomalies.fresh_flips(doc, ts + timedelta(hours=5))
-    al = anomalies.from_flips(anomalies.fresh_flips(doc, ts), "2026-11-28", set(), min_profit=1000)
-    assert al[0]["type"] == "vendor_arb" and al[0]["numbers"]["profit"] == 2000
-    assert not anomalies.from_flips(anomalies.fresh_flips(doc, ts), "2026-11-28", {10}, min_profit=1000)
 
 
-# --------------------------------------------------------------------------- the flip watch list (flipwatch)
+# --------------------------------------------------------------------------- the flip record (flipwatch)
 def _flips(rows):
     import pandas as pd
     return pd.DataFrame([{"units": u, "listings": n, "cheapest": c, "vendor": v, "profit": p, "share": 0.1}
                          for _, u, n, c, v, p in rows], index=[r[0] for r in rows])
 
 
-def test_each_look_is_kept_and_the_watch_list_ranks_by_gold_per_look(tmp_path):
+def test_each_look_is_kept(tmp_path):
     """Every snapshot's flips go to learn/flips (a look with none leaves an item-0 row, so we know how often we
-    looked); the watch list ranks by how often an item was under the floor times its usual profit."""
+    looked): the record that measured how long a flip lasts (Dec 27)."""
     from datetime import datetime, timedelta, timezone
 
     import pandas as pd
@@ -106,45 +104,7 @@ def test_each_look_is_kept_and_the_watch_list_ranks_by_gold_per_look(tmp_path):
     f = tmp_path / "d" / "learn" / "flips" / "114" / "2026-11.csv"
     h = pd.read_csv(f)
     assert h["ts"].nunique() == 5 and (h["item"] == 0).sum() == 2
-    now = t0 + timedelta(hours=5)
-    w = flipwatch.watch_list(st, 114, now, min_profit=100)
-    assert [x["name"] for x in w] == ["Blue Linen Robe", "Blinding Powder"]   # Linen Cloth's 9c is under 1s
-    robe, powder = w
-    assert (robe["seen"], robe["looks"], robe["rate"], robe["profit"]) == (1, 5, 0.2, 1935)
-    assert (powder["seen"], powder["profit"], powder["per_look"]) == (3, 270, 162.0)
-    assert flipwatch.watch_list(st, 114, now, min_profit=100, limit=1)[0]["name"] == "Blue Linen Robe"
-    assert flipwatch.watch_list(st, 114, now + timedelta(days=15)) == []      # all older than the window
-    assert [x["name"] for x in flipwatch.watch_list(st, 114, now, min_profit=5)][-1] == "Linen Cloth"
-
-
-def test_the_flip_experiment_adds_up_what_was_bought_and_sold():
-    import pandas as pd
-
-    from wowgold import flipwatch
-
-    ev = pd.DataFrame([
-        {"e": "buy", "item": 5530, "qty": 5, "unit": 100, "total": 500, "flip": True, "t": 1795900000},
-        {"e": "buy", "item": 6889, "qty": 80, "unit": 185, "total": 14800, "t": 1795800000},     # a wager, not a flip
-        {"e": "flip_sold", "item": 5530, "qty": 5, "vendor": 125, "cost": 500, "t": 1795900500},
-        {"e": "buy", "item": 4306, "qty": 10, "unit": 40, "total": 400, "flip": True, "t": 1795901000},
-    ])
-    r = flipwatch.results(ev)
-    assert (r["bought"], r["cost"], r["sold"], r["paid"], r["profit"]) == (15, 900, 5, 625, 125)
-    assert r["items"][0]["item"] == 5530 and r["since"] == "2026-11-28"
-    assert flipwatch.results(pd.DataFrame([{"e": "buy", "item": 1, "qty": 1, "t": 1}]))["bought"] == 0
-    assert flipwatch.results(None)["profit"] == 0
-
-
-def test_the_watch_list_reaches_the_addon_data_file():
-    from wowgold import site
-
-    d = site.addon_flip_watch({"items": [{"item": 5530, "name": "Blinding Powder", "vendor": 125, "rate": 0.6, "profit": 270,
-                                          "seen": 3, "cheapest": 80}, {"item": 1, "name": "no price", "vendor": 0}],
-                               "min_profit": 100, "margin": 0.05,
-                               "results": {"bought": 15, "sold": 5, "profit": 125, "since": "2026-11-28"}})
-    assert d["fw"] == [{"i": 5530, "n": "Blinding Powder", "v": 125, "r": 0.6, "g": 270, "k": 3, "c": 80}]
-    assert d["fwc"] == {"mp": 100, "m": 0.05} and d["fwr"] == {"b": 15, "s": 5, "p": 125, "d": "2026-11-28"}
-    assert site.addon_flip_watch(None) == {}
+    assert len(flipwatch.load(st, 114, t0 + timedelta(hours=5))) == 7          # 5 flips and 2 empty looks
 
 
 # --------------------------------------------------------------------------- whose merchant price (Dec 7)
@@ -153,42 +113,7 @@ def test_the_watch_list_reaches_the_addon_data_file():
 SCREAMS, FINGER, ESSENCE, RUNECLOTH = 273131, 273125, 273129, 14047
 
 
-def test_a_flip_alert_needs_his_own_clients_merchant_price():
-    meta = {SCREAMS: {"sell": 25_000, "sell_source": "client-db"},                       # the data files' price
-            RUNECLOTH: {"sell": 400, "sell_source": "addon"},                            # his client's price
-            FINGER: {"sell": 5_000, "sell_source": "addon"}}                             # his client gave 50s since
-    confirmed = metadata.client_priced(meta)
-    assert confirmed == {RUNECLOTH, FINGER}
-    flips = [{"item": SCREAMS, "name": "Bottled Screams", "vendor": 25_000, "buy_under": 23_750, "units": 237,
-              "listings": 30, "cheapest": 4_000, "profit": 982_000},
-             {"item": FINGER, "name": "Lich's Index Finger", "vendor": 25_000, "buy_under": 23_750, "units": 164,
-              "listings": 20, "cheapest": 6_000, "profit": 633_230},
-             {"item": RUNECLOTH, "name": "Runecloth", "vendor": 400, "buy_under": 380, "units": 20, "listings": 2,
-              "cheapest": 250, "profit": 2_500}]
-    kept = anomalies.confirm_flips(flips, meta, confirmed)
-    # the finger's flip was on 2g 50s, which his client has since contradicted: gone (the next snapshot counts it at 50s)
-    assert [(f["item"], f["confirmed"]) for f in kept] == [(SCREAMS, False), (RUNECLOTH, True)]
-    alerts = anomalies.from_flips(kept, "2026-12-07", set(), min_profit=2_000)
-    # a market-view alert on an item his client priced, but most of whose listings sit under that price now
-    alerts.append({"type": "vendor_arb", "item": ESSENCE, "name": "Essence of Anarchy", "headline": "Essence of Anarchy "
-                   "listed under its vendor price", "action": "Buy and vendor.", "severity": 0.9,
-                   "numbers": {"vendor": 25_000, "profit": 351_511}})
-    assert anomalies.merchant_check(alerts, confirmed | {ESSENCE}, {ESSENCE}) == 2
-    by = {a["item"]: a for a in alerts}
-    screams = by[SCREAMS]
-    assert screams["quiet"] and screams["worth"] == 0 and screams["unconfirmed"]
-    assert screams["headline"].endswith("(unconfirmed)")
-    assert screams["action"].startswith("Unconfirmed: 2g 50s comes from the game's data files, and your game client "
-                                        "hasn't priced it yet")
-    assert by[ESSENCE]["action"].startswith("Most of its listings sit under 2g 50s")
-    assert not by[RUNECLOTH].get("quiet") and not by[RUNECLOTH].get("unconfirmed")
-    # quiet and worth nothing: never a headline alert, so never a Discord push
-    from wowgold.plan import split_alerts
-    loud, quiet = split_alerts(alerts, set(), floor=100)
-    assert [a["item"] for a in loud] == [RUNECLOTH] and {a["item"] for a in quiet} == {SCREAMS, ESSENCE}
-
-
-def test_the_snapshot_says_which_flips_his_client_priced_and_nixxle_marks_the_rest(tmp_path):
+def test_the_snapshot_says_which_flips_his_client_priced(tmp_path):
     store = Store(tmp_path / "d", tmp_path / "c")
     df = book([(1, SCREAMS, 237, 4_000, "LONG", "c"), (2, SCREAMS, 9_000, 30_000, "LONG", "c"),
                (3, RUNECLOTH, 20, 250, "LONG", "c"), (4, RUNECLOTH, 980, 900, "LONG", "c")])
@@ -199,35 +124,6 @@ def test_the_snapshot_says_which_flips_his_client_priced_and_nixxle_marks_the_re
     assert {f["item"]: f["confirmed"] for f in doc["flips"]} == {SCREAMS: False, RUNECLOTH: True}
     write_flips(store, df, {SCREAMS: 25_000, RUNECLOTH: 400}, names, ts, 114)
     assert all("confirmed" not in f for f in store.read_json("state/flips.json")["flips"])   # not known: not marked
-    write_flips(store, df, {SCREAMS: 25_000, RUNECLOTH: 400}, names, ts, 114, confirmed={RUNECLOTH})
-
-    from wowgold.discord_bot import Bot
-
-    class Site:
-        def get(self, name):
-            return {}
-
-    b = Bot.__new__(Bot)
-    b.site, b.store = Site(), store
-    said = b.cmd_flips([])
-    lines = said.splitlines()
-    runecloth = next(i for i, l in enumerate(lines) if l.startswith("• Runecloth"))
-    screams = next(i for i, l in enumerate(lines) if l.startswith("• Bottled Screams"))
-    assert runecloth < screams and "unconfirmed" not in lines[runecloth] and "up to" in lines[runecloth]
-    assert lines[screams] == "• Bottled Screams: the game's data files say a merchant pays 2g 50s · 237 seen · *unconfirmed*"
-    assert "*Unconfirmed*: your game client hasn't priced it yet" in said
-
-
-def test_the_watch_list_drops_an_item_a_merchant_now_pays_less_for():
-    from wowgold import flipwatch
-
-    items = [{"item": SCREAMS, "name": "Bottled Screams", "vendor": 25_000}, {"item": RUNECLOTH, "name": "Runecloth",
-                                                                               "vendor": 400},
-             {"item": 5530, "name": "Blinding Powder", "vendor": 125}]
-    meta = {SCREAMS: {"sell": 5_000, "sell_source": "addon"}, RUNECLOTH: {"sell": 400, "sell_source": "addon"},
-            5530: {"sell": 150, "sell_source": "client-db"}}       # raised since: still worth a look
-    out = flipwatch.recheck(items, meta, {SCREAMS, RUNECLOTH})
-    assert [(w["item"], w["confirmed"]) for w in out] == [(RUNECLOTH, True), (5530, False)]
 
 
 def test_the_addon_is_sent_every_item_to_price_flips_first_then_his_bags_then_the_market():

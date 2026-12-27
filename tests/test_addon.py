@@ -984,45 +984,37 @@ CLIENT_PRICES = """
 
 
 def test_merchant_floor_trusts_the_clients_vendor_price(wow):
-    """Flips compare Auctionator's scan with what the game client says a merchant pays; the data file's vendor price
-    only counts (as unconfirmed) when the client has never answered. Everything seen is written to WowGoldDB.vendor."""
+    """What in his bags sells for less on the AH than a merchant pays, at the game client's merchant price. Merchant
+    flips (buying under that price on the AH) are gone since Dec 27 (owner: "Remove flips entirely"), so the data
+    file's old flip list no longer adds items. Everything seen is written to WowGoldDB.vendor."""
     g = wow.globals()
     wow.execute(CLIENT_PRICES + """
       WowGoldData = { dataAsOf = T, plan = {}, flips = {
-          { i = 2589, n = "Linen Cloth", v = 99, b = 90, u = 40, p = 3000 },  -- stale toolkit price: the client's 13c wins
-          { i = 17202, n = "Snowball", v = 50, b = 40, u = 5, p = 100 },      -- the client says a merchant won't buy it
-          { i = 9999, n = "Mystery", v = 30, b = 25, u = 3, p = 50 } } }        -- the client doesn't know it yet
+          { i = 2589, n = "Linen Cloth", v = 99, b = 90, u = 40, p = 3000 } } }   -- an old data file's flips: ignored
     """)
     login(wow)
     by = {r["item"]: r for r in _list(wow.eval("WowGold.Merchant.Find()"))}
-    assert by[2589]["vendor"] == 13 and by[2589]["gain"] == 5 and not by[2589]["unconfirmed"]
     assert by[4375]["held"] == 35 and by[4375]["vendor"] == 1500 and by[4375]["gain"] == 300  # in the bags
-    assert 17202 not in by and 6359 not in by  # unsellable; and 39c vs 40c is inside the 10% margin
-    assert by[9999]["unconfirmed"] is True
+    assert 2589 not in by and 6359 not in by  # not held; and 39c vs 40c is inside the 10% margin
     lines = [wow.eval("WowGold.Merchant.Describe")(r) for r in wow.eval("WowGold.Merchant.Find()").values()]
     assert any("vendor your 35, don't post them" in l for l in lines)
-    assert any("Item 2589: buy on the AH, sell to a merchant: +5c each" in l for l in lines)  # the client's name wins
-    assert any("Mystery" in l and "not confirmed in game" in l for l in lines)
-    # with the auction house panel on (the default) the flips are on the panel's Flips tab, not in chat
+    assert not any("buy on the AH" in l for l in lines)
+    # with the auction house panel on (the default) nothing goes to chat
     g.FIRE("AUCTION_HOUSE_SHOW")
     assert "Merchant floor:" not in (g.PRINTED or "")
-    wow.execute("WowGold.AHPanel:SetTab('flips')")
-    panel = _list(wow.eval("PANEL()"))
-    assert any(l.startswith("## ") and "Merchant flips" in l for l in panel), panel
-    assert any("Item 4375" in l and "vendor your 35" in l for l in panel) and not any("Mystery" in l for l in panel)
     # without the panel, chat gets the summary
     g.FIRE("AUCTION_HOUSE_CLOSED")
     wow.execute("WowGold.Options.Set('ahPanel', false); PRINTED = ''")
     g.FIRE("AUCTION_HOUSE_SHOW")
     printed = g.PRINTED or ""
-    assert "Merchant floor: 2 items on the AH" in printed and "vendor those" in printed and "/gl flips" in printed
+    assert "Merchant floor: 1 item in your bags sells for less on the AH" in printed and "vendor those" in printed
+    assert "/gl flips" not in printed
     # the tooltip: one line (market) or, here, the merchant floor warning
     wow.execute("GameTooltip.lines = {}; TOOLTIP_CB(GameTooltip, { id = 2589 })")
     tip = _list(wow.eval("GameTooltip.lines"))
     assert tip == ["  Merchant floor 13c=AH under it: vendor, don't post"], tip
     vendor = _to_py(wow.eval("WowGoldDB.vendor"))
     assert vendor[4375]["p"] == 1500 and vendor[6359]["p"] == 40 and vendor[4375]["c"] == "Ada"  # bag scan
-    assert vendor[2589]["p"] == 13 and vendor[17202]["p"] == 0  # data-file candidates; 0 = a merchant won't buy it
     assert 9999 not in vendor
 
 
@@ -1077,8 +1069,8 @@ def test_ledger_window_looks_native_and_remembers_itself(wow):
     assert "Coin_01" in wow.eval("GoblinLedgerQuestLog.PortraitContainer.portrait.texture")
     assert "GoblinLedgerQuestLog" in _list(wow.eval("UISpecialFrames"))   # Escape closes it
     tabs = _arr(wow.eval("GoblinLedgerQuestLog.Tabs"))
-    assert [PLAIN(wow, t.text_value) for t in tabs] == ["Quests", "Wagers (2)", "Flips", "Bags", "Arena (1)", "Scout (1)"]
-    assert wow.eval("GoblinLedgerQuestLog.selectedTab") == 1 and wow.eval("GoblinLedgerQuestLog.numTabs") == 6
+    assert [PLAIN(wow, t.text_value) for t in tabs] == ["Quests", "Wagers (2)", "Bags", "Arena (1)", "Scout (1)"]
+    assert wow.eval("GoblinLedgerQuestLog.selectedTab") == 1 and wow.eval("GoblinLedgerQuestLog.numTabs") == 5
     # the header: the mount fund bar (live gold, less the War Chest's free 4g), the War Chest, the data age, the headline
     assert wow.eval("GoblinLedgerQuestLog.goal.value") == pytest.approx((1234567 - 40000) / 1200000)
     assert PLAIN(wow, wow.eval("GoblinLedgerQuestLog.goal.text.text_value")) == "Riding (40) 119g 45s / 120g"
@@ -1599,7 +1591,7 @@ def test_empty_pages_say_what_to_expect(wow):
     g = wow.globals()
     wow.execute("WowGoldData = { dataAsOf = 0, plan = {} }")
     login(wow)
-    expect = {"quests": "No quests right now", "wagers": "No wagers today", "flips": "Auctionator isn't loaded",
+    expect = {"quests": "No quests right now", "wagers": "No wagers today",
               "bags": "Item ", "arena": "hasn't reported yet", "scout": "No scout report findings"}
     for tab, words in expect.items():
         g.SlashCmdList["GOBLINLEDGER"](tab)
@@ -1664,14 +1656,11 @@ AH = """
 """
 
 
-def GoblinLedgerAHPanel_tab(wow):
-    return (PLAIN(wow, wow.eval("GoblinLedgerAHPanel.tabBuy.text_value")), PLAIN(wow, wow.eval("GoblinLedgerAHPanel.tabFlips.text_value")))
-
-
-def test_auction_house_panel_docks_and_lists_buys_flips_and_sells(wow):
+def test_auction_house_panel_docks_and_lists_buys_and_sells(wow):
+    """One list since Dec 27 (owner: "Remove flips entirely"): no Flips tab, no Search flips, no toast."""
     g = wow.globals()
     wow.execute(CLIENT_PRICES + QUEST_DATA + AH + """
-      WowGoldData.flips = { { i = 2589, n = "Linen Cloth", v = 13, b = 11, u = 40, p = 200 } }
+      WowGoldData.flips = { { i = 2589, n = "Linen Cloth", v = 13, b = 11, u = 40, p = 200 } }   -- an old file: ignored
     """)
     login(wow)
     g.FIRE("AUCTION_HOUSE_SHOW")
@@ -1681,27 +1670,17 @@ def test_auction_house_panel_docks_and_lists_buys_flips_and_sells(wow):
     assert pt[1] == "TOPLEFT" and wow.eval("GoblinLedgerAHPanel.points[1][2] == AuctionHouseFrame") and pt[3] == "TOPRIGHT" and f.h == 538
     assert PLAIN(wow, wow.eval("GoblinLedgerAHPanel.chest.text_value")) == "War Chest (play money): 4g left"
     rows = _list(wow.eval("PANEL()"))
-    # the Buy & sell tab opens first: buys and sells, no flips
-    assert wow.eval("WowGold.AHPanel.Tab()") == "buy" and GoblinLedgerAHPanel_tab(wow) == ("Buy & sell", "Flips (2)")
+    # buys and sells, no flips and no tabs
+    assert wow.eval("GoblinLedgerAHPanel.tabFlips") is None and wow.eval("GoblinLedgerAHPanel.tabBuy") is None
     assert rows[0] == "## Buy today | 2" and rows[1].startswith("Peacebloom x20 | max 12s, sell 15s by ")
     assert rows[1].endswith("[Search]") and any("Iron Ore x3  long shot" in r for r in rows)
     assert "## Sell today | 1" in rows and not any("flip" in r.lower() for r in rows)
-    assert wow.eval("GoblinLedgerAHPanel.flips.shown") is False
-    # Search buttons look it up in Auctionator; Search all sends the tab's items together
+    assert wow.eval("GoblinLedgerAHPanel.flips") is None and wow.eval("GoblinLedgerToast") is None
+    # Search buttons look it up in Auctionator; Search all sends the panel's items together
     assert wow.eval('CLICK("search", "Peacebloom")')
     assert _list(wow.eval("AUC.searches")) == ["Peacebloom"]
     wow.execute("GoblinLedgerAHPanel.all.scripts.OnClick(GoblinLedgerAHPanel.all)")
     assert _list(wow.eval("AUC.searches"))[-1] == "Peacebloom|Iron Ore"
-    # the Flips tab: the merchant flips and the Search flips button, remembered for the next visit
-    wow.execute("GoblinLedgerAHPanel.tabFlips.scripts.OnClick(GoblinLedgerAHPanel.tabFlips)")
-    rows = _list(wow.eval("PANEL()"))
-    assert wow.eval("WowGold.AHPanel.Tab()") == "flips" and wow.eval("GoblinLedgerAHPanel.tabFlips.disabled")
-    assert "## Merchant flips | 2" in rows and any(r.startswith("Item 2589 | AH 8c -> merchant 13c | +5c | [Search]") for r in rows)
-    assert not any(r.startswith("## Buy today") or r.startswith("## Sell today") for r in rows)
-    assert wow.eval("GoblinLedgerAHPanel.flips.shown") and not wow.eval("GoblinLedgerAHPanel.restock.shown")
-    wow.execute("GoblinLedgerAHPanel.all.scripts.OnClick(GoblinLedgerAHPanel.all)")
-    assert _list(wow.eval("AUC.searches"))[-1] == "Item 4375|Item 2589"   # flips by gold each
-    wow.execute("GoblinLedgerAHPanel.tabBuy.scripts.OnClick(GoblinLedgerAHPanel.tabBuy)")
     # buying today's buys spends the War Chest live (from the log), and the panel says so
     wow.execute("C_AuctionHouse.StartCommoditiesPurchase(2447, 20)")
     g.FIRE("COMMODITY_PRICE_UPDATED", 1100, 22000)
@@ -1728,123 +1707,6 @@ def test_auction_house_panel_goes_left_when_the_right_has_no_room_and_knows_the_
     g.FIRE("AUCTION_HOUSE_SHOW")
     f = wow.eval("GoblinLedgerAHPanel")
     assert f.side == "left" and f.points[1][1] == "TOPRIGHT" and wow.eval("GoblinLedgerAHPanel.points[1][2] == AuctionFrame") and f.h == 447
-
-
-def test_big_merchant_flip_gets_a_toast_once_per_visit(wow):
-    g = wow.globals()
-    wow.execute(CLIENT_PRICES + AH + """
-      SELL[2589] = 1500
-      WowGoldData = { dataAsOf = T, plan = {}, flips = { { i = 2589, n = "Linen Cloth", v = 1500, b = 1300, u = 40, p = 9000 } } }
-    """)
-    login(wow)
-    g.FIRE("AUCTION_HOUSE_SHOW")
-    t = wow.eval("GoblinLedgerToast")
-    assert t.shown and PLAIN(wow, t.title.text_value) == "Merchant floor: Item 2589"
-    assert PLAIN(wow, t.line.text_value) == "AH 8c, a merchant pays 15s: +14s 92c each"
-    assert 120 in _list(wow.eval("SOUNDS"))
-    wow.execute("RUN_TIMERS()")      # it goes away on its own
-    assert not t.shown
-    wow.execute("WowGold.AHPanel:Refresh()")   # redrawing the panel (search results, gold) doesn't toast again
-    assert not wow.eval("GoblinLedgerToast.shown")
-    g.FIRE("AUCTION_HOUSE_CLOSED")
-    g.FIRE("AUCTION_HOUSE_SHOW")     # a new visit
-    assert wow.eval("GoblinLedgerToast.shown")
-    wow.execute("GoblinLedgerAHPanel.close.scripts.OnClick(GoblinLedgerAHPanel.close)")
-    wow.execute("GoblinLedgerToast.scripts.OnClick(GoblinLedgerToast, 'LeftButton')")   # the panel's Flips tab, back open
-    assert wow.eval("WowGold.AHPanel.Tab()") == "flips" and wow.eval("GoblinLedgerAHPanel.shown")
-    assert "## Merchant flips | 2" in _list(wow.eval("PANEL()"))
-    # small flips don't toast (the bags' 35 at +50c each is 17s 50c in all)
-    wow.execute("SELL[2589] = 13; SELL[4375] = 1250")
-    g.FIRE("AUCTION_HOUSE_CLOSED")
-    g.FIRE("AUCTION_HOUSE_SHOW")
-    assert not wow.eval("GoblinLedgerToast.shown")
-
-
-FLIPS = """
-  SELL[5530] = 125; SELL[4306] = 1500; SELL[6889] = 4
-  WowGoldData = { dataAsOf = T, plan = {}, fwc = { mp = 100, m = 0.05 }, fwr = { b = 0, s = 0, p = 0, d = "" },
-    fw = { { i = 5530, n = "Blinding Powder", v = 125, r = 0.6, g = 270, k = 3, c = 80 },
-           { i = 4306, n = "Silk Cloth", v = 999, r = 0.2, g = 1014, k = 1, c = 900 },     -- the client's 15s wins
-           { i = 17202, n = "Snowball", v = 50, r = 0.2, g = 100, k = 1, c = 5 } } }      -- a merchant won't buy it
-  AUC.advanced = {}
-  Auctionator.API.v1.MultiSearchAdvanced = function(c, terms) table.insert(AUC.advanced, terms) end
-  SOLD_SLOTS = {}
-  C_Container.UseContainerItem = function(bag, slot)
-    table.insert(SOLD_SLOTS, bag .. ":" .. slot); table.remove(BAGS[bag], slot)
-  end
-  RESULTS = { [5530] = { { unitPrice = 90, quantity = 3 }, { unitPrice = 118, quantity = 2 }, { unitPrice = 119, quantity = 9 } } }
-  C_AuctionHouse.GetNumCommoditySearchResults = function(id) return RESULTS[id] and #RESULTS[id] or 0 end
-  C_AuctionHouse.GetCommoditySearchResultInfo = function(id, i) return RESULTS[id][i] end
-  MerchantFrame = CreateFrame("Frame", "MerchantFrame", UIParent); MerchantFrame:Hide()
-"""
-MY_BAGS = """BAGS[1] = { {itemID = 5530, stackCount = 12, hyperlink = "x"}, {itemID = 5530, stackCount = 5, hyperlink = "x"},
-                       {itemID = 6889, stackCount = 80, hyperlink = "x"} }"""
-
-
-def test_search_flips_looks_up_the_watch_list_capped_at_the_merchant_price(wow):
-    """One click on the panel's tall button: every watch item in one Auctionator search, each capped at the client's
-    merchant price less 5%, so whatever shows is a flip. The commodity results say how many to buy."""
-    g = wow.globals()
-    wow.execute(CLIENT_PRICES + AH + FLIPS)
-    login(wow)
-    g.FIRE("AUCTION_HOUSE_SHOW")
-    wow.execute("WowGold.AHPanel:SetTab('flips')")
-    b = wow.eval("GoblinLedgerAHPanel.flips")
-    assert PLAIN(wow, b.text_value) == "Search flips: 2 items" and not b.disabled and b.h == 36
-    assert _list(wow.eval("AUC.advanced")) == []                       # nothing searched until you click
-    wow.execute("GoblinLedgerAHPanel.flips.scripts.OnClick(GoblinLedgerAHPanel.flips)")
-    terms = _to_py(wow.eval("AUC.advanced"))[0]
-    assert terms == [{"searchString": "Item 5530", "isExact": True, "maxPrice": 118},
-                     {"searchString": "Item 4306", "isExact": True, "maxPrice": 1425}]
-    assert PLAIN(wow, wow.eval("GoblinLedgerAHPanel.status.text_value")).startswith("Searching 2 watch items in Auctionator")
-    g.FIRE("COMMODITY_SEARCH_RESULTS_UPDATED", 5530)
-    assert PLAIN(wow, wow.eval("GoblinLedgerAHPanel.status.text_value")) == "Item 5530: 5 under 1s 18c. Buy 5."
-    # an empty watch list: the button says so and stays off
-    wow.execute("WowGoldData.fw = {}; WowGold.AHPanel:Refresh()")
-    assert PLAIN(wow, b.text_value) == "Search flips: none to watch yet" and b.disabled
-
-
-def test_flip_lots_are_sold_with_one_click_and_nothing_else_is(wow):
-    """A purchase under the merchant price becomes a flip lot (and its log row says flip). At a merchant the Sell
-    flips button sells those stacks on your click only: never on opening the merchant, never your own stock."""
-    g = wow.globals()
-    wow.execute(CLIENT_PRICES + AH + FLIPS)
-    login(wow)
-    # bought 5 Blinding Powder at 90c (a flip) and 80 Small Eggs at 1s 85c (a wager: above the 4c merchant price)
-    for item, qty, unit in ((5530, 5, 90), (6889, 80, 185)):
-        wow.execute(f"C_AuctionHouse.StartCommoditiesPurchase({item}, {qty})")
-        g.FIRE("COMMODITY_PRICE_UPDATED", unit, unit * qty)
-        wow.execute(f"C_AuctionHouse.ConfirmCommoditiesPurchase({item}, {qty})")
-        g.FIRE("COMMODITY_PURCHASE_SUCCEEDED")
-    buys = [e for e in _list(wow.eval("WowGoldDB.log")) if e["e"] == "buy"]
-    assert [(e["item"], e.get("flip"), e.get("vendor")) for e in buys] == [(5530, True, 125), (6889, None, None)]
-    assert _to_py(wow.eval("WowGoldDB.flipLots"))[5530]["q"] == 5
-    # the trial in plain words: what the toolkit counted, and what still waits for a merchant
-    assert wow.eval("WowGold.Flips.TrialText()") == "5 wait in your bags for any merchant (Sell flips)."
-    wow.execute("WowGoldData.fwr = { b = 11, s = 0, p = 0 }")
-    assert wow.eval("WowGold.Flips.TrialText()") == "Flip trial: 11 bought, none sold yet. 5 wait in your bags for any merchant (Sell flips)."
-    wow.execute("WowGoldData.fwr = { b = 11, s = 6, p = 420 }")
-    assert PLAIN(wow, wow.eval("WowGold.Flips.TrialText()")).startswith("Flip trial: +4s 20c from 6 sold. 5 wait")
-    wow.execute("WowGoldData.fwr = nil")
-    # the mail brought them: one stack of 5; your own 12 in another slot stay (bigger than the lot)
-    wow.execute(MY_BAGS)
-    wow.execute("MerchantFrame:Show()")
-    g.FIRE("MERCHANT_SHOW")
-    btn = wow.eval("WowGold.Flips.ButtonFrame()")
-    assert btn.shown and PLAIN(wow, btn.text_value) == "Sell flips: 5 for +1s 75c"
-    assert _list(wow.eval("SOLD_SLOTS")) == []                        # opening the merchant sells nothing
-    wow.execute("WowGold.Flips.ButtonFrame().scripts.OnClick(WowGold.Flips.ButtonFrame())")
-    assert _list(wow.eval("SOLD_SLOTS")) == ["1:2"]                   # only the lot's stack
-    sold = [e for e in _list(wow.eval("WowGoldDB.log")) if e["e"] == "flip_sold"]
-    assert [(e["item"], e["qty"], e["vendor"], e["cost"]) for e in sold] == [(5530, 5, 125, 450)]
-    assert _to_py(wow.eval("WowGoldDB.flipLots")) in ({}, [], None)
-    assert not btn.shown and "Sold 5 flips to the merchant: about +1s 75c." in (g.PRINTED or "")
-    wow.execute("WowGold.Flips.ButtonFrame().scripts.OnClick(WowGold.Flips.ButtonFrame())")   # again: nothing left
-    assert _list(wow.eval("SOLD_SLOTS")) == ["1:2"]
-    # away from a merchant nothing sells
-    wow.execute("WowGold.Flips.Lots()[5530] = { q = 12, c = 1000 }; MerchantFrame:Hide()")
-    g.FIRE("MERCHANT_CLOSED")
-    assert wow.eval("WowGold.Flips.Sell()") == (0, 0) and _list(wow.eval("SOLD_SLOTS")) == ["1:2"]
 
 
 def test_paused_war_chest_offers_no_wagers_but_keeps_the_cards(wow):
@@ -1993,36 +1855,6 @@ def test_the_mail_scan_notes_when_each_items_mail_runs_out(wow):
     assert mail["expires"] == {6889: t + int(3.5 * 86400), 2589: t + int(3.5 * 86400)}
 
 
-def test_bargains_sit_next_to_the_merchant_flips(wow):
-    g = wow.globals()
-    wow.execute(CLIENT_PRICES + QUEST_DATA + AH + """
-      local old = Auctionator.API.v1.GetAuctionPriceByItemID
-      Auctionator.API.v1.GetAuctionPriceByItemID = function(c, id) if id == 2772 then return 480 end; return old(c, id) end
-      WowGoldData.plan.bg = {
-        { i = 2772, n = "Iron Ore", u = 12, b = 500, us = 1100, pe = 560, p = 6720, at = T - 7200 },
-        { i = 3575, n = "Iron Bar", u = 2, b = 900, us = 1800, pe = 800, p = 1600 } }
-      WowGoldData.wagers = {}
-      SELL[4375] = 1250   -- no merchant flip in the bags today
-    """)
-    login(wow)
-    g.FIRE("AUCTION_HOUSE_SHOW")
-    wow.execute("WowGold.AHPanel:SetTab('flips')")
-    rows = _list(wow.eval("PANEL()"))
-    i = rows.index("## Bargains: grab now if listed | 2")
-    assert rows[i + 1].startswith("Iron Ore x12 | under 5s (usually 11s) · listed now | +5s 60c | [Search]"), rows[i + 1]
-    assert rows[i + 2].startswith("Iron Bar x2 | under 9s (usually 18s) | +8s | [Search]")
-    assert not any(r.startswith("## Merchant flips") for r in rows)   # 15s vs 12s50c is inside the 10% margin
-    # a big bargain Auctionator sees listed under its price gets the toast when no flip does
-    t = wow.eval("GoblinLedgerToast")
-    assert t.shown and PLAIN(wow, t.title.text_value) == "Bargain: Iron Ore"
-    wow.execute("GoblinLedgerAHPanel.all.scripts.OnClick(GoblinLedgerAHPanel.all)")
-    assert _list(wow.eval("AUC.searches"))[-1] == "Iron Ore|Iron Bar"
-    g.SlashCmdList["GOBLINLEDGER"]("flips")
-    page = _list(wow.eval("LEDGER()"))
-    assert page[0] == "## Bargains: grab now if listed | 2" and page[-1].startswith("(empty) Nothing under the merchant floor")
-    assert "seen 2h ago" in page[1] and "listed now at 4s 80c" in page[1]
-
-
 # --------------------------------------------------------------------------- minimap, compartment, keys, settings
 def test_minimap_button_drags_round_the_edge_and_opens_things(wow):
     g = wow.globals()
@@ -2064,8 +1896,8 @@ def test_minimap_button_drags_round_the_edge_and_opens_things(wow):
     # the addon compartment and the key bindings call the same things
     g.GoblinLedger_OnAddonCompartmentClick("WowGold", "LeftButton")
     assert wow.eval("GoblinLedgerQuestLog.shown")
-    g.GoblinLedger_Toggle("flips")
-    assert wow.eval("WowGold.QuestLog.tab") == "flips"
+    g.GoblinLedger_Toggle("bags")
+    assert wow.eval("WowGold.QuestLog.tab") == "bags"
     g.GoblinLedger_OnAddonCompartmentEnter("WowGold", wow.eval("UIParent"))
     assert PLAIN(wow, _list(wow.eval("GameTooltip.lines"))[0]) == "Goblin Ledger"
 
@@ -2075,7 +1907,7 @@ def test_bindings_xml_names_functions_that_exist(wow):
 
     root = ET.parse(ADDON / "Bindings.xml").getroot()
     binds = root.findall("Binding")
-    assert [b.get("name") for b in binds] == ["GOBLINLEDGER_TOGGLE", "GOBLINLEDGER_WAGERS", "GOBLINLEDGER_FLIPS", "GOBLINLEDGER_AHPANEL"]
+    assert [b.get("name") for b in binds] == ["GOBLINLEDGER_TOGGLE", "GOBLINLEDGER_WAGERS", "GOBLINLEDGER_AHPANEL"]
     assert binds[0].get("header") == "GOBLINLEDGER" and all(b.get("category") == "ADDONS" for b in binds)
     g = login(wow)
     assert g.BINDING_HEADER_GOBLINLEDGER == "Goblin Ledger"
@@ -2091,7 +1923,7 @@ def test_settings_page_registers_and_its_switches_work(wow):
     cat = wow.eval("SETTINGS_ADDON")
     assert cat is not None and cat.name == "Goblin Ledger" and wow.eval("SETTINGS_ADDON.frame == GoblinLedgerOptions")
     checks = wow.eval("GoblinLedgerOptions.checks")
-    assert sorted(checks.keys()) == sorted(["ahPanel", "toast", "ledgerAtAH", "login", "tooltip", "lootHint", "rewardHint", "nudges", "minimap"])
+    assert sorted(checks.keys()) == sorted(["ahPanel", "ledgerAtAH", "login", "tooltip", "lootHint", "rewardHint", "nudges", "minimap"])
     assert checks.ahPanel.checked and not checks.ledgerAtAH.checked
     wow.execute("local c = GoblinLedgerOptions.checks.tooltip; c.checked = false; c.scripts.OnClick(c)")
     assert wow.eval("WowGoldDB.ui.tooltip") is False
@@ -2177,7 +2009,7 @@ def test_works_without_the_blizzard_templates(wow):
     g.SlashCmdList["GOBLINLEDGER"]("wagers")
     f = wow.eval("GoblinLedgerQuestLog")
     assert f.shown and f.template == "BackdropTemplate" and f.titleText.text_value == "Goblin Ledger"
-    assert len(_arr(wow.eval("GoblinLedgerQuestLog.tabButtons"))) == 6 and any("Peacebloom" in r for r in _list(wow.eval("LEDGER()")))
+    assert len(_arr(wow.eval("GoblinLedgerQuestLog.tabButtons"))) == 5 and any("Peacebloom" in r for r in _list(wow.eval("LEDGER()")))
     g.FIRE("AUCTION_HOUSE_SHOW")
     assert wow.eval("GoblinLedgerAHPanel.shown") and _list(wow.eval("PANEL()"))
     missing = _to_py(wow.eval("WowGold.W.missing"))
@@ -2194,15 +2026,15 @@ def test_debug_report_describes_every_screen_for_the_sync(wow):
     lines = rep["lines"]
     assert lines[0] == "Goblin Ledger 0.13.0 on client 1.60.1 (build 70399, interface 16001)"
     assert any(l.startswith("templates used: ") and "ButtonFrameTemplate" not in l for l in lines)  # the ledger isn't open yet
-    for section in ("== login summary", "== quests: ", "== wagers: ", "== flips: ", "== bags: ", "== arena: ", "== scout: ", "== auction house panel"):
+    for section in ("== login summary", "== quests: ", "== wagers: ", "== bags: ", "== arena: ", "== scout: ", "== auction house panel"):
         assert any(l.startswith(section) for l in lines), section
     assert any("auction house panel: true, side right" in l for l in lines)
     assert all(len(l) <= 220 for l in lines) and len(lines) <= 420
     assert "Wrote a" in (g.PRINTED or "")
     # a page that breaks is caught, reported and kept for the sync
     wow.execute(CLIENT_PRICES_NO_BAGS)
-    wow.execute("WowGold.Merchant.Find = function() error('boom') end; WowGold.W.missing = {}")
-    g.SlashCmdList["GOBLINLEDGER"]("flips")
+    wow.execute("WowGold.QuestLog.Holdings = function() error('boom') end; WowGold.W.missing = {}")
+    g.SlashCmdList["GOBLINLEDGER"]("bags")
     errs = _list(wow.eval("WowGoldDB.uiErrors"))
     assert errs and errs[-1]["where"].startswith("ledger:") and "boom" in errs[-1]["err"]
     assert "Something went wrong" in wow.eval("GoblinLedgerQuestLog.status.text_value")
@@ -2226,7 +2058,7 @@ def test_the_addon_only_adds_its_own_globals(wow):
     allowed = {"WowGold", "WowGoldDB", "SLASH_GOBLINLEDGER1", "SLASH_GOBLINLEDGER2", "SLASH_WOWGOLD1", "SLASH_WOWGOLD2",
                "GoblinLedger_OnAddonCompartmentClick", "GoblinLedger_OnAddonCompartmentEnter", "GoblinLedger_OnAddonCompartmentLeave",
                "GoblinLedger_Toggle", "GoblinLedger_ToggleAHPanel", "BINDING_HEADER_GOBLINLEDGER", "BINDING_NAME_GOBLINLEDGER_TOGGLE",
-               "BINDING_NAME_GOBLINLEDGER_WAGERS", "BINDING_NAME_GOBLINLEDGER_FLIPS", "BINDING_NAME_GOBLINLEDGER_AHPANEL",
+               "BINDING_NAME_GOBLINLEDGER_WAGERS", "BINDING_NAME_GOBLINLEDGER_AHPANEL",
                "GoblinLedgerQuestLog", "GoblinLedgerQuestLogCloseButton", "GoblinLedgerQuestLogList", "GoblinLedgerQuestLogListScrollBar",
                "GoblinLedgerMinimapButton", "GoblinLedgerOptions", "WowGoldData",
                "PRINTED", "SETTINGS_ADDON", "SETTINGS_CAT", "TOOLTIP_CB"}   # the last four are the mock's own
@@ -2267,8 +2099,6 @@ def test_data_file_round_trip_for_the_quest_log(wow, tmp_path):
     from wowgold import site
 
     plan = {"headline": "1 to buy", "minutes": 3,
-            "bargains": [{"item": 2772, "name": "Iron Ore", "units": 12, "buy_under": 500, "usual": 1100, "profit_each": 560,
-                          "profit": 6720, "seen": "2026-11-28 10:00:00+00:00"}, {"item": 9, "name": "Nope", "profit": 0}],
             "capital": {"play_money": {"budget": 50000, "exposure": 12000, "available": 38000,
                                        "paused": {"until": "riding40", "name": "Apprentice riding + first mount (level 40)", "gold": 900000}},
                         "reserve_goal": {"name": "Apprentice riding + first mount (level 40)", "gold": 1200000, "progress": 0.25}},
@@ -2295,12 +2125,9 @@ def test_data_file_round_trip_for_the_quest_log(wow, tmp_path):
     lab = {"generation": 3, "luck": {"p95": 1.66}, "leaders": [
         {"name": "Bargain Hunter #12", "describe": "Buys herbs on dips", "fitness": 2.41, "ret": 0.12}],
         "promotable": [{"name": "Bargain Hunter #12", "describe": "Buys herbs on dips", "finding": "R1-03"}]}
-    flips = {"flips": [{"item": 2589, "name": "Linen Cloth", "buy_under": 11, "vendor": 13, "units": 40, "profit": 200,
-                        "cheapest": 8, "listings": 3, "seen": "2026-11-28T10:00:00+00:00"},
-                       {"item": 4306, "name": "Silk Cloth", "buy_under": 30, "vendor": 37, "units": 10, "profit": 900}]}
     decided = [{"uid": "discord:1:2:3", "target": "R0-01", "action": "accept"}, {"target": "swing:1:2026-11-20", "action": "skip"}]
     lua_text = site.addon_data(datetime_now(), None, pd.DataFrame(), pd.DataFrame(), plan, [], [], pd.DataFrame(), {},
-                               "api", wagers=wagers, scout=scout, lab=lab, flips=flips, decided=decided)
+                               "api", wagers=wagers, scout=scout, lab=lab, decided=decided)
     assert site.addon_file_is_inert(lua_text)
     compile_chunk(wow, lua_text, "WowGold_Data.lua")()
     d = _to_py(wow.eval("WowGold.Data()"))
@@ -2314,14 +2141,13 @@ def test_data_file_round_trip_for_the_quest_log(wow, tmp_path):
     assert d["arena"] == {"top": [{"n": "Bargain Hunter #12", "d": "Buys herbs on dips", "f": 2.41, "r": 0.12}],
                           "glad": [{"n": "Bargain Hunter #12", "d": "Buys herbs on dips", "id": "R1-03"}],
                           "murloc": 1.66, "season": 3}
-    assert [f["i"] for f in d["flips"]] == [4306, 2589]
-    assert d["flips"][1]["c"] == 8 and d["flips"][1]["l"] == 3 and d["flips"][1]["at"] == 1795860000
+    assert "flips" not in d and "fw" not in d     # merchant flips removed (owner, Dec 27)
     assert d["done"] == {"R0-01": "accept", "swing:1:2026-11-20": "skip"} and d["doneUids"] == {"discord:1:2:3": True}
     p = d["plan"]
     assert p["wc"] == {"b": 50000, "x": 12000, "a": 38000, "s": 9216, "p": {"u": "riding40", "n": "Apprentice riding + first mount (level 40)",
                                                                            "g": 900000, "s": "riding"}}
     assert p["goal"]["pr"] == 0.25 and p["goal"]["s"] == "Riding (40)"
-    assert p["bg"] == [{"i": 2772, "n": "Iron Ore", "u": 12, "b": 500, "us": 1100, "pe": 560, "p": 6720, "at": 1795860000}]
+    assert "bg" not in p
     assert p["oc"] == {"v": "too optimistic", "g": 25, "n": 20, "s": 0.5, "h": 0.31}
     assert [b["n"] for b in p["buy"]] == ["Thorium Shells"] and p["wild"] in ({}, [])     # zero-quantity rows dropped
     assert p["n10"]["steps"][0] == {"k": "ah", "t": "Post 6 items", "d": "Thick Armor Kit", "m": 2, "g": 2900,
@@ -2377,7 +2203,7 @@ def test_a_data_file_with_fields_of_the_wrong_kind_breaks_no_screen(wow):
     and says what it dropped in the debug report."""
     wow.execute(CLIENT_PRICES + QUEST_DATA + AH + """
       local d = WowGoldData
-      d.done = 5; d.arena = 5; d.scout = "x"; d.fwc = 5; d.fwr = 5
+      d.done = 5; d.arena = 5; d.scout = "x"
       d.wagers[1].n = {}; d.wagers[1].up = "x"; d.wagers[1].evs = "raid"; d.wagers[2].tr = {}
       table.insert(d.wagers, "not a card")
       d.plan.goal.s = {}; d.plan.oc.g = "x"
@@ -2397,7 +2223,8 @@ def test_a_data_file_with_fields_of_the_wrong_kind_breaks_no_screen(wow):
     assert d["plan"]["goal"]["n"].startswith("Apprentice riding") and "s" not in d["plan"]["goal"]
     rep = _to_py(wow.eval("WowGoldDB.uiReport.lines"))
     dropped = next(line for line in rep if line.startswith("data fields dropped (wrong kind): "))
-    assert "data.wagers[5] (string)" in dropped
+    assert dropped.startswith("data fields dropped (wrong kind): data.")
+    assert "data.wagers[5] (string)" in _list(wow.eval("WowGold.dataDropped"))   # the report line is cut at 220
     assert "data.done (number)" in _list(wow.eval("WowGold.dataDropped"))
     # the pages still show what was good
     g = wow.globals()
@@ -2410,13 +2237,13 @@ def test_a_data_file_with_fields_of_the_wrong_kind_breaks_no_screen(wow):
 def test_a_damaged_saved_variables_file_starts_that_part_afresh(wow):
     """WowGoldDB is the addon's own file, but an older version or a hand edit can leave a part of the wrong kind."""
     wow.execute(CLIENT_PRICES + QUEST_DATA + AH + """
-      WowGoldDB = { log = "x", decisions = 5, items = 5, mailSeen = "x", flipLots = 3, vendor = "x",
+      WowGoldDB = { log = "x", decisions = 5, items = 5, mailSeen = "x", vendor = "x",
                     chars = { ["Old-Realm"] = 5, ["Alt-Realm"] = { name = 5, bags = { items = { [2447] = 3 } } } },
                     ui = { scale = "big", minimap = 4, collapsed = "x" } }
     """)
     login(wow)
     assert every_screen(wow) == []
-    for k in ("log", "decisions", "items", "mailSeen", "flipLots", "vendor"):
+    for k in ("log", "decisions", "items", "mailSeen", "vendor"):
         assert wow.eval(f"type(WowGoldDB.{k})") == "table", k
     assert wow.eval('WowGoldDB.chars["Old-Realm"]') is None and wow.eval("WowGoldDB.ui.scale") == 1
 
@@ -2436,8 +2263,7 @@ def test_decisions_and_vendor_prices_reach_the_data_branch(wow, tmp_path):
 
     g = wow.globals()
     wow.execute(CLIENT_PRICES + QUEST_DATA + """
-      WowGoldData.flips = { { i = 2589, n = "Linen Cloth", v = 99, b = 90, u = 40, p = 3000 },
-                            { i = 17202, n = "Snowball", v = 50, b = 40, u = 5, p = 100 } }
+      WowGoldData.plan.hold = { { i = 2589, n = "Linen Cloth", q = 40 }, { i = 17202, n = "Snowball", q = 5 } }
     """)
     login(wow)  # bags (4375, 6359) and the data file's items (2589, 17202) get their merchant prices
     g.SlashCmdList["GOBLINLEDGER"]("wagers")
@@ -2562,11 +2388,11 @@ def test_arena_and_scout_tabs_show_only_when_something_waits(wow):
     wow.execute(QUEST_DATA + "WowGoldData.scout = {}; WowGoldData.arena = { glad = {} }")
     login(wow)
     g.SlashCmdList["GOBLINLEDGER"]("quests")
-    shown = {t: wow.eval(f"WowGold.QuestLog.TabShown('{t}')") for t in ("quests", "wagers", "flips", "bags", "arena", "scout")}
-    assert shown == {"quests": True, "wagers": True, "flips": True, "bags": True, "arena": False, "scout": False}
-    assert not wow.eval("GoblinLedgerQuestLog.tabButtons[5].shown") and not wow.eval("GoblinLedgerQuestLog.tabButtons[6].shown")
+    shown = {t: wow.eval(f"WowGold.QuestLog.TabShown('{t}')") for t in ("quests", "wagers", "bags", "arena", "scout")}
+    assert shown == {"quests": True, "wagers": True, "bags": True, "arena": False, "scout": False}
+    assert not wow.eval("GoblinLedgerQuestLog.tabButtons[4].shown") and not wow.eval("GoblinLedgerQuestLog.tabButtons[5].shown")
     g.SlashCmdList["GOBLINLEDGER"]("scout")
-    assert wow.eval("GoblinLedgerQuestLog.tabButtons[6].shown") and not wow.eval("GoblinLedgerQuestLog.tabButtons[5].shown")
+    assert wow.eval("GoblinLedgerQuestLog.tabButtons[5].shown") and not wow.eval("GoblinLedgerQuestLog.tabButtons[4].shown")
     g.SlashCmdList["GOBLINLEDGER"]("quests")
     wow.execute("WowGoldData.scout = { { id = 'f1', t = 'a finding' } }; WowGold.QuestLog:Render()")
-    assert wow.eval("GoblinLedgerQuestLog.tabButtons[6].shown")
+    assert wow.eval("GoblinLedgerQuestLog.tabButtons[5].shown")

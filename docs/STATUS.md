@@ -73,9 +73,9 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-Open on the evening of Dec 27, each with its own thread (221, the approved findings, merged that evening):
-222 (market clock, pipeline half: merged Dec 27 on his "update everything"); the addon half, Clock.lua (addon
-0.13.0, its own PR), waits for his in-game check of the combined 0.13.0 test build and 223 (remove merchant flips and bargains, addon 0.13.0).
+Open on the evening of Dec 27: 225 (the market clock's addon half, Clock.lua, addon 0.13.0), after his in-game check
+of the combined build ("i reloaded - i like the changes"). Merged that evening: 221 (approved findings), 222 (the
+market clock's pipeline half) and 223 (merchant flips and bargains removed, addon 0.13.0).
 
 Merged on his word (owner, Dec 27: "Merge that and anything else now"): 218 (items a merchant refuses have no merchant
 floor: the false Blinding Powder alerts), then 217, 208, 209, 212, 210, 211, 213, 214, 215 and 216, each brought up to
@@ -176,6 +176,14 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 27: merchant flips and bargains removed (owner: "Remove flips entirely")
+- He said the flips we alert him to are gone by the time he sees them. Measured (`research/studies/2026-12-27-flip-speed.md`):
+  1-3% of real flips last an hour, all of them caught is ~0.9g a day, his own flips netted ~0. On his decision card the
+  alerts, the dashboard's flips and bargains, Nixxle's `flips` and the addon's Flips tab, page, toast, Search flips and
+  Sell flips are gone (addon 0.13.0); the hourly record stays. DECISIONS.md, Dec 27.
+- Speed-free edges named to him instead: Mooncloth, buying what he needs at cheap hours with Auctionator max prices,
+  posting 8 am-4 pm, selling where dear.
 
 ### Dec 27: every approved finding and update applied (owner: "I say yes to all the ones besides the ones I need to confirm in game")
 - Research updates: all 13 findings of 20261220-1942 (issue 168) and all 18 of 20261227-1951 (issue 220) accepted and

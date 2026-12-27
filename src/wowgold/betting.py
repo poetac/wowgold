@@ -59,27 +59,6 @@ def is_snipe(r, anchor: float | None, sold: float | None = None) -> bool:
     return d5 < max(5.0, 0.1 * float(sold or 0))
 
 
-def bargains(view: pd.DataFrame, cut: float = 0.05, min_profit: int = 500) -> list[dict]:
-    """The one-off cheap listings in the latest snapshot (see is_snipe), worth grabbing only if you're at the AH."""
-    out = []
-    if view is None or view.empty:
-        return out
-    for item, r in view.iterrows():
-        a = sell_anchor(r)
-        sold = r.get("sold_day_lo")
-        if not is_snipe(r, a, None if sold is None or pd.isna(sold) else float(sold)):
-            continue
-        mn = float(r["min"])
-        units = int(_f(r.get("d5")) or 1)
-        each = a * UNDERCUT_RESALE * (1 - cut) - mn
-        if each * units < min_profit:
-            continue
-        out.append({"item": int(item), "name": r.get("name") or f"item {item}", "units": units, "buy_under": int(round(mn * 1.02)),
-                    "usual": int(round(a)), "profit_each": int(round(each)), "profit": int(round(each * units)),
-                    "seen": str(r.get("ts")) if r.get("ts") is not None else None})
-    return sorted(out, key=lambda x: -x["profit"])[:20]
-
-
 UNDERCUT_RESALE = 0.97
 
 

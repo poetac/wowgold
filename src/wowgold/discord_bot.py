@@ -554,7 +554,6 @@ ALIASES = {
     "today": "today", "next": "today", "10": "today", "now": "today",
     "wagers": "wagers", "wager": "wagers", "bets": "wagers",
     "record": "record", "trades": "record", "pnl": "record", "tape": "record",
-    "flips": "flips", "flip": "flips", "merchant": "flips",
     "arena": "arena", "gurubashi": "arena",
     "alerts": "alerts", "alert": "alerts", "taps": "alerts",
     "report": "report", "scout": "report", "findings": "report", "reports": "report",
@@ -576,7 +575,6 @@ HELP = (
     "`quests` the whole Quest Log: steps, sell batch, cooldowns, alerts\n"
     "`wagers` your wagers, then today's wager cards by number\n"
     "`record` your trading record in real gold: wins, losses, banked, on the shelf, every trade\n"
-    "`flips` merchant flips: auction listings under what a merchant pays\n"
     "`arena` the Gurubashi Arena's best trading rules so far\n"
     "`report` scout findings waiting on you (`report 2` for the next page)\n"
     "`alerts` what reaches you, and your 👍/👎 on market alerts so far\n"
@@ -597,7 +595,6 @@ FRIEND_HELP = (
     "`bug <what went wrong>` reports a problem with Goblin Scout or anything here. It becomes a public GitHub "
     "issue that names you only by your alias, so leave names out\n"
     "`scouts` who sent auction house sightings lately\n"
-    "`flips` merchant flips on his auction house right now\n"
     "`arena` the Gurubashi Arena's best trading rules so far\n"
     "`today` `status` `quests` `wagers` `report` his own plan and numbers, read-only\n"
     "Sending sightings with Goblin Scout: <https://github.com/poetac/wowgold/blob/main/docs/FRIENDS.md>\n"
@@ -671,9 +668,6 @@ class Bot:
 
     def wagers(self) -> list[dict]:
         return list((self.store.read_json("state/wagers.json", {}) or {}).get("wagers") or [])
-
-    def flips(self) -> list[dict]:
-        return list((self.store.read_json("state/flips.json", {}) or {}).get("flips") or [])
 
     def findings(self) -> list[dict]:
         if self._findings is None:
@@ -876,41 +870,6 @@ class Bot:
         return _fit(["**Your trading record** (real gold, after the 5% cut)"] + lines
                     + ["The training dummy (paper record) grades the cards; this grades your trades."],
                     more="the dashboard has the rest.", keep_last=1)
-
-    def cmd_flips(self, args) -> str:
-        # the ones at a price his own game client gave come first; the rest are marked (Dec 7: five flips on the data
-        # files' 2g 50s weren't there)
-        fl = sorted(self.flips(), key=lambda f: (f.get("confirmed") is False, -(f.get("profit") or 0)))
-        if not fl:
-            lines = ["No merchant flips in the last snapshot: everything's above the merchant floor."]
-        else:
-            lines = ["**Merchant flips** (buy on the AH, sell to any merchant)"]
-            for f in fl[:8]:
-                if f.get("confirmed") is False:     # no gold figure on a price nobody has confirmed
-                    lines.append(f"• {f.get('name')}: the game's data files say a merchant pays {fmt(f.get('vendor'))}"
-                                 f" · {f.get('units', '?')} seen · *unconfirmed*")
-                    continue
-                lines.append(f"• {f.get('name')}: buy under {fmt(f.get('buy_under'))}, merchant pays {fmt(f.get('vendor'))}"
-                             f" · {f.get('units', '?')} seen · up to {fmt(f.get('profit'))}")
-            if any(f.get("confirmed") is False for f in fl[:8]):
-                lines.append("*Unconfirmed*: your game client hasn't priced it yet (the addon asks it after you log in), "
-                             "and the data files miss server changes. Hover one at a merchant before you buy any.")
-            lines.append("They go fast: check the AH before you count on one.")
-        fw = (self.site.get("plan.json") or {}).get("flip_watch") or {}
-        items = fw.get("items") or []
-        if items:
-            top = ", ".join(f"{x.get('name')} ({round(100 * float(x.get('rate') or 0))}% of looks, ~{fmt(x.get('profit'))})"
-                            for x in items[:3])
-            lines.append(f"**Watch list**: {len(items)} item{'s' if len(items) != 1 else ''} for *Search flips* at the AH. "
-                         f"Most often: {top}.")
-        res = fw.get("results") or {}
-        if res.get("bought") or res.get("sold"):
-            made = int(res.get("profit") or 0)
-            # zero money is never "0c profit": it reads like a result, and nothing has been sold yet
-            gain = f"{fmt(made)} profit" if made > 0 else f"{fmt(-made)} lost" if made < 0 else "no profit yet"
-            lines.append(f"**Experiment** since {short_date(res.get('since'))}: {res.get('bought', 0)} bought, "
-                         f"{res.get('sold', 0)} sold to merchants, {gain}.")
-        return _fit(lines, more="the dashboard has the rest.")
 
     def cmd_arena(self, args) -> str:
         lab = self.site.get("lab.json")

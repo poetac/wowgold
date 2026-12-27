@@ -342,7 +342,8 @@ into `ledger/accountant/` and `ledger/accountant_days.json` (below); `rates.py` 
 - `flips/<house>/<YYYY-MM>.csv` (derived, kept for good; primary house, every item): each hourly snapshot's merchant
   flips (`snapshot.merchant_flips`, trusted merchant prices, not the suspect ones): `ts, item, name, vendor, cheapest,
   units, listings, profit`; a snapshot with none leaves one row with item 0, so the history also counts the looks.
-  `flipwatch.watch_list` ranks items by gold per look for the addon's Search flips.
+  Nothing reads it for advice since Dec 27 (owner: "Remove flips entirely"); it is kept so how long a flip lasts
+  can be measured again.
 - `resets/<house>/<YYYY-MM>.csv` (derived, kept for good; primary house, tracked items): every buyout-and-relist
   (`analytics.reset_events`: the bottom of the book bought, then a book of mostly new listings at one price, at 2x
   or more): `ts, item, before` (lowest before), `relist` (lowest right after), `bought, listed_before, listed`, and how

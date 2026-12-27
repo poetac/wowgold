@@ -246,9 +246,9 @@ def test_config_check_names_values_that_would_stop_a_step():
 
     errs = settings_errors({"time": {"timezone": "America/Phoenx", "daily_brief_local_hour": 25,
                                      "weekly_reset": {"weekday": "tuesdy", "utc_hour": "15"}},
-                            "flips": {"min_profit": "1s"}, "tracking": {"hourly_keep_days": 30}})
+                            "flips": {"margin": "5%"}, "tracking": {"hourly_keep_days": 30}})
     text = " | ".join(errs)
     assert "time.timezone" in text and "daily_brief_local_hour is an hour" in text
     assert "weekly_reset.weekday" in text and "weekly_reset.utc_hour must be a number" in text
-    assert "flips.min_profit must be a number" in text and "hourly_keep_days" not in text
+    assert "flips.margin must be a number" in text and "hourly_keep_days" not in text
     assert settings_errors({"time": {"timezone": "America/Phoenix"}}) == []

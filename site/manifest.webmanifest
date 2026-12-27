@@ -1,7 +1,7 @@
 {
   "name": "Goblin Ledger",
   "short_name": "Goblin Ledger",
-  "description": "Your next 10 minutes, wagers, merchant flips and the Gurubashi Arena for WoW Forever, Horde Normal US.",
+  "description": "Your next 10 minutes, wagers and the Gurubashi Arena for WoW Forever, Horde Normal US.",
   "id": "./",
   "start_url": "./#coach",
   "scope": "./",

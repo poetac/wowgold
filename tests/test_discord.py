@@ -154,8 +154,6 @@ def world(tmp_path):
         "capital": {"gold": 119800, "reserve_goal": {"name": "Riding at 40", "gold": 1200000, "progress": 0.1},
                     "play_money": {"budget": 50000, "exposure": 18000, "available": 32000}},
         "sell": [{"name": "Light Leather", "qty": 40, "price": 75}], "buy": [{"name": "Peacebloom", "qty": 20, "max_price": 1250, "target": 1500}],
-        "flip_watch": {"items": [{"name": "Blinding Powder", "rate": 0.6, "profit": 270}], "min_profit": 100, "margin": 0.05,
-                       "results": {"bought": 15, "sold": 5, "profit": 125, "since": "2026-11-28"}},
         "craft": [], "alerts": [], "alert_floor": 10000, "alert_floor_held": 5000, "alert_mode": "leveling"}), encoding="utf-8")
     (site / "summary.json").write_text(json.dumps({"data_as_of": "2026-11-28T16:00:00+00:00", "data_source": "api"}), encoding="utf-8")
     (site / "lab.json").write_text(json.dumps({"leaders": [
@@ -279,18 +277,15 @@ def test_the_quest_log_keeps_a_trip_under_the_floor_to_one_line(world, tmp_path)
 def test_read_only_commands_answer_anyone(world):
     w, fake = world, world["fake"]
     warm(w)
-    for text in ("status", "!quests", "wagers", "flips", "arena", "report", "!help"):
+    for text in ("status", "!quests", "wagers", "arena", "report", "!help"):
         fake.say(STRANGER, text)
     rep = run(w)
-    assert rep["commands"] == 7
+    assert rep["commands"] == 6
     said = fake.bot_said()
     assert "Gold on your characters: 11g 98s" in said and "War Chest (play money): 3g 20s free of 5g" in said
     assert "Alerts: worth 1g+ to you (50s+ to sell what you hold); leveling mode until 60" in said
     assert "Light Leather ×40" in said and "Quest Log: your next 10 minutes" in said
     assert "1. Peacebloom ×20" in said and "62%" in said
-    assert "Linen Cloth: buy under 9c, merchant pays 13c" in said
-    assert "**Watch list**: 1 item for *Search flips* at the AH. Most often: Blinding Powder (60% of looks, ~2s 70c)." in said
-    assert "**Experiment** since Nov 28: 15 bought, 5 sold to merchants, 1s 25c profit." in said
     assert "Bargain Hunter #12" in said and "Murloc line: +1.70" in said
     assert "#01" in said and "Fire protection" in said
     assert all(m["reply_to"] for m in fake.sent)
@@ -1262,29 +1257,6 @@ def test_cards_say_what_a_tap_does_and_never_buy_none():
     f = finding_embed({"id": "R20261130-1753-01", "title": "Eggs", "summary": "s", "impact": "medium", "confidence": 0.6})
     assert f["description"].splitlines()[-1] == "Tap ✅ to make this change, ❌ to ignore it."
     assert finding_embed({"id": "R20261130-1753-01", "title": "Eggs"}, "✅ Accepted.")["description"].endswith("✅ Accepted.")
-
-
-def test_flip_trial_with_nothing_sold_and_the_amount_said_once():
-    from wowgold.discord_bot import Bot
-    from wowgold.plan import next10_text
-
-    plan = {"flip_watch": {"results": {"since": "2026-12-01", "bought": 11, "sold": 0, "profit": 0}}}
-
-    class Site:
-        def get(self, name):
-            return plan if name == "plan.json" else {}
-
-    class Store:
-        def read_json(self, path, default=None):
-            return default
-
-    b = Bot.__new__(Bot)
-    b.site, b.store = Site(), Store()
-    assert "**Experiment** since Dec 1: 11 bought, 0 sold to merchants, no profit yet." in b.cmd_flips([])
-    steps = {"steps": [{"title": "Post 6 items", "detail": "Cerulean Dye ×7: about 10g 95s.", "minutes": 3, "gold": 109500},
-                       {"title": "Herb", "detail": "From the village.", "minutes": 7, "gold": 4104}]}
-    one, two = next10_text(steps)
-    assert one.count("10g 95s") == 1 and "≈" not in one and "≈ 41s 4c" in two
 
 
 def test_a_friends_bug_report_says_it_is_public_and_signed_by_alias(world):

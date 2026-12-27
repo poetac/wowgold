@@ -22,10 +22,10 @@ NUMERIC_SETTINGS = (
     "tracking.hourly_keep_days", "tracking.archive_keep_days",
     "capital.safety_buffer_gold", "capital.liquidity_cap_days",
     "collect.time_budget_s", "collect.metadata_budget_s", "collect.recipes_budget_s",
-    "flips.min_profit", "flips.margin", "flips.watch_days", "flips.watch_max",
+    "flips.margin",
     "selling.vendor_below_x", "owner.farm_list_size", "owner.craft_list_size",
     "bets.swing_lookback_days", "bets.sell_band_quantile", "bets.buy_band_quantile",
-    "anomalies.realert_hours", "anomalies.min_flip_gold", "alerts.max_per_run", "alerts.gold_level", "forecast.band_scale",
+    "anomalies.realert_hours", "alerts.max_per_run", "alerts.gold_level", "forecast.band_scale",
 )
 
 

@@ -508,8 +508,6 @@ async function viewToday(paint) {
   const left = h("div", null,
     sellBlock,
     farmBlock(farm),
-    flipsBlock(plan.flips, 5),
-    bargainsBlock(plan.bargains, 4, pm.paused ? 10000 : null),
     wagerBlock,
     (plan.hold || []).length ? section("Hold", h("ul", { class: "list" }, plan.hold.map(x => h("li", null, h("span"), h("span", { class: "what" }, itemLink(x.item, x.name), ` ×${x.qty}`), h("span"), h("div", { class: "why" }, x.why))))) : null,
     crafts.length ? section("Cooldowns ready", h("ul", { class: "list" }, crafts.map(c => actionItem(`cd:${c.char}:${c.recipe}`, c.recipe, `${c.recipe}`, c.char, "Ready now.")))) : null,
@@ -992,40 +990,6 @@ function oddsCheck(oc) {
            { key: "said", label: "Said", num: true, fmt: r => `${Math.round(r.said * 100)}%` },
            { key: "happened", label: "Happened", num: true, fmt: r => r.low != null ? `${Math.round(r.happened * 100)}% (${Math.round(r.low * 100)}-${Math.round(r.high * 100)})` : `${Math.round(r.happened * 100)}%` }], oc.bins || []));
 }
-function flipsBlock(flips, max = 8) {
-  if (!flips || !flips.length) return null;
-  // sure money only at the price his own game client gave: the others come last, marked (Dec 7: five flips on the
-  // game data files' 2g 50s weren't there)
-  const rows = [...flips].sort((a, b) => (a.confirmed === false) - (b.confirmed === false)).slice(0, max);
-  const unsure = rows.filter(f => f.confirmed === false).length;
-  return [h("h2", null, "Merchant flips"),
-    h("p", { class: "small muted" }, `Listings under what a vendor pays, in the snapshot from ${ago(flips[0].seen)}. Buy them, sell them to any merchant.`,
-      unsure ? ` ${unsure === 1 ? "One is" : `${unsure} are`} unconfirmed: that merchant price comes from the game's data files, and your game client hasn't priced it yet (the addon asks it after you log in). Hover it at a merchant before you buy any.`
-        : " Each merchant price here is the one your game client gave."),
-    h("ul", { class: "list compact" }, rows.map(f => f.confirmed === false
-      // no gold figure on a price nobody has confirmed: the 98g "profit" of Dec 7 was a merchant paying 50s, not 2g 50s
-      ? h("li", { class: "muted" }, h("span"),
-          h("span", { class: "what" }, itemLink(f.item, f.name), ` ×${f.units}`),
-          h("span", { class: "price" }, "unconfirmed"),
-          h("div", { class: "why" }, "The game's data files say a merchant pays ", money(f.vendor), ` (${f.listings} listing${f.listings > 1 ? "s" : ""} under it); your game client hasn't priced it yet.`))
-      : h("li", null, h("span"),
-          h("span", { class: "what" }, itemLink(f.item, f.name), ` ×${f.units}`),
-          h("span", { class: "price" }, "+", money(f.profit)),
-          h("div", { class: "why" }, "Buy every listing under ", money(f.buy_under), "; a merchant pays ", money(f.vendor), ` (${f.listings} listing${f.listings > 1 ? "s" : ""}).`))))];
-}
-
-function bargainsBlock(bs, max = 6, maxCost = null) {
-  const rows = (bs || []).filter(b => maxCost === null || b.buy_under * b.units <= maxCost);
-  if (!rows.length) return null;
-  return [h("h2", null, "Bargains"),
-    h("p", { class: "small muted" }, "One-off cheap listings in the last snapshot, well under the usual lowest price. Grab them only if you're at the AH now: they rarely last, and reselling takes a listing that has to sell.",
-      maxCost !== null ? " While you save for riding, only the cheap ones are shown here." : ""),
-    h("ul", { class: "list compact" }, rows.slice(0, max).map(b => h("li", null, h("span"),
-      h("span", { class: "what" }, itemLink(b.item, b.name), ` ×${b.units}`),
-      h("span", { class: "price" }, "+", money(b.profit)),
-      h("div", { class: "why" }, "Buy under ", money(b.buy_under), " (", money(b.buy_under * b.units), " for all); it usually lists at ", money(b.usual), b.seen ? `, seen ${ago(b.seen)}` : "", "."))))];
-}
-
 async function viewBets(paint) {
   const plan = await load("plan");
   const pf = await load("portfolio").catch(() => ({}));
@@ -1059,8 +1023,6 @@ async function viewBets(paint) {
     longs.length ? [h("h2", null, "Long shots"),
       h("p", { class: "lede" }, "Small stakes on big moves that rarely happen: together they get at most a quarter of the War Chest. Read the upside and the chance together. Black Market caps: Forever caps the price of scarce raid materials; materials far under their cap tend to climb as raid tiers open, but slowly."),
       h("div", { class: "bets" }, longs.map(wagerCard))] : null,
-    flipsBlock(plan.flips, 12),
-    bargainsBlock(plan.bargains, 8),
     watching.length ? [h("h2", null, pm.paused ? "On the training dummy" : "Watching"),
       h("p", { class: "small muted" }, pm.paused ? "What the cards would say if the War Chest were open. Tap a name for its chart." : "Cards without a stake: too little edge, waiting for a better price, too small to be worth a trip, or the chest is spent."),
       h("div", { class: "bets" }, watching.slice(0, 6).map(wagerCard)),

@@ -52,15 +52,6 @@ local function remember(itemID, link)
 	if name then WG.nameToID[name] = itemID end
 end
 
--- A purchase under the merchant price is a flip (Flips.lua keeps the lot for "Sell flips"): mark its log row.
-function WG.FlipTag(row)
-	if WG.Flips and row and row.item then
-		local ok, isFlip, vendor = pcall(WG.Flips.Tag, row.item, row.qty, row.unit)
-		if ok and isFlip then row.flip, row.vendor = true, vendor end
-	end
-	return row
-end
-
 function WG:Log(e, fields)
 	if not DB then return end
 	local row = fields or {}
@@ -215,7 +206,7 @@ local function initDB()
 	DB.addonVersion = WG.version
 	-- tables only: a damaged or hand-edited SavedVariables file starts that part afresh instead of breaking a screen
 	-- (the income logs loot/money/quests/progress included)
-	for _, k in ipairs({ "chars", "log", "mailSeen", "decisions", "items", "vendor", "flipLots", "scanNudge", "uiErrors",
+	for _, k in ipairs({ "chars", "log", "mailSeen", "decisions", "items", "vendor", "scanNudge", "uiErrors",
 		"loot", "money", "quests", "progress", "runs" }) do
 		if type(DB[k]) ~= "table" then DB[k] = {} end
 	end
@@ -546,7 +537,7 @@ local function installHooks()
 				qty = info.quantity
 			end
 		end
-		WG:Log("buy", WG.FlipTag({ item = id, qty = qty or 1, total = bidAmount, unit = bidAmount and math.floor(bidAmount / math.max(qty or 1, 1)) or nil, id = auctionID }))
+		WG:Log("buy", { item = id, qty = qty or 1, total = bidAmount, unit = bidAmount and math.floor(bidAmount / math.max(qty or 1, 1)) or nil, id = auctionID })
 		if auctionID then WG.boughtAuctions[auctionID] = now() end
 	end)
 	hook("CancelAuction", function(auctionID)
@@ -809,13 +800,12 @@ local function countVendor()
 	if n > VENDOR_CAP then pruneVendor() end
 end
 
--- Items the toolkit put in front of you (wagers, today's quests, flips): remember their merchant prices too.
+-- Items the toolkit put in front of you (wagers, today's quests): remember their merchant prices too.
 function WG:RecordDataItems()
 	local d = WG.Data()
 	local ids = {}
 	local function add(e) if type(e) == "table" and e.i then ids[e.i] = true end end
 	for _, w in ipairs(d.wagers or {}) do add(w) end
-	for _, f in ipairs(d.flips or {}) do add(f) end
 	local p = d.plan or {}
 	for _, key in ipairs({ "sell", "buy", "hold", "wild", "farm", "craft" }) do
 		for _, e in ipairs(p[key] or {}) do add(e) end
@@ -1057,7 +1047,7 @@ end
 function handlers.COMMODITY_PURCHASE_SUCCEEDED()
 	local p = pendingCommodity
 	if p and p.item then
-		WG:Log("buy", WG.FlipTag({ item = p.item, qty = p.qty, unit = p.unit, total = p.total, commodity = true }))
+		WG:Log("buy", { item = p.item, qty = p.qty, unit = p.unit, total = p.total, commodity = true })
 	end
 	pendingCommodity = nil
 	if WG.OnMoney then WG:OnMoney() end
@@ -1713,7 +1703,6 @@ do
 			wc = rec({ b = N, x = N, a = N, s = N, p = rec({ u = S, n = S, g = N, s = S }) }),
 			goal = rec({ n = S, s = S, g = N, pr = N }),
 			oc = rec({ v = S, g = N, n = N, s = N, h = N, w = N, wn = N }),
-			bg = rows({ i = N, n = S, u = N, b = N, us = N, pe = N, p = N, at = N }),
 			n10 = rec({ m = N, riding = rec({ g = N, h = N, e = N, p = N, e10 = N, e50 = N, e90 = N, lv = N }),
 				lv = rec({ l = N, t = N, b = S, p = N, n = N, e = N, d = N, o = N }), gd = rec({ h = N, w = N, p = N, s = S }),
 				steps = rows({ k = S, t = S, d = S, m = N, g = N, items = ITEMS }) }),
@@ -1726,10 +1715,6 @@ do
 		scout = rows({ id = S, t = S, s = S, c = list(S) }),
 		arena = rec({ season = N, murloc = N, why = S, top = rows({ n = S, d = S, f = N, r = N }),
 			glad = rows({ id = S, n = S, d = S }) }),
-		flips = rows({ i = N, n = S, v = N, b = N, u = N, p = N, c = N, l = N, at = N }),
-		fw = rows({ i = N, n = S, v = N, r = N, g = N, k = N, c = N }),
-		fwc = rec({ mp = N, m = N }),
-		fwr = rec({ b = N, s = N, p = N, d = S }),
 		clock = rec({ t = N, asof = S, k = rows({ k = S, n = S, side = S, g = N, s = list(N) }), u = list(S) }),
 		done = map({ any = { S, B } }),
 		doneUids = map(B),
