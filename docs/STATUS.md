@@ -73,7 +73,7 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-- Mount Hyjal in the 56-60 route (`research/priest/hyjal.md`, route and XP-rule pages): research only, 24-hour veto
+- PR 211, Mount Hyjal in the 56-60 route (`research/priest/hyjal.md`, route and XP-rule pages): research only, 24-hour veto
   ends Dec 28 about 2 am Phoenix; merge then unless he says no.
 
 None open before it on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
