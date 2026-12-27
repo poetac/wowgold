@@ -91,13 +91,13 @@ def shield_absorb(rank, level):
 
 ASSUME = dict(
     level=53,
-    spell_power=160.0,     # A?: his gear: 85 "damage and healing" + Dirk 38 + thirds of healing items; sheet not synced
+    spell_power=325.0,     # OWN: sheet, Dec 25 15:34 UTC sync, as worn and buffed (was assumed 160)
     shadow_power=0.0,      # extra Shadow-only damage (Elixir of Shadow Power, Felcloth, Umbral Crystal)
-    spirit=215.0,          # A?: not synced; read the character sheet
-    intellect=220.0,       # A?
-    base_mana=840.0,       # A?: pool less 15 x Intellect.  B-sim gives 1,096 at level 60 (1376 + 20 - 300); the
+    spirit=245.0,          # OWN: sheet, Dec 25 (was assumed 215)
+    intellect=253.0,       # OWN: sheet, Dec 25 (was assumed 220)
+    base_mana=958.0,       # OWN: sheet mana 4,753 less 15 x 253 (was assumed 840). Old note: pool less 15 x Intellect.  B-sim gives 1,096 at level 60 (1376 + 20 - 300); the
                            # simulator is level 60 only, so 53 keeps the first pass's ratio: 1100 x 1096 / 1436
-    max_health=3300.0,     # A?
+    max_health=3390.0,     # OWN: sheet, Dec 25
     crit=0.05,             # A?
     crit_mult=2.0,         # Shadowform: Shadow crits hit twice as hard (T); DoTs can crit (B)
     darkness=1.10,         # B-sim: Darkness curve 2/4/6/8/10% (5/5 taken: his talents are not synced)
@@ -601,25 +601,25 @@ def best(rots=ROT, max_rest=None, swd=False, **kw):
 PACES = (("his pace (30 s between kills)", 30.0), ("dense camp (12 s between kills)", 12.0))
 
 TESTS = [
-    ("+16 spell damage (Lesser Wizard Oil)", dict(spell_power=176)),
-    ("+24 spell damage, +0% crit (Wizard Oil)", dict(spell_power=184)),
-    ("+15 spell damage (Lesser Arcane Elixir)", dict(spell_power=175)),
-    ("+20 spell damage (Arcane Elixir)", dict(spell_power=180)),
-    ("+35 spell damage (Greater Arcane Elixir)", dict(spell_power=195)),
+    ("+16 spell damage (Lesser Wizard Oil)", dict(spell_power=ASSUME["spell_power"] + 16)),
+    ("+24 spell damage, +0% crit (Wizard Oil)", dict(spell_power=ASSUME["spell_power"] + 24)),
+    ("+15 spell damage (Lesser Arcane Elixir)", dict(spell_power=ASSUME["spell_power"] + 15)),
+    ("+20 spell damage (Arcane Elixir)", dict(spell_power=ASSUME["spell_power"] + 20)),
+    ("+35 spell damage (Greater Arcane Elixir)", dict(spell_power=ASSUME["spell_power"] + 35)),
     ("+40 Shadow damage (Elixir of Shadow Power)", dict(shadow_power=40)),
-    ("+22 spell damage (Spotted Yellowtail)", dict(spell_power=182)),
-    ("+28 spell damage (Lobster Stew)", dict(spell_power=188)),
+    ("+22 spell damage (Spotted Yellowtail)", dict(spell_power=ASSUME["spell_power"] + 22)),
+    ("+28 spell damage (Lobster Stew)", dict(spell_power=ASSUME["spell_power"] + 28)),
     ("+12 Shadow net (Umbral Crystal for his scepter)", dict(shadow_power=12)),
-    ("+13 damage (Earthenweave Leggings)", dict(spell_power=173)),
+    ("+13 damage (Earthenweave Leggings)", dict(spell_power=ASSUME["spell_power"] + 13)),
     ("+26 Shadow (Felcloth Pants)", dict(shadow_power=26)),
-    ("+30 damage, +1% crit, -10 Spirit (Grove Subjugator's Blade)", dict(spell_power=190, crit=0.06, spirit=205)),
-    ("kit: oil 16 + Lesser Arcane 15 + Shadow Power 40 + food 22", dict(spell_power=213, shadow_power=40)),
-    ("+100 spell damage (for the slope)", dict(spell_power=260)),
+    ("+30 damage, +1% crit, -10 Spirit (Grove Subjugator's Blade)", dict(spell_power=ASSUME["spell_power"] + 30, crit=0.06, spirit=ASSUME["spirit"] + -10)),
+    ("kit: oil 16 + Lesser Arcane 15 + Shadow Power 40 + food 22", dict(spell_power=ASSUME["spell_power"] + 53, shadow_power=40)),
+    ("+100 spell damage (for the slope)", dict(spell_power=ASSUME["spell_power"] + 100)),
     ("Wand 56.8 dps (Torch of Austen)", dict(wand_dps=56.8)),
     ("Wand 58.4 dps (Satyr's Touch)", dict(wand_dps=58.4)),
     ("Wand 59.6 dps (Brilliant Wand, level 55)", dict(wand_dps=59.6)),
-    ("+25 Spirit", dict(spirit=240)),
-    ("+25 Intellect (Elixir of Greater Intellect)", dict(intellect=245, crit=0.05 + 25 / 59.52 / 100)),
+    ("+25 Spirit", dict(spirit=ASSUME["spirit"] + 25)),
+    ("+25 Intellect (Elixir of Greater Intellect)", dict(intellect=ASSUME["intellect"] + 25, crit=0.05 + 25 / 59.52 / 100)),
     ("+1% spell crit", dict(crit=0.06)),
     ("+450 armor (Elixir of Greater Defense)", dict(armor=2220)),
     ("Meditation 3/3", dict(meditation=0.5)),
