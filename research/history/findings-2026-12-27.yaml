@@ -1,0 +1,109 @@
+# External findings of the weekly research session of Dec 27, 2026 (research/history/). Fed to
+# `wowgold research run --trigger session --external research/history/findings-2026-12-27.yaml --no-news`.
+# Event study: research/history/scripts/dec17_events.py (house 114, numbers in analogs.yaml events_2026_12_16_to_18).
+- title: "The Dec 17 herb hotfix hit herbs twice as hard as assumed and never touched the scarce goods: give it its own event type"
+  summary: >
+    The calendar files the Dec 17 hotfix (herb nodes give twice the herbs, not scarce or zone herbs) as a
+    respawn_change, whose Classic prior crashes every scarce_material good -70% (runup -1.2) and herbs -33%. Measured
+    on house 114 against 488 untagged commodities: the 35 non-scarce herbs fell -43% on day 1 and -57% to -64% by
+    days 8-9, still falling (the prior has them -21% and recovering); listings doubled. Potions and flasks, which the
+    prior does not move, fell -23% on day 1 and -44% by days 8-9. The 13 scarce materials other than Black Lotus did
+    not move (+0% by days 8-9, interval -15% to +30%), yet today's forecasts carry the prior's -0.98 (log) for them
+    and read its fade as a rebound: Arcane Crystal and Pristine Scale are forecast about +40% in two weeks from an
+    event that never reached them. Accepting adds an event type herb_yield_change (farm_herb runup -0.8, peaks day 2,
+    keeps 80%; potion and flask -0.5 over six days, keep 80%; no scarce_material entry) and moves the Dec 17 hotfix to
+    it. The Classic respawn_change prior stays for a future ore or scarce-material spawn change. Black Lotus and Death
+    Lotus (farm_herb, fell -62% and -74%) follow the herb line; Stranglevine, Rosecap and Frilled Lichen (farm_herb,
+    scarce, fell -8% to +27%) will be forecast too low, the one known miss.
+  evidence:
+    study: research/history/scripts/dec17_events.py (house 114, lowest listing median over the window, vs control, 90% intervals)
+    herbs_named: "8 herbs the hotfix names: day 1 -43% [-46%, -35%], days 2-3 -46%, days 5-6 -41%, days 8-9 -57% [-66%, -35%]; supply +97% day 1"
+    herbs_other: "27 non-scarce herbs: day 1 -43%, days 8-9 -64% [-67%, -57%]; prior at days 8-9: -28%"
+    black_lotus: "day 1 -41%, days 8-9 -61%; supply +184%"
+    scarce: "13 scarce materials: day 1 -5% [-21%, +10%], days 8-9 +1% [-15%, +30%]; prior -51% to -64%"
+    potions_flasks: "57 potions and flasks: day 1 -23% [-28%, -17%], days 8-9 -44% [-54%, -38%]; mana potions (drop twice as often) -58%"
+    live_forecast: "item_effect on Dec 27: Arcane Crystal -0.975 now, -0.615 in 14 days (driver hotfix-dec17-herbs:scarce_material); Pristine Scale -0.80 to -0.47"
+    blizzard: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-17-2026/2403040/28
+  confidence: 0.7
+  impact: high
+  patch:
+    - op: set
+      file: config/priors.yaml
+      path: event_types.herb_yield_change
+      value:
+        rationale: "Forever, Dec 17, 2026 (herb nodes give twice the herbs, not scarce herbs): non-scarce herbs -43% on day 1 and -60% by day 9 with no recovery; potions and flasks followed over a week (-44%); scarce goods did not move (research/history/scripts/dec17_events.py)."
+        tags:
+          farm_herb: {runup: -0.8, lead_days: 1, peak_days: 2, persist: 0.8, decay_days: 28, sd: 0.3, confidence: 0.4}
+          potion: {runup: -0.5, lead_days: 6, peak_days: 6, persist: 0.8, decay_days: 28, sd: 0.25, confidence: 0.3}
+          flask: {runup: -0.5, lead_days: 6, peak_days: 6, persist: 0.8, decay_days: 28, sd: 0.25, confidence: 0.3}
+    - op: calendar_set
+      id: hotfix-dec17-herbs
+      field: type
+      value: herb_yield_change
+
+- title: "Dec 22 hotfix: Arcanum of Rapidity gives 1% haste to casters too; Libram of Rapidity went from 40s to 3-8g"
+  summary: >
+    Around the Dec 22 weekly reset Arcanum of Rapidity (Libram of Rapidity + Pristine Black Diamond + 2 Large
+    Brilliant Shards + 2 Blood of Heroes, a head or leg enchant) changed from attack speed +1% to haste +1%, which now
+    counts for spells: the Forever tooltip (spell 22840) reads "1% haste". The same fan-site list (unchecked, no
+    Blizzard note: Blizzard's hotfix article still ends Dec 18) says Shadow Oil, Frost Oil, Dragonbreath Chili, the
+    Arcane Infused Gem and several item and set procs lost their spell-power scaling. On house 114 the Libram's median
+    lowest listing went from 33s-49s (Dec 18-20) to 1g 61s (Dec 21), 7g 42s (Dec 22), 8g 56s (Dec 23) and 3g 13s-4g
+    (Dec 25-26), listings up from about 65 to 110; Pristine Black Diamond did not move (about 9g). Shadow Oil fell
+    -47% from Dec 21 to Dec 26 but was already falling since Dec 15 (its herbs got cheaper); Dragonbreath Chili -29%
+    from its Dec 21 high. Accepting adds the event to the calendar as a market rule (no prior response; a marker so
+    the libram's jump is not read as noise). For him: a Holy priest at 60 can now use the libram for head or legs;
+    whether 1% haste beats the healing librams is for the priest reference, not this update.
+  evidence:
+    tooltip: https://nether.wowhead.com/forever/tooltip/spell/22840 (read Dec 27, "Permanently adds 1% haste to a leg or head slot item")
+    wowhead: https://www.wowhead.com/forever/news/arcanum-of-rapidity-enchant-buffed-for-casters-in-wow-forever-hotfix-384328
+    fan_site_list: https://wowhandbook.com/news/wow-forever-dec23-hotfixes-caster-haste-consumables-farms/ (unchecked, no primary source)
+    gaminghq: https://gaminghq.eu/2026/12/26/wow-forever-arcanum-of-rapidity-spell-haste (says after the Dec 22 reset)
+    house_114_daily: "Libram of Rapidity (18332) min_med: Dec 18 48.9s, Dec 19 41.0s, Dec 20 33.3s, Dec 21 1.61g, Dec 22 7.42g, Dec 23 8.56g, Dec 24 5.49g, Dec 25 3.13g, Dec 26 4.00g; qty 62-78 -> 78-112"
+  confidence: 0.7
+  impact: low
+  patch:
+    - op: calendar_add
+      event:
+        id: hotfix-dec22-rapidity
+        name: "Hotfix: Arcanum of Rapidity gives 1% haste (spells too); some consumable and item procs lose spell-power scaling"
+        short: the Dec 22 Rapidity hotfix
+        type: market_rule
+        start: '2026-12-22T00:00:00Z'
+        confidence: estimated
+        notes: "No Blizzard note (the hotfix article ends Dec 18). Tooltip of spell 22840 confirms 1% haste. Proc list from fan sites, unchecked: Shadow Oil, Frost Oil, Dragonbreath Chili, Arcane Infused Gem, item and set procs. House 114: Libram of Rapidity 33-49s (Dec 18-20) to 7-8.5g (Dec 22-23), 3-4g (Dec 25-26). Hour estimated from the daily rows (market day Dec 21 already 1.6g)."
+        source: https://www.wowhead.com/forever/news/arcanum-of-rapidity-enchant-buffed-for-casters-in-wow-forever-hotfix-384328
+
+- title: "Track Libram of Rapidity: a caster and healer good since Dec 22"
+  summary: >
+    Libram of Rapidity (item 18332, Dire Maul drop, tradeable, listed every day) is not on the
+    curated list, so its jump from about 40s to 3-8g after the Dec 22 hotfix carries no tag and no event response.
+    Accepting adds it to the Dire Maul quest-item group with pre_raid_bis, dungeon_drop, raid_caster and raid_healer,
+    so the next raid unlock and the drift check read it with the other pre-raid goods, and the Pristine Black Diamond
+    line beside it already names the librams.
+  evidence:
+    house_114_daily: "Dec 22-26: 3.1g-8.6g median lowest listing, 78-112 listed, sold 17-90 a day (sold_lo)"
+    tooltip: https://nether.wowhead.com/forever/tooltip/spell/22840
+  confidence: 0.6
+  impact: low
+  patch:
+    - op: universe_add
+      group: dungeon_quest_items
+      line: "Libram of Rapidity | pre_raid_bis dungeon_drop raid_caster raid_healer | Dire Maul libram: Arcanum of Rapidity, 1% haste for head or legs (spells too since the Dec 22 hotfix); also 1 Pristine Black Diamond, 2 Large Brilliant Shards, 2 Blood of Heroes"
+
+- title: "1.60.2 test build: five Forever camp objects need fewer rare materials (no date): a note for the camp goods"
+  summary: >
+    The datamined 1.60.2 test build (on the test realm since Dec 15; Blizzard's Dec 16 notes announce the realm and
+    Hardcore testing only) cuts 4-6 rare materials from the recipes of Dark Iron Brazier, Wisplight Lantern,
+    Moongazer's Lens, Drums of Glory and Shroud of Stars. This week's scouting findings propose four of them for the
+    list (Wisplight Lantern, Dark Iron Brazier, Moongazer's Lens, Drums of Glory). When 1.60.2 ships, expect their
+    prices to fall toward the cheaper recipe and their rare materials to lose some demand; the release date is
+    unknown, so no calendar entry yet. Accepting only records the note; add the event when Blizzard dates the patch.
+  evidence:
+    datamine: "foreverchanges.pro and classicwowforever.com (Dec 23), read by the Dec 27 news catch-up (research/news/2026-12-27-forever-catchup.md, PR 209); unchecked against a Blizzard post"
+    blizzard: "Kaivax, PTR Patch 1.60.2 Development Notes (Dec 16): test realm and Hardcore only"
+  confidence: 0.4
+  impact: low
+  patch:
+    - op: note
+      text: "When 1.60.2 is dated, add it to the calendar: Tier-3 camp object recipes (Dark Iron Brazier, Wisplight Lantern, Moongazer's Lens, Drums of Glory, Shroud of Stars) need 4-6 fewer rare materials (datamine)."
