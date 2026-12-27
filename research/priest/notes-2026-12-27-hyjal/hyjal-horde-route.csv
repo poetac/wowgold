@@ -1,0 +1,98 @@
+part,quest,title,min_level,quest_level,xp_base,money_silver,reputation,rewards,turnins_recorded
+1,92859,Shroud of the Winter Wilds,55,60,3300,0,,Potion of Winterspring Shrouding,1
+1,94479,One Person's Trash,,56,575,0,,,2
+1,95568,Seeds for a New Season,,56,4350,109,,,1
+1,95569,Hope for Hatchlings,,56,5800,145,,,1
+1,96796,Woods Workshop,,56,575,0,,,2
+1,93747,Violence Into Verdure,54,56,1450,0,,,1
+1,93759,The Bounty of Nature,54,56,4350,0,,Ketharas' Hyjal Stew,1
+1,95611,Rites of Respect,54,56,1450,0,,Staghide Drape,1
+1,90487,Ancient Allies,,56,575,0,,,1
+1,91754,Rub Some Dirt In It,,56,2900,0,,,1
+1,91755,Leaves to Ligatures,54,56,5800,162,,,1
+1,91770,Bark Bite,,56,575,0,,Heavy Runecloth Bandage,1
+1,91923,Celastrus the Bitter,54,57,7550,0,,Brush Cutter; Weed Whacker; Deadhead Blade,1
+1,92959,The Dying Ancients,55,56,7300,0,,Sunderbark Vigil,1
+1,95766,Fine Feathered Friend,,56,575,0,,,1
+1,95320,A Curious Question,,57,600,0,,,1
+1,95318,Taste of Ash,,57,6000,0,,Acolyte Blade,1
+1,95317,"Notation, Notation, Notation",54,57,6000,158,,,1
+1,95380,A Prolific Source,54,57,6000,158,,,1
+1,96262,Prickly Pinecones,54,57,4500,118,,,1
+1,96321,The Dying God,,58,625,0,,,1
+1,95319,Crystalline Collection,54,57,6000,158,,,1
+1,95378,The Hydra's Head,,58,6200,191,,,1
+1,95379,A Revenge So Sweet,54,58,6200,191,,,1
+1,96435,A Fitting End,54,58,625,0,,,1
+1,96255,Amalgamated Marrow,54,58,7750,254,,,1
+1,95316,The Experimental Method,54,57,6000,0,,Crowfeather Tunic; Bristlecone Cloak,1
+1,96322,A Revenge Now Bitter,54,58,7750,0,,Felflick's Fire Flicker; Dirtwalker Pendant,1
+1,96131,An Oldstone But An Old Friend,,58,625,0,,,1
+1,92612,Aid from Moonglade,,58,625,0,,,1
+1,96209,"The Ancient, Orokai",,58,625,0,,,1
+1,95006,Stolen Power,,58,625,0,,,1
+1,1123,Rabine Saturna,54,55,1400,0,Cenarion Circle 25,,1
+1,92008,Premiere Parts,,56,2900,0,,,2
+1,92009,Crate Expectations,54,56,5800,145,,,2
+1,92594,"Kindling, Kinda",,56,4350,125,,,1
+1,93773,The Pact,,58,3100,0,,,1
+2,96930,The Capricious Corvid,,58,625,0,,,1
+2,93952,Balance Through Strength,54,57,4500,118,Barkskin 400,,1
+2,92111,Of Friend and Fur,,57,600,0,,,1
+2,93831,Sweetpaw Jam,,57,4500,0,Barkskin 200,Sweetpaw Jam,1
+2,91697,Meet the Elders,54,57,600,0,Barkskin 150,,1
+2,94782,The Western Post,54,57,600,0,,,1
+2,96830,Farsight Guided,,57,3000,0,Barkskin 200,,1
+2,90865,Eyes of the Watchers,54,58,6200,170,,,1
+2,95026,Blight No More,54,58,6200,0,,Plaguecrusher Greaves,1
+2,92609,Feathers in Flight,54,57,6000,0,,Cremation Longbow,1
+2,96616,Herbs for the Bruised and Weary,54,57,4500,118,,,1
+2,96622,A Rest Without Pain,54,57,600,0,,Manual: Major Healing Potion,1
+2,92100,Anywhere But Here,54,58,4650,128,,,1
+2,96550,Battle Recall,54,58,1550,0,,,1
+2,96931,Heading Up the Mountain,54,58,625,0,,,1
+2,96978,Violent Venison,,57,600,0,,,1
+2,93617,Prey and Predator,,57,3000,0,,Cured Staghide Leggings,1
+2,96939,The Balance of Life and Death,,58,625,0,,,1
+2,96957,Bone Sweet Bone,,58,4650,128,,,1
+2,93615,Kits and Cats,54,57,4500,0,,Claw of Shalla'kal,1
+2,96979,Sacred Refreshment,56,57,1500,0,,,1
+3,92171,Taking to New Heights,54,58,625,0,,,1
+3,96145,Past Wing and Claw,,58,625,0,,,1
+3,96296,Fetid Corruption,,58,4650,128,,,1
+3,91883,Spear of the Skylord,55,59,4800,138,,,1
+3,92147,Highfeather Helper,,58,6200,200,,,1
+3,96252,Tarnished Treasures,55,58,3100,0,,Highfeather Bangle,1
+3,91698,Barkskin Breakout,54,58,4650,128,,,0
+3,91696,Open Season,,58,6200,0,Barkskin 500,Scented Runewood Brooch,0
+3,93826,Deal Dread to Deadwood,,57,6000,177,Barkskin 325,,1
+3,93825,Barkbound Blessings,54,57,6000,158,Barkskin 325,,1
+3,93827,Windswept Wards,,58,6200,212,Barkskin 325,,1
+3,96964,A Clever Creature,,59,650,0,,,1
+3,92960,Siphoned Ephemeral Essence,,59,6400,227,,,1
+3,95793,Stemming the Demon Tide,,59,6400,206,,,1
+3,96959,Blademaster's Bonfires,,59,3200,0,,,1
+3,97009,Maerion's Misery,,59,6400,184,,,1
+3,96003,Drawing Down the Malevolent,54,60,6600,0,,Depleted Eye of Influence,1
+3,97010,Blind Vengeance,56,59,3200,0,,Thaelemaches' Talisman,1
+3,96971,To Outfox a Demon,,59,4800,138,,,1
+3,96991,Trail Assist,,59,4800,138,,,1
+3,96025,As the Crow Flies,,59,650,0,,,1
+3,92011,Rubble Rummage,,58,6200,0,,Power Recycler,1
+3,92328,Siegecraft,54,56,1450,0,,,1
+3,92317,Stolen Life,,58,4650,128,,,1
+3,92335,Ashes of the Legion Ascent,,59,1600,0,,,1
+3,92500,A Bit of the Sky,,58,625,0,,,1
+3,91794,Flags of Our Forebears,54,59,8050,0,,Demonbane Blade; Demonbane Knife,1
+3,96998,Tribal Colors,54,58,625,0,,,1
+3,92592,Final Death,57,59,6400,0,,Lichbane,1
+3,92446,Head Scratcher,54,60,8300,0,,Elderwild Construction Hammer; Greatflank Flayer; Nature's Cull,1
+3,90647,The Staff of the Mountain,54,57,6000,177,,,1
+3,95248,To the Summit of Eternity,54,59,650,9,,,1
+3,92017,Cleansing Winds,56,59,4800,160,,,1
+3,96302,Arch Absolution,,60,3300,0,,,1
+3,92169,Paying Back the Pact,54,59,8050,318,Guardians 150,,1
+3,93584,Cult Closure,,60,6600,243,,,1
+3,92533,Twisted Tools,56,60,6600,0,,Reforged Spear; Cleansed Ritual Kris; Purified Gnarlybark Staff,1
+3,93407,A Thorn in the Paw,,60,6600,233,,,1
+3,93197,Mending Communications,,58,3100,0,,,1

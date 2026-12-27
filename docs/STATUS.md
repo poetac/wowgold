@@ -29,7 +29,8 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   open to him (Cenarion Circle Honored; he is Neutral); the Hyjal Runecloth Cuffs pattern is a free quest reward.
   The mage waits until the priest is 60, levels to 35 and stops: Tailoring only to Mooncloth (her Tailoring earns
   no Legacy point: the priest earned 150 and 225), Alchemy kept (the Arcanite transmute needs Alchemy 275 and
-  Gadgetzan recipes; 225 to 275 is unpriced), Skinning dropped (`owner.leaving`).
+  Gadgetzan recipes; 225 to 275 priced Dec 27: about 20g cash, 14g to 17.5g net, to the
+  first cast, decided at 225 by the margin then, `research/studies/2026-12-27-mage-arcanite.md`), Skinning dropped (`owner.leaving`).
 - **Legacy points**: 7 earned of 65, spent on the priest as Well Rested 5 and Talented 2 (Dec 25 sync). 16 is the
   cap a character can spend, not what he has (`docs/FOREVER-SYSTEMS.md`, `research/gaps-2026-12-25/legacy.md`).
 - **Checked facts replace guesses** (Dec 26): `research/gaps-2026-12-25/` holds what was read from Wowhead Forever,
@@ -90,6 +91,15 @@ Open: **209** (Forever news catch-up, docs only; 24-hour veto ends Dec 28, 2:00 
 - Dec 27 overnight: gold at 60 recheck (research text only; `research/gaps-2026-12-25/gold60-recheck-2026-12-27.md`),
   under the 24-hour veto: merges after Dec 28 ~2 am Phoenix unless he says no.
 None open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
+
+- 210 (Dec 27): the mage's Alchemy 225 -> 275 priced (study + docs only); 24-hour window ends Dec 28, 2:30 am Phoenix.
+
+Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
+
+- PR 211, Mount Hyjal in the 56-60 route (`research/priest/hyjal.md`, route and XP-rule pages): research only, 24-hour veto
+  ends Dec 28 about 2 am Phoenix; merge then unless he says no.
+
+None open before it on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
 night's own work (181 to 196). Dec 26: gear watch (202). Dec 27, on his word ("merge anything open now"): 197, 198,
 199, 200, 201, 203, 204, 205, each brought up to date with main and the full suite run on the result (log, Dec 27).
 
@@ -274,7 +284,7 @@ Wowhead Forever's pages and tooltips, Blizzard's posts and his own records; thei
   Reals, bags, fishing, Enchanting, Tailoring, the reset cap's wording, rank level gates (guide-only) and suffixes.
 - **Not applied** (his word needed; listed under "Waiting on the owner"): the addon's disenchant rows, the training
   line of his gold goals, the deposit wording in settings, per-suffix Auctionator rows.
-- **Next**: his answers to the one-minute checks; Alchemy 225 to 275 for the mage priced; the six other
+- **Next**: his answers to the one-minute checks; the six other
   Earthenweave pieces' disenchant counts; `requires` checked against his synced reputations instead of left as text.
 - **Open questions**: how a Seal of Armorcrafting is earned; whether the reset cap counts per dungeon; whether
   disenchanting is gated by skill above item level 60; which faction the Merchant's Favor patterns mean; the 2-hour
