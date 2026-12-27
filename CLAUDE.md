@@ -72,7 +72,8 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   170g, Earthenweave Cuffs disenchanted; about 180g in all, 125g to 227g: rechecked Dec 26,
   `research/gaps-2026-12-25/tailoring.md`) after the first raid week is paid for (the gold study, section 7).
 - **The mage waits until the priest is 60**, then levels to 35 and stops: Legacy points first, Tailoring only to
-  Mooncloth (230) for a second cooldown, Alchemy kept (owner, Dec 25; the Arcanite transmute needs Alchemy 275, so Artisan, and 225 to 275 is not priced yet). Skinning is being dropped on both characters
+  Mooncloth (230) for a second cooldown, Alchemy kept (owner, Dec 25; the Arcanite transmute needs Alchemy 275, so Artisan: about 20g cash, 14g to 17.5g net from 225 to the first cast, decided at 225
+  by the margin then, `research/studies/2026-12-27-mage-arcanite.md`). Skinning is being dropped on both characters
   (`owner.leaving`): no leather farming, no Skinning ranks.
 - **At 60**: regular raiding (deep Holy), battleground healing, arena once it is released.
 - **Camping**: a camp object needs its profession to place. The priest can place a Fish Bowl, not a Camp Tent.
@@ -90,8 +91,8 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   online each hour; `ledger/accountant/`, `ledger/accountant_days.json`, read by `rates.py`.
 - Auctionator's database: price history (backfill for Nov 6-27, `backfill/auctionator/`) and his posts.
 - RestedXP and Dungeon Journal: read once from his Mac into `config/measured_rates.yaml` (Dec 15), and synced live
-  by the addon since 0.9.0 (in his game since Dec 16). The repository's addon is 0.12.0 since Dec 27: his game shows
-  the newer version only after he runs the installer (`bash mac/install.sh` on the Mac) and reloads.
+  by the addon since 0.9.0 (in his game since Dec 16). The repository's addon is 0.12.0 since Dec 27, and his game runs it
+  (his Dec 26 evening sync); a newer one shows only after he runs the installer (`bash mac/install.sh`) and reloads.
 - What he tells a session (hours he plays, routes, flight paths): `owner.*` in settings, filed as findings.
 
 ## Scheduled work (what runs without anyone)

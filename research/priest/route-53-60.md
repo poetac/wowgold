@@ -7,6 +7,14 @@ order"; this page keeps the checked numbers under it. Grades as in `README.md` (
 **OWN** his records), plus **F** = ForeverDB (`foreverdb.net/quest/<id>`), recorded by players in Forever.
 Healing these dungeons (dispels, dangerous pulls and bosses, mana, drops to roll on): `dungeons-healer.md` (Dec 27).
 
+## Dec 27: Mount Hyjal routed (`hyjal.md`; proposed, 24-hour veto)
+Hyjal is about 600,000 XP (97 Horde quests, 377,800 quest XP with his 3%, plus kills: recorded Horde players went 56.5
+to 59.5 in it), not the 320,000 "reserve" below. With the dungeon block that is about 1,080,000 against 795,000, so
+the route has about 285,000 of slack. Order from 56: Shroud of the Winter Wilds in Everlook at 55, Hyjal part 1 at 56,
+part 2 at about 57, part 3 from 58; a dungeon whenever a group forms (Sunken Temple by 56, Blackrock Depths front by
+57, deep by 58, Dire Maul East by 59), each replacing the same XP of part 3. Commander Gor'shak needs only Disharmony
+of Flame (settled, players' records). Winter Veil's Orgrimmar quests and Metzen fit on the way; the Greench does not.
+
 ## The order, Dec 26 (owner agreed; this supersedes any other order on this page)
 Owner, Dec 26: "it would make sense to take a few diversions and knock out these high reward quests rather than
 waiting until I hit 60 to do them". A quest handed in at 60 pays no XP, so the 56 to 60 stretch goes to the quests
@@ -148,7 +156,8 @@ is a third trip.
 - Sunken Temple's mobs are 47 to 52: at 56 a clear's kills pay about a third less than at 53.
 
 ## Not settled
-- Does Galamav offer Commander Gor'shak after Disharmony of Flame (both databases say yes; watch his hand-in)?
+- Settled Dec 27: Commander Gor'shak needs only Disharmony of Flame (players took it without Disharmony of Fire,
+  EG Link's recorded prerequisites; `hyjal.md` section 5).
 - Blood of Morphaz: all three rewards, or one?
 - The Reals cap is 250 (tooltip, Dec 25). Whether they drop below 60 is still open.
 - Per-quest XP for the outdoor zones was not read; zone quest counts are one site (outof.games).
