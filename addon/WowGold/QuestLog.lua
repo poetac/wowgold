@@ -53,8 +53,9 @@ local function sortKey(tab)
 	return s[1][1], s[1][2]
 end
 
--- Sections folded until you open them (alerts: one line unless you want them).
-local FOLDED = { q_alerts = true, q_hold = true, q_craft = true }
+-- Sections folded until you open them (alerts: one line unless you want them; the wagers you are only watching,
+-- a dozen dense lines with nothing to do: owner, Dec 26, "Clean up the in game addon ui").
+local FOLDED = { q_alerts = true, q_hold = true, q_craft = true, w_watch = true }
 
 local function sectionOpen(key)
 	local v = WG.UI().collapsed[key]
@@ -1318,9 +1319,27 @@ local function renderHeader()
 	win.headline:SetText(head)
 end
 
+-- Tabs that only show when they hold something for you (owner, Dec 26: "Clean up the in game addon ui"): the Arena
+-- when Gladiators wait to be hired, the Scout when findings wait. /gl arena and /gl scout still open them.
+local QUIET = { arena = true, scout = true }
+function QL.TabShown(key)
+	return not QUIET[key] or key == QL.tab or QL.Badge(key) > 0
+end
+
 local function renderTabs()
+	local prev
 	for i, key in ipairs(TABS) do
 		local t = win.tabButtons[i]
+		if QL.TabShown(key) then
+			t:Show()
+			if prev then
+				t:ClearAllPoints()
+				t:SetPoint("TOPLEFT", prev, "TOPRIGHT", win.nativeTabs and 3 or 4, 0)
+			end
+			prev = t
+		else
+			t:Hide()
+		end
 		local n = QL.Badge(key)
 		local label = LABEL[key]
 		if n > 0 and key ~= "quests" then label = label .. " (" .. n .. ")" end

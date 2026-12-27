@@ -1,8 +1,10 @@
--- Goblin Ledger at the auction house: a slim panel docked beside the auction house window with what to buy today
--- (the staked wagers you haven't skipped), the bargains, the merchant flips and what to sell, each with a Search button
--- that looks the item up in Auctionator, and how much of the War Chest is left. A toast pops up for a big merchant flip
--- or bargain.
--- "Search flips" (big enough for a phone over remote desktop) looks up the whole flip watch list in Auctionator at once.
+-- Goblin Ledger at the auction house: a slim panel docked beside the auction house window, in two tabs (owner,
+-- Dec 26: "Remove flips from ah page or move to their own tab").
+--   Buy & sell: what to buy today (the staked wagers you haven't skipped), the consumables you're short of and what
+--     to sell, each with a Search button that looks the item up in Auctionator, and how much of the War Chest is left.
+--   Flips: the bargains and the merchant flips, and "Search flips" (big enough for a phone over remote desktop), which
+--     looks up the whole flip watch list in Auctionator at once.
+-- A toast pops up for a big merchant flip or bargain; a click opens the Flips tab.
 -- It never acts on its own: every search is your click, and you buy in Auctionator's window (rule 3).
 
 local ADDON, ns = ...
@@ -15,7 +17,9 @@ WG.AHPanel = P
 
 local NAME, TOAST = "GoblinLedgerAHPanel", "GoblinLedgerToast"
 local WIDTH, HEIGHT = 272, 538
-local FOOT = 86          -- below the list: the status line, the Search flips button and the two small buttons
+local FOOT = 48          -- below the list: the status line and the two small buttons
+local FLIPS_H = 38       -- the Search flips button above them, on the Flips tab
+local TABS_H = 24        -- the two tab buttons above the list
 local RESTOCK_H = 40     -- the Restock button above them, when a consumables kit has something to buy
 P.TOAST_MIN = 5000      -- a flip worth at least 50s in all...
 P.TOAST_EACH = 2000     -- ...or 20s a unit gets a toast
@@ -24,26 +28,59 @@ P.TOAST_SECONDS = 12
 local panel, toast, toastTimer
 
 -------------------------------------------------------------------------------- what the panel lists
+local status   -- the line under the list (below)
 local function itemName(id, fallback) return (W.ItemText(id, fallback)) end
 
-function P.Rows()
+-- The panel's tab: "buy" (Buy & sell) or "flips", remembered between visits.
+function P.Tab()
+	local t = WG.UI().ahTab
+	return (t == "flips") and "flips" or "buy"
+end
+
+function P:SetTab(tab)
+	WG.UI().ahTab = (tab == "flips") and "flips" or "buy"
+	status("")
+	self:Refresh(false)
+end
+
+local function staleNote(rows, d)
+	if WG.DataStale() then
+		table.insert(rows, { kind = "note", text = W.Color(W.ORANGE, "Prices are " .. WG.AgeText(d.dataAsOf) .. ": check Auctionator's before you buy."),
+			detail = "The plan comes with the Mac sync; it hasn't brought a new one lately." })
+	end
+end
+
+-- The merchant flips Auctionator's last scan confirms (the client's own merchant price).
+function P.MerchantFlips()
+	local flips = {}
+	if WG.Auctionator() and WG.Merchant then
+		for _, r in ipairs(WG.Merchant.Find()) do
+			if not r.unconfirmed then table.insert(flips, r) end
+		end
+	end
+	return flips
+end
+
+-- How many flips and bargains wait: the Flips tab's count.
+function P.FlipCount()
+	return #((WG.Data().plan or {}).bg or {}) + #P.MerchantFlips()
+end
+
+-- The Buy & sell tab: today's wager buys, the consumables kits and what to sell.
+function P.BuyRows()
 	local d = WG.Data()
 	local p = d.plan or {}
 	local QL = WG.QuestLog
 	local rows = {}
 	local function after() P:Refresh() end
-	if WG.DataStale() then
-		table.insert(rows, { kind = "note", text = W.Color(W.ORANGE, "Prices are " .. WG.AgeText(d.dataAsOf) .. ": check Auctionator's before you buy."),
-			detail = "The plan comes with the Mac sync; it hasn't brought a new one lately." })
-	end
-	local trial = WG.Flips and WG.Flips.TrialText()
-	if trial then table.insert(rows, { kind = "note", text = W.Color(W.GREEN, trial) }) end
+	staleNote(rows, d)
+	local nothing
 	local buys = WG.BuyList()
 	if WG.ChestPaused() then
-		table.insert(rows, { kind = "note", text = W.Color(W.YELLOW, WG.PausedText() .. "."),
-			detail = "Nothing to buy with the War Chest until then; bargains and merchant flips below are still free gold." })
+		-- nothing: the line above the tabs already says the War Chest is waiting
 	elseif #buys == 0 then
-		table.insert(rows, { kind = "note", text = W.Color(W.GRAY, "Nothing to buy with the War Chest today.") })
+		nothing = { kind = "note", text = W.Color(W.GRAY, "Nothing to buy with the War Chest today.") }
+		table.insert(rows, nothing)
 	elseif QL.Header(rows, "ah_buy", "Buy today", #buys, after) then
 		for _, b in ipairs(buys) do
 			local state = b.placed and ("|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t") or nil
@@ -61,34 +98,6 @@ function P.Rows()
 	end
 	-- the consumables kits for your level, against what you carry (Consumables.lua)
 	local kits = WG.Consumables and WG.Consumables.Rows(rows, after) or 0
-	local bargains = (p.bg or {})
-	if #bargains > 0 and QL.Header(rows, "ah_bargain", "Bargains: grab now if listed", #bargains, after) then
-		for _, b in ipairs(bargains) do
-			local row = QL.BargainRow(b)
-			row.sub = string.format("under %s (usually %s)", W.Plain(coins(b.b)), W.Plain(coins(b.us)))
-				.. (row.listed and (" · " .. W.Color(W.GREEN, "listed now")) or "")
-			row.right = W.Color(W.GREEN, "+" .. W.Plain(coins(b.pe)))
-			table.insert(rows, row)
-		end
-	end
-	local flips = {}
-	if WG.Auctionator() and WG.Merchant then
-		for _, r in ipairs(WG.Merchant.Find()) do
-			if not r.unconfirmed then table.insert(flips, r) end
-		end
-	end
-	if #flips > 0 and QL.Header(rows, "ah_flip", "Merchant flips", #flips, after) then
-		for _, r in ipairs(flips) do
-			local row = QL.FlipRow(r)
-			if r.held and r.held > 0 then
-				row.sub = string.format("vendor your %d (AH %s, merchant %s)", r.held, W.Plain(coins(r.ah)), W.Plain(coins(r.vendor)))
-			else
-				row.sub = "AH " .. W.Plain(coins(r.ah)) .. " -> merchant " .. W.Plain(coins(r.vendor))
-			end
-			row.right = W.Color(W.GREEN, "+" .. W.Plain(coins(r.gain)))
-			table.insert(rows, row)
-		end
-	end
 	local sells = p.sell or {}
 	if #sells > 0 and QL.Header(rows, "ah_sell", "Sell today", #sells, after) then
 		for _, s in ipairs(sells) do
@@ -103,41 +112,80 @@ function P.Rows()
 			table.insert(rows, row)
 		end
 	end
-	if #buys == 0 and #flips == 0 and #sells == 0 and #bargains == 0 and kits == 0 then
+	if #buys == 0 and #sells == 0 and kits == 0 then
 		local empty = { kind = "empty", height = 80,
-			text = "Nothing to buy, flip or sell today. The ledger (/gl) has your holds, wagers and the arena." }
-		if WG.ChestPaused() then
-			empty.text = "Nothing to flip or sell today. The ledger (/gl) has your holds and the arena."
-			rows = { rows[1], empty }
-		else
-			rows = { empty }
-		end
+			text = "Nothing to buy or sell today. The Flips tab has bargains and merchant flips; the ledger (/gl) your holds and wagers." }
+		local keep = {}   -- the stale and paused notes stay; the empty line says the rest
+		for _, r in ipairs(rows) do if r.kind == "note" and r ~= nothing then table.insert(keep, r) end end
+		table.insert(keep, empty)
+		rows = keep
 	end
 	return rows
 end
 
--- The names "Search all" sends to Auctionator: today's buys, the bargains, the consumables you're short of, then the flips.
-function P.SearchTerms()
-	local terms, seen = {}, {}
-	for _, b in ipairs(WG.BuyList()) do
-		if b.n and not seen[b.n] then seen[b.n] = true; table.insert(terms, b.n) end
-	end
-	for _, b in ipairs((WG.Data().plan or {}).bg or {}) do
-		if b.n and b.n ~= "" and not seen[b.n] then seen[b.n] = true; table.insert(terms, b.n) end
-	end
-	for _, m in ipairs(WG.Consumables and WG.Consumables.Plan().lines or {}) do
-		if m.fits and m.n and not seen[m.n] then seen[m.n] = true; table.insert(terms, m.n) end
-	end
-	if WG.Auctionator() and WG.Merchant then
-		for _, r in ipairs(WG.Merchant.Find()) do
-			if not r.unconfirmed and r.name and not seen[r.name] then seen[r.name] = true; table.insert(terms, r.name) end
+-- The Flips tab: the flip trial, the bargains and the merchant flips.
+function P.FlipRows()
+	local d = WG.Data()
+	local p = d.plan or {}
+	local QL = WG.QuestLog
+	local rows = {}
+	local function after() P:Refresh() end
+	staleNote(rows, d)
+	local trial = WG.Flips and WG.Flips.TrialText()
+	if trial then table.insert(rows, { kind = "note", text = W.Color(W.GREEN, trial) }) end
+	local bargains = (p.bg or {})
+	if #bargains > 0 and QL.Header(rows, "ah_bargain", "Bargains: grab now if listed", #bargains, after) then
+		for _, b in ipairs(bargains) do
+			local row = QL.BargainRow(b)
+			row.sub = string.format("under %s (usually %s)", W.Plain(coins(b.b)), W.Plain(coins(b.us)))
+				.. (row.listed and (" · " .. W.Color(W.GREEN, "listed now")) or "")
+			row.right = W.Color(W.GREEN, "+" .. W.Plain(coins(b.pe)))
+			table.insert(rows, row)
 		end
+	end
+	local flips = P.MerchantFlips()
+	if #flips > 0 and QL.Header(rows, "ah_flip", "Merchant flips", #flips, after) then
+		for _, r in ipairs(flips) do
+			local row = QL.FlipRow(r)
+			if r.held and r.held > 0 then
+				row.sub = string.format("vendor your %d (AH %s, merchant %s)", r.held, W.Plain(coins(r.ah)), W.Plain(coins(r.vendor)))
+			else
+				row.sub = "AH " .. W.Plain(coins(r.ah)) .. " -> merchant " .. W.Plain(coins(r.vendor))
+			end
+			row.right = W.Color(W.GREEN, "+" .. W.Plain(coins(r.gain)))
+			table.insert(rows, row)
+		end
+	end
+	if #bargains == 0 and #flips == 0 then
+		table.insert(rows, { kind = "empty", height = 80,
+			text = "No bargains or merchant flips today. Search flips looks up the watch list: whatever shows is under what a merchant pays." })
+	end
+	return rows
+end
+
+-- The rows of the tab that is open (or of the one named).
+function P.Rows(tab)
+	if (tab or P.Tab()) == "flips" then return P.FlipRows() end
+	return P.BuyRows()
+end
+
+-- The names "Search all" sends to Auctionator, for the tab that is open: today's buys and the consumables you're
+-- short of (Buy & sell), or the bargains and the merchant flips (Flips).
+function P.SearchTerms(tab)
+	local terms, seen = {}, {}
+	local function add(n) if n and n ~= "" and not seen[n] then seen[n] = true; table.insert(terms, n) end end
+	if (tab or P.Tab()) == "flips" then
+		for _, b in ipairs((WG.Data().plan or {}).bg or {}) do add(b.n) end
+		for _, r in ipairs(P.MerchantFlips()) do add(r.name) end
+	else
+		for _, b in ipairs(WG.BuyList()) do add(b.n) end
+		for _, m in ipairs(WG.Consumables and WG.Consumables.Plan().lines or {}) do if m.fits then add(m.n) end end
 	end
 	return terms
 end
 
 -------------------------------------------------------------------------------- the frame
-local function status(msg)
+function status(msg)
 	if panel and panel.status then panel.status:SetText(msg or "") end
 end
 P.Status = status
@@ -177,8 +225,13 @@ local function build()
 	f.chest:SetWidth(WIDTH - 24)
 	f.goal = W.Bar(f, WIDTH - 24, 12)
 	f.goal:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -47)
+	-- two tabs above the list: Buy & sell, and Flips (the open one is greyed: you are on it)
+	f.tabBuy = W.Button(f, "Buy & sell", (WIDTH - 28) / 2, 22)
+	f.tabBuy:SetScript("OnClick", function() P:SetTab("buy") end)
+	f.tabFlips = W.Button(f, "Flips", (WIDTH - 28) / 2, 22)
+	f.tabFlips:SetScript("OnClick", function() P:SetTab("flips") end)
 	f.inset = W.Frame("Frame", nil, f, "InsetFrameTemplate")
-	f.inset:SetPoint("TOPLEFT", f, "TOPLEFT", 6, -64)
+	f.inset:SetPoint("TOPLEFT", f, "TOPLEFT", 6, -64 - TABS_H)
 	f.inset:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -6, FOOT)
 	W.Parchment(f.inset, 3)
 	f.list = W.List(f.inset, NAME .. "List")
@@ -187,7 +240,7 @@ local function build()
 	f.list.onSearch = function(d) onAction({ search = d.search }) end
 	P.list = f.list
 	f.status = W.Text(f, "GameFontDisableSmall", "LEFT")
-	f.status:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 72)
+	f.status:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 12, 33)
 	f.status:SetWidth(WIDTH - 24)
 	-- today's wager cards, top down: each click searches the next card capped at its limit; its buy places it
 	-- (WagerBuy.lua); right-click passes over one for this visit
@@ -230,7 +283,7 @@ local function build()
 	f.restock:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 	-- the flip watch list in one Auctionator search, each item capped at its most worth paying: tall for a thumb
 	f.flips = W.Button(f, "Search flips", WIDTH - 16, 36)
-	f.flips:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 8, 33)
+	f.flips:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 8, FOOT + 2)
 	f.flips:SetScript("OnClick", function()
 		local _, msg = WG.Flips.Search()
 		status(msg)
@@ -261,7 +314,11 @@ local function build()
 		if not GameTooltip then return end
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
 		GameTooltip:SetText("Search all")
-		GameTooltip:AddLine("Today's buys, the consumables you're short of and the flips in one Auctionator search, with its buy buttons.", 1, 1, 1, true)
+		if P.Tab() == "flips" then
+			GameTooltip:AddLine("Today's bargains and merchant flips in one Auctionator search, with its buy buttons.", 1, 1, 1, true)
+		else
+			GameTooltip:AddLine("Today's buys and the consumables you're short of in one Auctionator search, with its buy buttons.", 1, 1, 1, true)
+		end
 		GameTooltip:Show()
 	end)
 	f.all:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -310,6 +367,7 @@ function P:Anchor()
 	if h and h > 200 then panel:SetHeight(h * ratio) end
 end
 
+local buyButtons   -- below renderNow
 local function renderNow(keep)
 	local c = WG.ChestInfo()
 	if c and c.paused then
@@ -333,10 +391,43 @@ local function renderNow(keep)
 	end
 	local h = panel:GetHeight()
 	if not h or h <= 0 then h = HEIGHT end
+	-- the tabs sit under the goal bar, or where it would be when there is no goal
+	local top = g and 64 or 48
+	local tab = P.Tab()
+	local nFlips = P.FlipCount()
+	panel.tabBuy:ClearAllPoints()
+	panel.tabBuy:SetPoint("TOPLEFT", panel, "TOPLEFT", 10, -top)
+	panel.tabFlips:ClearAllPoints()
+	panel.tabFlips:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -10, -top)
+	panel.tabFlips:SetText(nFlips > 0 and string.format("Flips (%d)", nFlips) or "Flips")
+	if tab == "flips" then panel.tabFlips:Disable(); panel.tabBuy:Enable() else panel.tabBuy:Disable(); panel.tabFlips:Enable() end
+	top = top + TABS_H
+	local foot = FOOT
+	if tab == "flips" then
+		panel.restock:Hide()
+		panel.wagers:Hide()
+		panel.flips:Show()
+		foot = FOOT + FLIPS_H
+		local n = #WG.Flips.Watch()
+		panel.flips:SetText(n > 0 and string.format("Search flips: %d items", n) or "Search flips: none to watch yet")
+		if WG.Auctionator() and n > 0 then panel.flips:Enable() else panel.flips:Disable() end
+	else
+		panel.flips:Hide()
+		foot = buyButtons(foot)
+	end
+	panel.inset:ClearAllPoints()
+	panel.inset:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -top)
+	panel.inset:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -6, foot)
+	panel.list:SetSize(WIDTH - 18, h - top - foot - 6)
+	panel.list:SetRows(P.Rows(tab), keep)
+	if WG.Auctionator() then panel.all:Enable() else panel.all:Disable() end
+end
+
+-- The Buy & sell tab's tall buttons: Restock, and Wager above it; returns the height the footer takes.
+function buyButtons(foot)
 	local C = WG.Consumables
 	local text, can = "Restock", false
 	if C and #C.Kits() > 0 then text, can = C.ButtonText() end
-	local foot = FOOT
 	if C and #C.Kits() > 0 then
 		foot = FOOT + RESTOCK_H
 		panel.restock:SetText(text)
@@ -359,15 +450,7 @@ local function renderNow(keep)
 	else
 		panel.wagers:Hide()
 	end
-	panel.inset:ClearAllPoints()
-	panel.inset:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -64)
-	panel.inset:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -6, foot)
-	panel.list:SetSize(WIDTH - 18, h - 64 - foot - 6)
-	panel.list:SetRows(P.Rows(), keep)
-	if WG.Auctionator() then panel.all:Enable() else panel.all:Disable() end
-	local n = #WG.Flips.Watch()
-	panel.flips:SetText(n > 0 and string.format("Search flips: %d items", n) or "Search flips: none to watch yet")
-	if WG.Auctionator() and n > 0 then panel.flips:Enable() else panel.flips:Disable() end
+	return foot
 end
 
 function P:Refresh(keep)
@@ -425,14 +508,21 @@ local function buildToast()
 	if t.RegisterForClicks then t:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
 	t:SetScript("OnClick", function(self, button)
 		self:Hide()
-		if button ~= "RightButton" and WG.QuestLog then WG.QuestLog:Open("flips") end
+		if button == "RightButton" then return end
+		if WG.atAH then   -- the panel's Flips tab, shown again if you closed it
+			P.dismissed = false
+			WG.UI().ahTab = "flips"
+			if P:IsShown() then P:Refresh(false) else P:Show() end
+		elseif WG.QuestLog then
+			WG.QuestLog:Open("flips")
+		end
 	end)
 	t:SetScript("OnEnter", function(self)
 		if not (GameTooltip and self.flip) then return end
 		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
 		if self.flip.item and GameTooltip.SetItemByID then pcall(GameTooltip.SetItemByID, GameTooltip, self.flip.item) end
 		GameTooltip:AddLine(" ")
-		GameTooltip:AddLine("Click: the Flips page. Right-click: dismiss.", 0.45, 0.78, 1, true)
+		GameTooltip:AddLine("Click: the panel's Flips tab. Right-click: dismiss.", 0.45, 0.78, 1, true)
 		GameTooltip:Show()
 	end)
 	t:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)

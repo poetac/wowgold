@@ -47,7 +47,7 @@ local O = {}
 WG.Options = O
 
 local CHECKS = {
-	{ "ahPanel", "Panel beside the auction house", "Today's buys, merchant flips and sells with Search buttons, and the War Chest left." },
+	{ "ahPanel", "Panel beside the auction house", "Today's buys and sells, and flips on their own tab, with Search buttons and the War Chest left." },
 	{ "toast", "Toast for a big merchant flip", "When the auction house opens and something is listed well under what a merchant pays." },
 	{ "ledgerAtAH", "Also open the ledger at the auction house", "The whole Quest Log window, on top of the panel." },
 	{ "login", "Summary in chat when you log in", "Gold to your goal and what to do today, in two lines." },

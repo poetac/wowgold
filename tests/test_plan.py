@@ -828,6 +828,9 @@ def test_a_town_trip_under_the_floor_waits_for_one_worth_making():
     flips = [{"item": 14047, "name": "Runecloth", "profit": 2_500}]
     step = P.next10(_trip_plan({5: 8, 6: 2}, flips=flips))["steps"][0]
     assert step["kind"] == "ah" and step["gold"] == b["gold"] + 2_500 and "Merchant flips: buy Runecloth" in step["detail"]
+    assert step["title"] == "Post 2 items at the auction house, and merchant flips"     # both named, the larger first
+    big = [dict(flips[0], profit=40_000)]
+    assert P.next10(_trip_plan({5: 8, 6: 2}, flips=big))["steps"][0]["title"] == "Merchant flips and post 2 items at the auction house"
     # a flip on a merchant price his own client hasn't given doesn't (Dec 7: 98g of Bottled Screams on the data files'
     # 2g 50s, a merchant pays 50s)
     screams = [{"item": 273131, "name": "Bottled Screams", "profit": 982_000, "confirmed": False}]

@@ -1777,6 +1777,14 @@ def next10(plan: dict, points: list[list] | None = None, budget: int = 10, level
                        + f": about {fmt(batch['gold'])}.")
         else:
             title = "Merchant flips at the auction house"
+        flip_gold = sum(int(f.get("profit") or 0) for f in flips)
+        if batch and flips:
+            # the title names both, the larger first: Dec 26 it read "Vendor your Lesser Wizard Oil (~4g 47s)" when
+            # 4g 37s of that was merchant flips (owner's thread "Clean up the in game addon ui")
+            if flip_gold > int(batch.get("gold") or 0):
+                title = f"Merchant flips and {title[0].lower()}{title[1:]}"
+            else:
+                title = f"{title}, and merchant flips"
         cands.append({"kind": "ah", "title": title, "detail": " ".join(bits), "minutes": minutes, "gold": gold, "items": items})
     loops = farm.get("loops") or []
     loop = next((lp for lp in loops if lp.get("safe")), loops[0] if loops else None)

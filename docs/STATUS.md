@@ -95,6 +95,8 @@ that night's own work (181 to 191).
 
 193 and 195 merged on Dec 25 (the level log repair; the priest's buy list).
 
+| 201 | Auction house panel: flips on their own tab (addon 0.12.0) | his in-game check |
+
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
   quarter to a year out written before and scored once. No new short-horizon trading work; the lab is closed.
