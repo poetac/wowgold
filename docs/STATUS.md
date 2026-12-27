@@ -180,6 +180,17 @@ hour once the addon update syncs.
 
 ## Log
 
+### Dec 27: Forever news catch-up: Winter Veil, hotfixes since Dec 18, 1.60.2, PvP queues
+- **Why**: owner, Dec 27: "spend the rest of the night working to improve all of our research and fill gaps in our
+  knowledge base"; this thread took current Forever news and the unread Winter Veil guide.
+- **What**: `research/news/2026-12-27-forever-catchup.md`; `docs/FOREVER-SYSTEMS.md` gains a Winter Veil row, a
+  consumable-mana row and a 1.60.2 row, the PvP row's queue recheck, and the guides list. Findings: every Winter Veil
+  quest is level 60 in Forever (full XP at 53-59); Treats, Reason and Metzen are about 7.5k XP for a short detour, the
+  Greench chain is not worth the trip; the presents give a sellable pet; the event ends Jan 2, 06:00 server time.
+  Drinks give about 20% more mana than Classic (Dec 22, tooltips confirm). No Blizzard hotfix notes after Dec 18; no
+  priest, raid, auction house or PvP change in 1.60.2; solo battleground queues unchanged.
+- **Docs only**: no config, code, addon, bet or gold change.
+
 ### Dec 27: every open PR merged (owner: "keep going - merge anything open now")
 - 205 (route order), 197 (leveling XP rules), 198 (life at 60, second pass), 203 (best in slot at 60), 204 (priest
   quests), 199 (priest gap pass, addon 0.11.2), 200 (gold and professions gap pass, addon 0.11.3), 201 (auction house
