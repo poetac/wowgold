@@ -1941,6 +1941,33 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Not tried in his client**: it waits for his in-game check (Dec 15 rule: no new in-game feature merges before it).
 - **Undo**: revert the PR; nothing is saved but `WowGoldDB.ui.ahTab` (and a fold he clicks).
 
+## Dec 27, 2026: items a merchant refuses have no merchant floor (the Blinding Powder flip alerts)
+- **What he saw**: alerts kept saying Blinding Powder was listed under its vendor price; he bought one (90c) and the
+  merchant would not take it. 17 `vendor_arb` alerts in December, claiming 1g 16s to 4g 24s each.
+- **Cause**: every source we trust priced it at 1s 25c: Forever's client tables (ItemSparse `SellPrice`), and his own
+  client (`GetItemInfo` sell price, so `vendor_sell_client.json` marked it confirmed). The tables also carry
+  `Flags_1` bit 0x1000 (`ITEM_FLAG2_NO_VENDOR_VALUE`): a merchant refuses the item whatever `SellPrice` says. Flash
+  Powder and the other reagents merchants do buy have `0x6004`, Blinding Powder `0x7004`.
+- **Wider than one item**: 312 items in build 1.60.1.71619 carry the bit with a price above 0: Instant Toxin, the
+  Creeping Pain/Anguish/Torment poisons, every enchanting dust, essence and shard, Nexus Crystal, Elementium Bar,
+  the Bloated fish. Blinding Powder is the only one that ever alerted (the others are 1c or not traded).
+- **Fix**: `wago.parse_itemsparse` reads the flag (`nv` on the client rows, row format 2; a store at the old format
+  re-reads its current build once, with no "price changed" news); `metadata.apply_no_vendor` runs last in
+  `apply_client_vendor` and sets the merchant price to 0 for those items over every source, his client included
+  (the old price kept as `sell_was`). No flip, alert, watch list or plan line counts a floor for them.
+- **Left for his word (addon)**: in game, the auction house panel's flip check asks the client (`Merchant.VendorPrice`),
+  which still says 1s 25c; with the item gone from the synced flip list it is no longer put in front of him, but a
+  bag item he holds could still be checked. Teaching the addon the refused list is an addon change.
+
+## Dec 27, 2026: gold at 60, the open gaps rechecked (overnight research)
+- **Dungeon cap**: planned as five entries an hour per account, all dungeons together (player reports on Wowhead's
+  Forever forum; Blizzard's "each dungeon" wording is the only hint otherwise). Alternating dungeons no longer counts
+  as a way past it; his one test settles it.
+- **Seal of Armorcrafting**: one per Guardians of Hyjal reputation step (Friendly, Honored, Revered, Exalted) from
+  Aisarra Nightmeadow's quests 96344, 96366-96368; no gold line for it.
+- **Repriced**: Mooncloth 34.6g a cast, Tailoring 231-300 213g with disenchanting, Enchanting 225-300 55g, satchel
+  about 19g. The plan's order holds. Research text only: `research/gaps-2026-12-25/gold60-recheck-2026-12-27.md`.
+
 ## Dec 27, 2026: the mage's Alchemy 225 -> 275 priced (`research/studies/2026-12-27-mage-arcanite.md`)
 - **Found**: 225 to the first Arcanite cast costs about 20g in cash and 14g to 17.5g after the crafts sell back (5g
   Artisan at Rogvar, Stonard, or Shurome, Felwood; 5g recipe, also on the AH; about 21 Greater Mana Potions then about
