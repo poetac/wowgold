@@ -94,6 +94,8 @@ itself unchecked). No auction value is counted above a day's sure sales.
 Reading: the vendor value of a run is now a checked number for all three. The hourly figure is that number times runs an
 hour, and runs an hour for *this* priest in *his* gear is unmeasured. If "each dungeon" means what it says, alternating ZF
 and Maraudon would lift the cap; unknown.
+Dec 27 recheck (`gold60-recheck-2026-12-27.md` section 1): the only player reports say the cap is per account and shared by
+all dungeons; plan it that way (alternating does not lift it) until his test says otherwise.
 
 **Duo sketch** (he heals or plays Shadow beside a partner). Sourced: the same boss tables, and the Dec 8 rule that BoP loot
 needs you present. Measured: in two ZF full clears his coin share was 2.0g and 2.3g and the corpses he opened held

@@ -1958,3 +1958,12 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Left for his word (addon)**: in game, the auction house panel's flip check asks the client (`Merchant.VendorPrice`),
   which still says 1s 25c; with the item gone from the synced flip list it is no longer put in front of him, but a
   bag item he holds could still be checked. Teaching the addon the refused list is an addon change.
+
+## Dec 27, 2026: gold at 60, the open gaps rechecked (overnight research)
+- **Dungeon cap**: planned as five entries an hour per account, all dungeons together (player reports on Wowhead's
+  Forever forum; Blizzard's "each dungeon" wording is the only hint otherwise). Alternating dungeons no longer counts
+  as a way past it; his one test settles it.
+- **Seal of Armorcrafting**: one per Guardians of Hyjal reputation step (Friendly, Honored, Revered, Exalted) from
+  Aisarra Nightmeadow's quests 96344, 96366-96368; no gold line for it.
+- **Repriced**: Mooncloth 34.6g a cast, Tailoring 231-300 213g with disenchanting, Enchanting 225-300 55g, satchel
+  about 19g. The plan's order holds. Research text only: `research/gaps-2026-12-25/gold60-recheck-2026-12-27.md`.
