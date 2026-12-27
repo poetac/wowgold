@@ -73,7 +73,7 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-None open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
+Open: **209** (Forever news catch-up, docs only; 24-hour veto ends Dec 28, 2:00 am Phoenix). Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
 night's own work (181 to 196). Dec 26: gear watch (202). Dec 27, on his word ("merge anything open now"): 197, 198,
 199, 200, 201, 203, 204, 205, each brought up to date with main and the full suite run on the result (log, Dec 27).
 
@@ -189,7 +189,7 @@ hour once the addon update syncs.
   Greench chain is not worth the trip; the presents give a sellable pet; the event ends Jan 2, 06:00 server time.
   Drinks give about 20% more mana than Classic (Dec 22, tooltips confirm). No Blizzard hotfix notes after Dec 18; no
   priest, raid, auction house or PvP change in 1.60.2; solo battleground queues unchanged.
-- **Docs only**: no config, code, addon, bet or gold change.
+- **Docs only**: no config, code, addon, bet or gold change. PR 209, 24-hour veto to Dec 28, 2:00 am Phoenix.
 
 ### Dec 27: every open PR merged (owner: "keep going - merge anything open now")
 - 205 (route order), 197 (leveling XP rules), 198 (life at 60, second pass), 203 (best in slot at 60), 204 (priest
