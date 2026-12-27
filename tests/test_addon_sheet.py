@@ -121,6 +121,16 @@ def test_the_healing_line_is_read_in_both_wordings(wow):
     assert h("Equip: Increases damage done by Shadow spells by up to 10.") is None
 
 
+def test_a_set_bonus_line_is_not_the_items_own_healing(wow):
+    # Dec 25, 2026: each Devout piece read 29 (11 of its own and the grey 3-piece line's 18).
+    is_set = wow.eval("WowGold.Sheet.IsSetLine")
+    assert is_set("(3) Set: Increases damage and healing done by magical spells and effects by up to 18.")
+    assert is_set("(4) Set : Increases healing done by up to 26 and damage done by up to 9 for all magical spells.")
+    assert is_set("Set: Increases healing done by up to 44 and damage done by up to 15.")
+    assert not is_set("Equip: Increases healing done by up to 11 and damage done by up to 4 for all magical spells.")
+    assert not is_set("Devout Vestments (2/8)") and not is_set(None)
+
+
 TRADE = r"""
 LINKED = false
 C_TradeSkillUI = {
