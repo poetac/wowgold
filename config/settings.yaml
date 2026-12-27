@@ -80,6 +80,17 @@ time:
   daily_brief_local_hour: 7   # Discord morning brief
   weekly_reset: {weekday: tuesday, utc_hour: 15}
 
+# The market clock (clock.py; owner, Dec 27, 2026: "an indicator of [whether] you are currently playing during a buy
+# time or a sell time or a neutral time"). Rebuilt once a day from the last `days` of house 114's hourly rows; a kind
+# of good shows in the addon only when its buy (or sell) hours held in all but one left-out week by `min_gain` at the
+# median. Study: research/studies/2026-12-27-buy-sell-clock.md. Read it with `wowgold clock`.
+market_clock:
+  days: 28               # four weeks: each is left out in turn to test the other three
+  threshold: 0.02        # an hour is LOW (or HIGH) when the pattern puts it 2% under (or over) the good's week
+  min_gain: 0.01         # a kind shows only if its left-out weeks gained at least 1% at the median
+  tz_hours: -7           # Phoenix (no DST): the hours and weekdays the pattern is read in
+  rebuild_hours: 20
+
 tracking:
   max_hourly_items: 1500      # hourly rows are kept for at most this many items on the primary house
   secondary_hourly_items: 1500 # ...and the first this many of the tracked list on every other hourly house (300 until

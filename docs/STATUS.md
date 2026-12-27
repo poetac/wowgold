@@ -73,6 +73,8 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
+Dec 27: the market clock (buy time, sell time or neutral; addon 0.13.0 `Clock.lua` + `clock.py`): addon work, so it
+waits for his word and his in-game check, not the 24-hour veto (DECISIONS.md, Dec 27).
 Dec 27: the Blinding Powder fix (items a merchant refuses have no floor; DECISIONS.md, Dec 27), under the
 24-hour veto, window ends Dec 28 about 1 pm Phoenix (20:00 UTC). Before it: none open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
 night's own work (181 to 196). Dec 26: gear watch (202). Dec 27, on his word ("merge anything open now"): 197, 198,

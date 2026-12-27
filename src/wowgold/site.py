@@ -574,12 +574,12 @@ def whole_sentences(text, n: int) -> str:
 def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_summary: pd.DataFrame, plan: dict,
                manual_bets: list[dict], auto_bets: list[dict], inventory_rows: pd.DataFrame, meta: dict[int, dict],
                source: str | None = None, *, wagers=None, scout=None, lab=None, flips=None, decided=None,
-               flip_watch=None, vendor_check=None) -> str:
+               flip_watch=None, vendor_check=None, clock=None) -> str:
     """The addon's WowGold_Data.lua. Quest Log pages (all optional): `wagers` wager cards (list, or {"wagers": [...]}),
     `scout` pending research findings (list, or an update dict with "findings"), `lab` the Arena summary dict,
     `flips` merchant flips (list, or {"flips": [...]}), `decided` processed decisions ({target: action} or a list of
     {"uid", "target", "action"}), `vendor_check` the items whose merchant price the addon asks his client for
-    (addon_vendor_check)."""
+    (addon_vendor_check), `clock` the market clock (clock.build: buy, sell or neutral time by kind of good)."""
     def epoch(dt) -> int:
         if dt is None or (isinstance(dt, float) and math.isnan(dt)):
             return 0
@@ -720,6 +720,10 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
     cons = consumables_addon(plan.get("consumables"))
     if cons:
         data["cons"] = cons
+    from .clock import addon_clock
+    ck = addon_clock(clock)
+    if ck:
+        data["clock"] = ck
     data.update(addon_flip_watch(flip_watch))
     data["done"], data["doneUids"] = addon_done(decided)
     return addon_file(data)

@@ -82,6 +82,7 @@ class Context:
     flip_watch: list = field(default_factory=list)
     coach: dict | None = None                           # the coach build of this run (coach_discord.build), shared
     vendor_check: list = field(default_factory=list)    # items whose merchant price the addon asks his client for
+    clock: dict | None = None    # the market clock: buy, sell or neutral time by kind of good (clock.py)
     wagers: list = field(default_factory=list)
     forecast_card: dict = field(default_factory=dict)
     fc_points_shadow: pd.DataFrame | None = None     # forecast.shadow: the shadow model's points, logged and scored only
@@ -944,6 +945,11 @@ def learn(ctx: Context) -> None:
                 ctx.health["resets"] = n_resets
         except Exception as exc:  # noqa: BLE001
             ctx.health.setdefault("warnings", []).append(f"reset archive: {type(exc).__name__}")
+        try:        # a derived extra, rebuilt once a day: never fails the run
+            from . import clock
+            ctx.clock = clock.refresh(store, s, ctx.meta or {}, ctx.now)
+        except Exception as exc:  # noqa: BLE001
+            ctx.health.setdefault("warnings", []).append(f"market clock: {type(exc).__name__}")
         learn_shopping(ctx)
 
 
@@ -1027,7 +1033,7 @@ def build_site(ctx: Context) -> None:
                               ledger.holdings(ctx.inv), ctx.meta, ctx.health.get("data_source"),
                               wagers=ctx.wagers, scout=pending_by_type(ctx.paths.research, None), lab=ctx.lab,
                               flips=ctx.flips, decided=decided, flip_watch=plan.get("flip_watch"),
-                              vendor_check=ctx.vendor_check)
+                              vendor_check=ctx.vendor_check, clock=ctx.clock)
         (out / "addon").mkdir(parents=True, exist_ok=True)
         tmp = out / "addon" / "WowGold_Data.lua.tmp"
         tmp.write_text(lua, encoding="utf-8")

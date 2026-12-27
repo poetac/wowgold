@@ -1958,3 +1958,18 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Left for his word (addon)**: in game, the auction house panel's flip check asks the client (`Merchant.VendorPrice`),
   which still says 1s 25c; with the item gone from the synced flip list it is no longer put in front of him, but a
   bag item he holds could still be checked. Teaching the addon the refused list is an addon change.
+
+## Dec 27, 2026: the market clock (buy time, sell time, neutral) in the addon
+- **His ask**: buy consumables and gear at the low times of the day and week, sell what he gathers at the peaks, and
+  an indicator of whether he is playing in a buy time, a sell time or a neutral time.
+- **Measured** (research/studies/2026-12-27-buy-sell-clock.md): all five kinds he trades held in each of four left-out
+  weeks. Raid consumables run about 10% dearer Tuesday to Thursday evenings than Friday to Sunday middays; cloth, fish
+  and enchanting mats fetch 2 to 4% more at their best hours; gear is about 2% cheaper late at night. On his own month
+  of trades it would have been worth about 3g (1% of 466g traded): he already buys under-market listings, which beats
+  the clock. The weekday side rests on four weeks.
+- **Built**: `clock.py` rebuilds the pattern once a day from the last four weeks and re-tests it out of sample
+  (`learn/clock/114.json`, settings `market_clock`, `wowgold clock`); a kind that fails is "unknown", never a guess.
+  Addon 0.13.0 `Clock.lua`: a line at the top of the auction house panel, the minimap tooltip, `/gl clock`.
+- **Not tried in his client**: the addon part waits for his in-game check (Dec 15 rule). The pipeline part only adds a
+  derived file and a field in the data file that older addons ignore.
+- **Undo**: revert the PR.
