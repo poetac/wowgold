@@ -76,7 +76,7 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
 None open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
 night's own work (181 to 196). Dec 26: gear watch (202). Dec 27, on his word ("merge anything open now"): 197, 198,
 199, 200, 201, 203, 204, 205, each brought up to date with main and the full suite run on the result (log, Dec 27).
-Dec 27 (overnight research): 208-213 (their own windows), and the price-calls check (study, and a wording fix to
+Dec 27 (overnight research): 208-213 (their own windows), and 214, the price-calls check (study, and a wording fix to
 `wowgold profession`'s auction-crafts table; 24-hour veto, window ends Dec 28 about 4 am Phoenix).
 
 ## Where things stand (Dec 20, 2026)
