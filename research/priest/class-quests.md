@@ -20,7 +20,7 @@ comment, **D** the simulator's item data (Forever's, but not read on a tooltip).
 | Touch of Weakness | 10 | the spell's first rank (Undead racial) | yes: rank 1 comes only from the quest (B, ConquestCapped Dec 23) | done (OWN) |
 | Dark Sacrifice | 20 | the spell's first rank (Undead racial; Forever's replacement for Devouring Plague) | yes (B) | done (OWN) |
 | Cenarion Aid, Of Coursers We Know, The Ichor of Undeath | 52 | lead to Blood of Morphaz | yes | done (OWN) |
-| **Blood of Morphaz** | 52 (min 50) | Blessed Prayer Beads, Circle of Hope, Woestave (T) | yes, all three are BoP and quest-only (D) | **in his log, not done** |
+| **Blood of Morphaz** | 52 (min 50) | Blessed Prayer Beads, Circle of Hope, Woestave, all three (T; server quest record) | yes, all three are BoP and quest-only (D) | **in his log, not done** |
 | **Holy Bologna: What the Light Won't Tell You** | 60 (book needs 54) | Royal Seal of Eldre'Thalas (T) | yes, trinket is BoP; the book is sold on the house | not started |
 | The Valthalak chain's priest steps, then Mokvar's four quests (An Earnest Proposition, Just Compensation, Anthion's Parting Words, Saving the Best for Last) | 58-60 | Forever's tier 0.5 for priests, Vestments of the Virtuous (D) | yes | not started; at 60 |
 | Armaments of War (Silithus, after The Calling) | 60 (min 58) | Cenarion Reservist's Pants and Desert Bloom Gloves, priest versions (T) | yes | not started; at 58+ |
@@ -39,9 +39,9 @@ those can be had by an Undead.
 - In his quest log now (8257). The three Azshara steps are done. What is left: kill **Morphaz** in the Sunken Temple
   (he roams with Hazzas), then turn the blood in to **Greta Mosshoof in Felwood** (not Ogtinc). Quest XP about 12,770
   at 51-53 (ForeverDB, player-recorded).
-- **All three rewards, probably.** ForeverDB lists all three under "You receive" with 6 players' confirmations, and
-  ConquestCapped's Dec 23 update says you keep all three (C/B). Polestar's client data marks them as a choice. If it is
-  a choice, take the beads (below).
+- **All three rewards** (settled Dec 27, `research/consistency-2026-12-27.md`): the server's own quest record (EG Link,
+  build 1.60.1.71619) lists the beads, the ring and Woestave as fixed rewards, not as choices; ForeverDB's 6 players'
+  confirmations and ConquestCapped's Dec 23 update agree. Polestar's "choice" was wrong.
 - The rewards (T):
   - **Blessed Prayer Beads**, trinket, priest only: healing +11, damage +4, +7 Shadow resistance; use: heal your
     target for 583-713, usable while silenced, 5 min cooldown. The pick for Holy: 11 healing in a trinket slot plus a
@@ -99,6 +99,6 @@ those can be had by an Undead.
 - **Truefaith Vestments** (priest only robe, Tailoring) is a craft, not a quest; its pattern source is not on this page.
 
 ## In-game checks
-1. At the Blood of Morphaz turn-in: one item or three? If one, the beads.
+1. Answered Dec 27: all three items (server quest record).
 2. Does Holy Bologna ask for a Pristine Black Diamond and 2 Large Brilliant Shards? (Read the quest before buying.)
 3. Can Blessed Prayer Beads be used in Shadowform?
