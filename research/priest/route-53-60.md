@@ -5,6 +5,7 @@ also so they don't derail my efficient questing"; he plays 3 to 9 hours a day an
 near his questing zones. The readable plan is the project document "Priest route 53 to 60: quests and dungeons in
 order"; this page keeps the checked numbers under it. Grades as in `README.md` (**T** Forever tooltip, **B** guide,
 **OWN** his records), plus **F** = ForeverDB (`foreverdb.net/quest/<id>`), recorded by players in Forever.
+Healing these dungeons (dispels, dangerous pulls and bosses, mana, drops to roll on): `dungeons-healer.md` (Dec 27).
 
 ## The order, Dec 26 (owner agreed; this supersedes any other order on this page)
 Owner, Dec 26: "it would make sense to take a few diversions and knock out these high reward quests rather than

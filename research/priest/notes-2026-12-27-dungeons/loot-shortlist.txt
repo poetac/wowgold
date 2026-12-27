@@ -1,0 +1,53 @@
+ST 12462 Embrace of the Wind Serpent Chest 50 H 86.3 + 39.6 S 13.6 + -6.7 | Avatar of Hakkar | 1.93%
+ST 10808 Gloves of the Atal'ai Prophet Hands 50 H 43.2 + 11.3 S 4.6 + -14.4 | Jammal'an the Prophet | 29.88%
+ST 10843 Featherskin Cape Back 49 H 31.6 + 11.0 S 3.4 + -11.5 | Avatar of Hakkar | 29.86%
+ST 10829 Dragon's Eye Neck 51 H 35.2 + 8.1 S 4.0 + -5.1 | Shade of Eranikus | 28.75%
+ST 10807 Kilt of the Atal'ai Prophet Legs 50 H 52.6 + 7.1 S 8.6 + 5.8 | Jammal'an the Prophet | 30.13%
+ST 10844 Spire of Hakkar Staff 49 H 87.3 + -75.5 S 63.6 + 12.7 | Avatar of Hakkar | 30.37%
+BRD 12554 Hands of the Exalted Herald Hands 54 H 60.3 + 28.4 S 13.4 + -5.6 | Princess Moira Bronzebeard  | 22.05%
+BRD 11841 Senior Designer's Pantaloons Legs 50 H 70.7 + 25.2 S 14.6 + 11.8 | Fineous Darkvire; General Angerforge | 21.39%
+BRD 11832 Burst of Knowledge Trinket 53 H 23.8 + 23.8 S 0.1 + -8.3 | Ambassador Flamelash | 23.92%
+BRD 22234 Mantle of Lost Hope Shoulder 48 H 48.2 + 19.2 S 12.4 + -5.3 | Lord Roccor | 22.24%
+BRD 22257 Bloodclot Band Finger 52 H 31.8 + 16.8 S 7.9 + -3.4 | Gorosh the Dervish | 32.88%
+BRD 22245 Soot Encrusted Footwear Feet 51 H 49.5 + 16.5 S 10.1 + -0.9 | Panzor the Invincible | 25.65%
+BRD 11819 Second Wind Trinket 54 H 15 + 15 S 5.0 + -3.4 | Golem Lord Argelmach | 22.03%
+BRD 11928 Thaurissan's Royal Scepter OffHand 55 H 42.8 + 11.8 S 9.3 + -0.7 | Emperor Dagran Thaurissan | 17.55%
+BRD 11923 The Hammer of Grace MainHand 52 H 124 + -7.8 S 41.0 + 0.1 | Chest of The Seven; Dark Coffer | ?
+BRD 276884 Verek's Loyal Wraps Wrist 51 H 40.7 + 7.1 S 7.0 + 0.2 | Verek | 29.71%
+BRD 11623 Spritecaster Cape Back 47 H 28.7 + 8.1 S 16.1 + 1.2 | Houndmaster Grebmar | 25.71%
+BRD 11750 Kindling Stave Staff 48 H 75.0 + -87.8 S 78.0 + 27.1 | Pyromancer Loregrain | 25.90%
+BRD 276877 Brewmancer Nightcap Head 50 H 8.3 + -69.0 S 32.3 + 15.9 | Plugger Spazzring | 23.66%
+BRD 11822 Omnicast Boots Feet 54 H 31.5 + -1.5 S 23.9 + 12.9 | Golem Lord Argelmach | 20.71%
+BRD 11929 Haunting Specter Leggings Legs 52 H 49.2 + 3.7 S 14.1 + 11.3 | Chest of The Seven | ?
+BRD 11924 Robes of the Royal Crown Chest 55 H 45.4 + -1.3 S 28.0 + 7.7 | Emperor Dagran Thaurissan | 18.41%
+BMH 280066 Trousers of the Ebon Giant Legs 56 H 46.7 + 1.2 S 23.0 + 20.2 | Blackmaw Behemoth | 32.23%
+BMH 280057 Robes of Dark Summons Chest 54 H 22.4 + -24.3 S 44.0 + 23.7 | Impaan the Imprisoner | 31.15%
+BMH 280060 Lucky Shovelnose Tuft Trinket 55 H 16.3 + 16.3 S 0 + -8.4 | Bonesnout the Unbroken | 32.42%
+BMH 280072 Cowl of Dark Ambition Head 56 H 16.0 + -61.3 S 27.0 + 10.6 | Unbound Spirit | 31.45%
+BMH 280082 Staff of Sorrow Staff 52 H 110.4 + -52.4 S 87.9 + 37.0 | Mopes | 54.48%
+DM 18311 Quel'dorai Channeling Rod Staff 53 H 176.5 + 13.7 S 46.6 + -4.3 | Lethtendris | 23.56%
+DM 18327 Whipvine Cord Waist 54 H 54.9 + 12.4 S 12.4 + 2.8 | Alzzin the Wildshaper | 16.81%
+DM 18321 Energetic Rod MainHand 54 H 72.5 + -59.4 S 69.3 + 28.4 | Alzzin the Wildshaper | 17.98%
+DM 18316 Obsidian Bauble OffHand 53 H 24.7 + -6.3 S 24.3 + 14.3 | Pusillin | 19.76%
+DM 18317 Tempest Talisman Neck 53 H 24.5 + -2.6 S 17.4 + 8.3 | Hydrospawn | 18.24%
+DM 18301 Lethtendris's Wand Wand 53 H 9 + -9 S 25.4 + 5.0 | Lethtendris | 23.29%
+DM 18314 Ring of Demonic Guile Finger 54 H 20.8 + 5.8 S 14.6 + 3.3 | Alzzin the Wildshaper | 17.20%
+BRS 13178 Rosewine Circle Finger 55 H 41.9 + 26.9 S 8.1 + -3.2 | Urok Doomhowl | 23.68%
+BRS 13282 Ogreseer Tower Boots Feet 54 H 56.8 + 23.8 S 12.4 + 1.4 | Spirestone Lord Magus | 29.64%
+BRS 13206 Wolfshear Leggings Legs 56 H 64.0 + 18.5 S 10.0 + 7.2 | Gizrul the Slavener | 23.60%
+BRS 16695 Devout Mantle Shoulder 55 H 43.4 + 14.4 S 9.9 + -7.8 | Solakar Flamewreath | 18.97%
+BRS 12608 Butcher's Apron Back 53 H 31.9 + 11.3 S 3.7 + -11.2 | Spirestone Butcher | 46.53%
+BRS 13253 Hands of Power Hands 55 H 42.8 + 10.9 S 25.3 + 6.3 | Quartermaster Zigris | 10.06%
+BRS 13170 Skyshroud Leggings Legs 55 H 41.8 + -3.7 S 34.2 + 31.4 | Highlord Omokk | 14.00%
+BRS 13161 Trindlehaven Staff Staff 56 H 111.3 + -51.5 S 77.8 + 26.9 | Overlord Wyrmthalak | 16.56%
+BRS 12930 Briarwood Reed Trinket 55 H 15 + 15 S 15.0 + 6.6 | Jed Runewatcher | 34.61%
+BRS 22247 Faith Healer's Boots Feet 58 H 53.4 + 20.4 S 12.1 + 1.1 | Warchief Rend Blackhand | 16.08%
+BRS 12965 Spiritshroud Leggings Legs 58 H 58.2 + 12.7 S 24.5 + 21.7 | The Beast | 19.00%
+BRS 16690 Devout Robe Chest 58 H 64.9 + 18.2 S 14.5 + -5.8 | General Drakkisath | 9.91%
+BRS 13141 Tooth of Gnarr Neck 58 H 34.4 + 7.3 S 8.6 + -0.5 | General Drakkisath | 23.22%
+BRS 18048 Mastersmith's Hammer MainHand 55 H 69.0 + -62.8 S 81.0 + 40.1 | Goraluk Anvilcrack  | 22.14%
+BRS 22267 Spellweaver's Turban Head 60 H 52.2 + -25.1 S 45.0 + 28.6 | General Drakkisath | 22.54%
+BRS 13185 Sunderseer Mantle Shoulder 56 H 39.8 + 10.8 S 20.3 + 2.6 | Crystal Fang | 32.44%
+BRS 13283 Magus Ring Finger 54 H 21.8 + 6.8 S 9.9 + -1.4 | Spirestone Lord Magus | 35.00%
+BRS 12929 Emberfury Talisman Neck 56 H 10.1 + -17.0 S 20.7 + 11.6 | Pyroguard Emberseer | 19.39%
+BRS 22253 Tome of the Lost OffHand 58 H 25.0 + -6.0 S 20.6 + 10.6 | General Drakkisath | 22.55%
