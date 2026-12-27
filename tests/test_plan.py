@@ -200,35 +200,6 @@ def test_a_spike_above_what_a_merchant_sells_it_for_is_not_an_alert():
     assert before == {7005, 6325, 2320} and after == {6325, 2320}
 
 
-def test_a_few_units_under_the_merchants_price_are_not_a_wall_of_them():
-    """Nov 30, 17:26 UTC: "Vibrant Plume listed under its vendor price ... about 1g 1s profit, no risk". The lowest
-    listing was 8s 5c, a merchant pays 8s 25c, and 509 units stood within 5% of the lowest: the alert took all 509
-    at 8s 5c. The cheapest 15% of the units averaged 8s 28c, so about four plumes were under the merchant's price
-    and the wall behind them was above it. Only units surely under the line count, at the most they can cost."""
-    plume = dict(name="Vibrant Plume", min=805, mkt=828, p10=828, p25=829, p50=829, d5=509, d10=549, d25=632, qty=674,
-                 qty_med=500, vendor_sell=825, meta_source="api", sell_source="api", min_b50=832, b50=830,
-                 data_quality="good", tags=["dmf_drop"], named=True, sold_day_lo=40.0)
-    line = 825 * 0.98
-    assert anomalies.cheap_units(pd.Series(plume), line) == (1, 805)             # something is there; no more is known
-    s = S({"anomalies": {"min_value_gold": 2}})
-    out = anomalies.detect(pd.DataFrame.from_dict({5117: plume}, orient="index"), s, {}, None, None, 0, "2026-11-30")
-    assert not any(a["type"] == "vendor_arb" for a in out)                       # 20c is not an alert
-    # a real wall under the line: the lowest listing 5% or more under it, every unit near it counts, at the low + 5%
-    wall = dict(plume, min=700, mkt=702, p10=700, p25=705, p50=829)
-    assert anomalies.cheap_units(pd.Series(wall), line) == (509, 735.0)
-    arb = next(a for a in anomalies.detect(pd.DataFrame.from_dict({5117: wall}, orient="index"), s, {}, None, None, 0,
-                                           "2026-11-30") if a["type"] == "vendor_arb")
-    assert arb["numbers"]["units"] == 509 and arb["numbers"]["profit"] == (825 - 735) * 509
-    assert "at least 509 units under it" in arb["detail"] and "4g 58s profit or more, no risk" in arb["action"]
-    # between the two: a quarter of the units are listed under the line (their price says so), the low is not 5% under
-    quarter = dict(plume, min=790, mkt=800, p10=795, p25=806, p50=829)
-    assert anomalies.cheap_units(pd.Series(quarter), line) == (168, 806)        # a quarter of 674, at that price
-    # only the market value is under the line: of the cheapest 15% (102 units) at least 102 x (808.5 - 800) / 18.5
-    mean_only = dict(plume, min=790, mkt=800, p10=810, p25=829, p50=829)
-    assert anomalies.cheap_units(pd.Series(mean_only), line) == (46, line)
-    assert anomalies.cheap_units(pd.Series(dict(plume, min=830)), line) == (0, 0.0)
-
-
 def test_unconfirmed_classic_vendor_prices_and_parked_stock_dont_make_headlines():
     view = pd.DataFrame.from_dict({
         19933: dict(name="Glowing Scorpid Blood", min=1188, mkt=1200, d5=298, qty=300, qty_med=300, vendor_sell=2080,
@@ -239,8 +210,8 @@ def test_unconfirmed_classic_vendor_prices_and_parked_stock_dont_make_headlines(
                    named=True, sold_day_lo=50.0),
     }, orient="index")
     out = anomalies.detect(view, S({"anomalies": {"min_value_gold": 2}}), {}, None, None, 0, "2026-11-28")
-    arb = next(a for a in out if a["type"] == "vendor_arb")
-    assert arb["quiet"] and arb["worth"] == 0 and "unconfirmed" in arb["detail"]
+    # merchant flips are no alert at all since Dec 27 (owner: "Remove flips entirely")
+    assert not any(a["type"] == "vendor_arb" for a in out)
     # 4,148 eggs listed against a usual 900, but only ~30 near the lowest price, as usual: no supply flood
     assert not any(a["type"] == "supply_surge" and a["item"] == 6889 for a in out)
 
@@ -620,7 +591,6 @@ def test_the_walk_gets_its_own_line_with_where_to_fish():
     assert [s["kind"] for s in n10["steps"]] == ["farm", "fish", "riding"] and n10["minutes"] == 8
 
 
-
 def test_a_farm_step_names_only_the_farming_characters_cap():
     """Dec 16: the main at Skinning 279 was told "Your Skinning is capped at 75" from the level-16 alt's 75/75."""
     loop = {"safe": True, "title": "Skin beasts", "detail": "x.", "minutes": 8, "gold": 3300, "profession": "Skinning"}
@@ -768,7 +738,7 @@ def test_a_target_hit_reaches_him_only_when_selling_clears_the_floor(tmp_path):
     assert d.targets_hit(lines, 5_000) == 1 and "Small Egg" in d.sent[0]["embeds"][0]["title"]
 
 
-def _trip_plan(qty: dict[int, int], level=39, settings=SETTINGS, flips=None):
+def _trip_plan(qty: dict[int, int], level=39, settings=SETTINGS):
     """Cloth, leather and a stack a merchant pays more for, like his bags on Dec 5."""
     rows = {
         1: dict(name="Cerulean Dye", min=9494, mkt=9500, band_pos=0.7, sold_day_lo=float("nan"), vendor_sell=100),
@@ -786,7 +756,6 @@ def _trip_plan(qty: dict[int, int], level=39, settings=SETTINGS, flips=None):
     pf = {"gold": 144739, "positions": [{"item": i, "name": rows[i]["name"], "qty": q} for i, q in qty.items()]}
     meta = {i: {"class_id": 7} for i in qty}
     plan = P.build_plan(settings, NOW, view, pd.DataFrame(), pf, [], [], [], [], [], [], [], NOW, meta=meta, level=level)
-    plan["flips"] = flips or []
     return plan
 
 
@@ -824,19 +793,6 @@ def test_a_town_trip_under_the_floor_waits_for_one_worth_making():
     assert [s["kind"] for s in P.next10(plan)["steps"]] == ["riding"]
     assert [f["name"] for f in P.discord_brief(plan, None)["embeds"][0]["fields"]] == []
     assert plan["headline"] == "2 small sells (not worth a trip yet), 0 to buy, 0 cooldowns, 0 alerts" and plan["minutes"] == 2
-    # a merchant flip on the same visit makes it one: 26s 79c and 25s clear 50s together
-    flips = [{"item": 14047, "name": "Runecloth", "profit": 2_500}]
-    step = P.next10(_trip_plan({5: 8, 6: 2}, flips=flips))["steps"][0]
-    assert step["kind"] == "ah" and step["gold"] == b["gold"] + 2_500 and "Merchant flips: buy Runecloth" in step["detail"]
-    assert step["title"] == "Post 2 items at the auction house, and merchant flips"     # both named, the larger first
-    big = [dict(flips[0], profit=40_000)]
-    assert P.next10(_trip_plan({5: 8, 6: 2}, flips=big))["steps"][0]["title"] == "Merchant flips and post 2 items at the auction house"
-    # a flip on a merchant price his own client hasn't given doesn't (Dec 7: 98g of Bottled Screams on the data files'
-    # 2g 50s, a merchant pays 50s)
-    screams = [{"item": 273131, "name": "Bottled Screams", "profit": 982_000, "confirmed": False}]
-    assert [s["kind"] for s in P.next10(_trip_plan({5: 8, 6: 2}, flips=screams))["steps"]] == ["riding"]
-    step = P.next10(_trip_plan({5: 8, 6: 2}, flips=screams + [dict(flips[0], confirmed=True)]))["steps"][0]
-    assert step["gold"] == b["gold"] + 2_500 and "Bottled Screams" not in step["detail"]
     # at 60 the floor is ten times higher (alerts.floor_held_gold): a 13g trip clears, a 4g one waits
     at60 = S(dict(SETTINGS, alerts={"floor_gold": {1: 1.0, 60: 10.0}, "floor_held_gold": {1: 0.5, 60: 5.0}}))
     assert _trip_plan({1: 14}, level=60, settings=at60)["sell_batch"]["clears"]

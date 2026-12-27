@@ -12,7 +12,7 @@ import pytest
 
 pytest.importorskip("lupa")
 
-from test_addon import AH, CLIENT_PRICES, FLIPS, QUEST_DATA, _list, _to_py, login, wow  # noqa: E402,F401
+from test_addon import AH, CLIENT_PRICES, QUEST_DATA, _list, _to_py, login, wow  # noqa: E402,F401
 from test_contrib import scout  # noqa: E402,F401
 
 # The game runs C_Timer callbacks later, outside the event handler that scheduled them (the mock runs them at once).
@@ -70,7 +70,7 @@ def test_deferred_work_is_guarded_like_the_events(wow):
 def test_the_auction_house_panel_opens_on_a_later_frame_without_throwing(wow):
     wow.execute(CLIENT_PRICES + QUEST_DATA + AH + DEFERRED)
     g = login(wow)
-    wow.execute("WowGold.AHPanel.BigFlip = function() error('bad flip') end")
+    wow.execute("WowGold.AHPanel.Show = function() error('bad panel') end")
     g.FIRE("AUCTION_HOUSE_SHOW")
     wow.execute("RUN_LATER()")
     assert "timer:ahpanel" in where(wow)
@@ -232,25 +232,6 @@ def test_a_truncated_data_file_is_reported_once_and_breaks_nothing(wow):
     g = login(wow)
     assert every_screen(wow) == [] or where(wow) == ["data file"]
     assert (g.PRINTED or "").count("couldn't read its data file") == 1
-
-
-def test_sell_flips_waits_out_combat(wow):
-    """Selling is a click of yours at the merchant; in combat the game would block it, so the click says why."""
-    g = wow.globals()
-    wow.execute(CLIENT_PRICES + AH + FLIPS + """
-      BAGS[1] = { {itemID = 5530, stackCount = 5, hyperlink = "x"} }
-      COMBAT = true
-      function InCombatLockdown() return COMBAT end
-    """)
-    login(wow)
-    wow.execute("WowGold.Flips.Lots()[5530] = { q = 5, c = 450 }; MerchantFrame:Show()")
-    g.FIRE("MERCHANT_SHOW")
-    g.PRINTED = ""
-    wow.execute("WowGold.Flips.ButtonFrame().scripts.OnClick(WowGold.Flips.ButtonFrame())")
-    assert _list(wow.eval("SOLD_SLOTS")) == [] and "combat" in (g.PRINTED or "")
-    g.COMBAT = False
-    wow.execute("WowGold.Flips.ButtonFrame().scripts.OnClick(WowGold.Flips.ButtonFrame())")
-    assert _list(wow.eval("SOLD_SLOTS")) == ["1:1"]
 
 
 # ------------------------------------------------------------------------------------------------- Goblin Scout

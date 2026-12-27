@@ -9,7 +9,6 @@ local W = WG.W
 local DEFAULTS = {
 	ahPanel = true,        -- the panel beside the auction house
 	ledgerAtAH = false,    -- also open the whole ledger at the auction house
-	toast = true,          -- a toast for a big merchant flip at the auction house
 	login = true,          -- the one- or two-line summary in chat when you log in
 	tooltip = true,        -- Goblin Ledger's line on item tooltips
 	lootHint = true,       -- disenchant, auction or vendor on gear tooltips, and at a merchant (Loot.lua)
@@ -47,8 +46,7 @@ local O = {}
 WG.Options = O
 
 local CHECKS = {
-	{ "ahPanel", "Panel beside the auction house", "Today's buys and sells, and flips on their own tab, with Search buttons and the War Chest left." },
-	{ "toast", "Toast for a big merchant flip", "When the auction house opens and something is listed well under what a merchant pays." },
+	{ "ahPanel", "Panel beside the auction house", "Today's buys and sells, with Search buttons and the War Chest left." },
 	{ "ledgerAtAH", "Also open the ledger at the auction house", "The whole Quest Log window, on top of the panel." },
 	{ "login", "Summary in chat when you log in", "Gold to your goal and what to do today, in two lines." },
 	{ "tooltip", "Goblin Ledger line on item tooltips", "The market price we track and, when it matters, a wager or the merchant floor." },
@@ -160,7 +158,7 @@ function O:Build()
 	keys:SetPoint("TOPLEFT", reset, "BOTTOMLEFT", 0, -14)
 	keys:SetWidth(560)
 	if keys.SetWordWrap then keys:SetWordWrap(true) end
-	keys:SetText("Keys: Options > Keybindings > AddOns > Goblin Ledger. Chat: /gl (the ledger), /gl wagers, /gl flips, "
+	keys:SetText("Keys: Options > Keybindings > AddOns > Goblin Ledger. Chat: /gl (the ledger), /gl wagers, "
 		.. "/gl panel (the auction house panel), /gl debug (a report for the toolkit), /gl bug (report a problem), /gl help.")
 	self:Register()
 	return p

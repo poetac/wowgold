@@ -2,15 +2,14 @@
 
 The addon folder is still `WowGold` (the Mac sync and SavedVariables depend on the name); in the AddOns list it
 shows as **Goblin Ledger** (0.3.0). It never acts on its own: every game action is one click of yours (owner, Nov 28).
-It never posts, buys, bids or cancels (searches and purchases happen in Auctionator's windows); its one action is the
-"Sell flips" button at a merchant, which sells only what you bought as merchant flips
-(`tests/test_addon.py::test_never_acts_in_the_game` greps for anything else). Auctionator does the auction house
+It never posts, buys, bids, sells or cancels (searches and purchases happen in Auctionator's windows); the "Sell
+flips" button went with merchant flips in 0.13.0 (owner, Dec 27: "Remove flips entirely")
+(`tests/test_addon.py::test_never_acts_in_the_game` greps for any game action). Auctionator does the auction house
 work; Goblin Ledger adds what Auctionator doesn't know.
 
 Files (TOC order): `WowGold_Data.lua` (the data, inert), `WowGold.lua` (recording, events, the JSON reader),
 `Widgets.lua` (templates, coins, rows, the scrolling list), `UI.lua` (tooltip, shared summaries, login, slash commands),
-`Merchant.lua` (the merchant floor), `QuestLog.lua` (the ledger window), `Consumables.lua` (the consumables kits), `AHPanel.lua` (the auction house panel and the
-toast), `Minimap.lua` (minimap button, addon compartment, key bindings), `Options.lua` (settings, `/gl debug`),
+`Merchant.lua` (the merchant floor), `QuestLog.lua` (the ledger window), `Consumables.lua` (the consumables kits), `AHPanel.lua` (the auction house panel), `Minimap.lua` (minimap button, addon compartment, key bindings), `Options.lua` (settings, `/gl debug`),
 `Trainer.lua`, `Rewards.lua`, `Pace.lua` and `Town.lua` (0.10.0: "Leveling help" below), `Character.lua` (the
 character sheet), `Traits.lua`, `QuestSync.lua` and `Extras.lua` (the quest log and the rest of the character,
 0.11.0), plus
@@ -21,14 +20,14 @@ character sheet), `Traits.lua`, `QuestSync.lua` and `Extras.lua` (the quest log 
   the edge (remembered). Its tooltip is the day at a glance (headline, the reserve goal's fund when there is one, else your level against
   60 and the gold made this week, War Chest, what's waiting).
 - **The addon compartment** (the button that lists addons by the minimap): the same.
-- **A key**: Options > Keybindings > AddOns > Goblin Ledger: open or close the ledger, open Wagers, open Flips, show or
+- **A key**: Options > Keybindings > AddOns > Goblin Ledger: open or close the ledger, open Wagers, show or
   hide the auction house panel. Nothing is bound by default.
 - **Chat**: `/gl` (also `/wg`, `/wowgold`, `/goblinledger`).
 
 | Command | What it does |
 |---|---|
 | `/gl` | open or close the ledger (on the page you left it) |
-| `/gl quests`, `wagers`, `flips`, `bags`, `arena`, `scout` | open the ledger on that page |
+| `/gl quests`, `wagers`, `bags`, `arena`, `scout` | open the ledger on that page |
 | `/gl panel` | at the AH: show or hide the panel; elsewhere: turn the panel on or off |
 | `/gl ah` | also open the whole ledger at the auction house (off by default) |
 | `/gl options` | the settings page |
@@ -48,9 +47,9 @@ character sheet), `Traits.lua`, `QuestSync.lua` and `Extras.lua` (the quest log 
 Two lines in chat at most, a few seconds after the login chatter, once per login (nothing on loading screens; after a
 `/reload` only "N decisions saved for the toolkit" when there are some). From "Your next 10 minutes" when the data file
 has it: `level 44 of 60 by ~Jan 9 · +12g this week · today: post 6 items at the auction house (~29s), skin Thick
-Leather in Desolace` and `Also: 2 wagers to decide, 1 merchant flip. /gl` (with a riding goal, as before Dec 12, the
+Leather in Desolace` and `Also: 2 wagers to decide. /gl` (with a riding goal, as before Dec 12, the
 line leads with it instead: `riding 14g / 90g (~12 days) · today: ...`). From older files: gold to the goal, then
-`Today (~14 min): sell 6, buy 4, 2 flips, decide 3 wagers, 4 alerts. /gl`. A line says so when the data is over 36 hours
+`Today (~14 min): sell 6, buy 4, decide 3 wagers, 4 alerts. /gl`. A line says so when the data is over 36 hours
 old. Settings can turn it off.
 
 **Old data.** Past 36 hours the data is stale and every screen says so: the header's "data 3d old" turns orange, the
@@ -96,8 +95,6 @@ Lists build only the rows that fit and scroll with the wheel or the bar.
   Discord shows as Placed / Skipped. Sort by expected gold, chance, trust or upside. When the War Chest is paused (the
   owner's choice: until riding), every card shows as watching and the page says "War Chest opens after riding; the
   training dummy keeps learning".
-- **Flips**: *Bargains: grab now if listed* (one-off cheap listings the toolkit saw, with whether Auctionator's last
-  scan still has one under the price) and *Under the merchant floor* (below). Each with a Search button.
 - **Bags**: everything every character holds (bags always; bank and mail as of when you last opened them): count,
   market price each, value, and a tag (sell / vendor it / hold). Sort by value, count or name.
 - **Arena** (its tab shows only while Gladiators wait; `/gl arena` opens it any time): Gladiators waiting to be hired (**Hire** / **Pass**), the top challengers with their steadiness (green when
@@ -105,24 +102,19 @@ Lists build only the rows that fit and scroll with the wheel or the bar.
 - **Scout** (its tab shows only while findings wait; `/gl scout` opens it any time): research findings waiting for your decision (**Accept** / **Ignore**), exactly like ticking the GitHub
   issue.
 
-Tabs carry a count of what's waiting (wagers to decide, findings, Gladiators, confirmed flips). A "Send now" button
+Tabs carry a count of what's waiting (wagers to decide, findings, Gladiators). A "Send now" button
 shows after you decide something: it reloads the interface so the Mac sync uploads your clicks within a minute or two.
 
 ## At the auction house
 A slim panel docks beside the auction house window (right of it, or left when the screen has no room; both the
 current `AuctionHouseFrame` and the classic `AuctionFrame`): the War Chest left (live: today's buys from the purchase
-log come off it), the reserve goal's bar when there is one, then two tabs (0.12.0; owner, Dec 26: "Remove flips from
-ah page or move to their own tab"), remembered between visits:
-- **Buy & sell**: *Buy today* (the same list as the Quests page and Auctionator's shopping list, ✓ when you placed
-  it), the consumables kits and *Sell today*, each with a Search button, and the **Wager** and **Restock** buttons.
-- **Flips** (its tab shows how many wait, "Flips (3)"): the flip trial line, *Bargains* and *Merchant flips*, each
-  with a Search button, and the tall **Search flips** button.
-
-Under both: **Search all** (the open tab's items in one Auctionator search) and **Open ledger**. Its close button
-hides it until the next visit (`/gl panel` brings it back). After a search the "now" prices update. A toast pops up
-for a big merchant flip (at least 50s in all, or 20s a unit, confirmed by the game's own vendor price and a fresh
-scan) or, failing that, a big bargain Auctionator sees still listed: click it for the panel's Flips tab, right-click
-to dismiss; it goes after 12 seconds, once per visit. Auctionator's "Goblin Ledger buys" list is rebuilt from the same buy list on every visit and
+log come off it), the reserve goal's bar when there is one, then one list: *Buy today* (the same list as the Quests
+page and Auctionator's shopping list, ✓ when you placed it), the consumables kits and *Sell today*, each with a Search
+button, and the **Wager** and **Restock** buttons. Under it: **Search all** (the panel's items in one Auctionator
+search) and **Open ledger**. Its close button hides it until the next visit (`/gl panel` brings it back). After a
+search the "now" prices update. Until 0.13.0 it also had a Flips tab (bargains, merchant flips, Search flips) and a
+toast for a big flip; they were removed (owner, Dec 27, "Remove flips entirely": a real flip was still listed one hour
+later 1-3% of the time, so they were gone before he got there). Auctionator's "Goblin Ledger buys" list is rebuilt from the same buy list on every visit and
 after every Place or Skip, so a skip anywhere takes the item off it.
 
 **Consumables (0.5.0; owner, Dec 14).** Under *Buy today* the panel lists the consumables kits for your class and the
@@ -163,26 +155,15 @@ for tailoring) stays a plain purchase, as `capital.link: placed_only` wants, but
 a **Place** button (`via: "ask"`). Right-click passes over a card until the auction house closes (not a Skip of the
 card). Nothing is bought for you: the search is your click and the buying is Auctionator's window (rule 3).
 
-**Flips you take yourself (owner, Nov 28; built for a phone over remote desktop).** The Flips tab's tall **Search
-flips** button looks up the flip watch list in one Auctionator search: the items the hourly snapshots most often find
-listed under what a merchant pays (`learn/flips/`, ranked by gold per look), each capped at the client's merchant
-price less 5% (`MultiSearchAdvanced`, exact names), so whatever Auctionator shows is a flip. When the auction house
-sends an item's results, the status line says how many are under the cap ("Blinding Powder: 5 under 1s 18c. Buy 5.").
-You buy in Auctionator's window. A purchase under the merchant price is remembered as a flip lot (`WowGoldDB.flipLots`;
-its "buy" log row gets `flip = true` and the merchant price). The won items come by mail; at any merchant a **Sell
-flips** button appears beside the merchant window ("Sell flips: 5 for +1s 75c"), and your click sells those stacks and
-nothing else: your own stock of the same item stays, and a stack bigger than the lot is left alone. Each sale is
-logged as `flip_sold` (units, merchant price, cost), and the toolkit scores the trial (`flipwatch.results`: the AH
-panel's first line, "Flip trial: 11 bought, none sold yet. 5 wait in your bags for any merchant (Sell flips).", and
-Discord's `flips`). Settings: `flips.min_profit` (100 = 1s to join the watch list, to raise
-once the trial shows what pays), `margin`, `watch_days`, `watch_max`. A new file in the TOC needs a full game
-restart, not just /reload.
+**Flips you take yourself (owner, Nov 28 to Dec 27).** Search flips, flip lots and the Sell flips button at a merchant
+were removed in 0.13.0 with the rest of the flips. Old "buy" log rows keep their `flip = true`; an old `flipLots` table
+in SavedVariables is left alone and no longer read.
 
 ## The merchant floor
 A merchant always pays an item's vendor price, so that is the lowest an item can really sell for.
 
 - **The game client is the ground truth.** Forever changes some vendor prices, so offline datasets go stale. Every item
-  the addon sees (bags, bank, mail, your auctions, tooltips you hover, the toolkit's flip candidates, wagers and
+  the addon sees (bags, bank, mail, your auctions, tooltips you hover, wagers and
   quests) has the price the client reports written to `WowGoldDB.vendor[itemID] = {p = copper, t = time, c = character}`;
   0 means a merchant won't buy it. The table keeps the 10,000 most recently seen items. The toolkit merges it into
   `static/vendor_sell_client.json` on the data branch.
@@ -193,10 +174,9 @@ A merchant always pays an item's vendor price, so that is the lowest an item can
   last 20 hours is skipped, so the first login of a day takes about 4 minutes in the background for ~7,500 items.
   Why: on Dec 7 five flip alerts were built on the game data files' 2g 50s for camping reagents a merchant pays 50s
   for. The toolkit now counts a flip as money only at your client's price; any other is marked unconfirmed.
-- **Flips.** When Auctionator's last scan saw an item listed at least 10% (and 2c) under what a merchant pays, buying
-  it and selling it to a merchant is free gold. Bag items read "vendor your N, don't post them". A price only the toolkit
-  knows is marked *not confirmed in game* (hover the item to confirm it); old scans are greyed. Without the panel, chat
-  gets a one-line summary at the auction house instead.
+- **Vendor, don't post.** When Auctionator's last scan saw an item you hold listed at least 10% (and 2c) under what a
+  merchant pays, it reads "vendor your N, don't post them"; old scans are greyed. Without the panel, chat gets a
+  one-line summary at the auction house. (Buying such listings to vendor them, merchant flips, was removed Dec 27.)
 - **Sell lines.** When the client says a merchant pays at least what a *Sell* line's price brings after the auction
   house's 5% cut, the line says so in orange ("A merchant pays 15s each, more than the auction house after its cut:
   sell them to a merchant.", "merchant 15s"), on the Quests page and the panel's *Sell today*. Only the client's own
@@ -289,7 +269,7 @@ line is always said (it answers a window you opened). `/gl debug` carries what e
 
 ## Settings
 Options > AddOns > Goblin Ledger (the game's Settings panel; a small window of its own on a client without it), the
-gear in the ledger, right-click on the coin, or `/gl options`: the auction house panel (on), the flip toast (on), also
+gear in the ledger, right-click on the coin, or `/gl options`: the auction house panel (on), also
 open the ledger at the auction house (off), the login summary (on), the tooltip line (on), disenchant/auction/vendor on gear (on), the quest reward pick (on), the town check and
 level-up lines (on), the minimap coin (on), window
 scale, and reset positions. All in `WowGoldDB.ui` (a few values; the old `showPlanAtAH` moves to `ledgerAtAH`).
@@ -540,15 +520,11 @@ everywhere; older files' 00:00 UTC days read the same):
 | `plan.wc` | War Chest `{b = budget, x = exposure, a = available, s = staked, p = paused {u = goal id, n = name, g = gold, s = "riding"}}` |
 | `plan.goal` | reserve goal `{n = name, s = short name ("Riding (40)"), g = gold, pr = progress 0..1}` |
 | `plan.oc` | odds check `{v = verdict ("too early", "honest so far", "too optimistic", "too cautious"), g = graded, n = needed, s = said, h = happened}` |
-| `plan.bg` | bargains `{i, n, u = units, b = buy under, us = usual price, pe = profit each, p = profit, at = seen}` |
 | `wagers` | `{id, k = kind, i, n, q, e = entry max, c = cost, t = target, by = day, f = floor, st = stop, ph = chance, pp = any profit, pd = doubles, pv = halves, pf = chance it's on offer at your price, pg = chance once bought, up = upside, dn = bad week, db = bad week once bought, ev = expected, r = risk, tr = trust 0-100, an = the price the card reads, sm = too small to stake, pu = numbers are per unit, evs = events, dc = "place"/"skip" decided anywhere, w = why, src = source}` |
 | `scout` | pending findings `{id, t = title, s = summary}` |
 | `arena` | `{season, murloc, top = {{n, d, f = steadiness, r = return}}, glad = {{id, n, d}}}` |
-| `flips` | `{i, n, v = merchant price, b = buy under, u = units seen, p = profit, c = cheapest, l = listings, at = seen}` |
 | `cons` | consumables kits (`consumables.addon`): `{k id, n name, c class, p per, w note, l = [{i, n, q carry (none: as needed), a from level, b to level, o optional, t tier 1-4, w note, u usual price}]}` |
 | `vc` | item ids whose merchant price the addon asks the client for after login, most needed first (`site.addon_vendor_check`) |
-| `fw` | the flip watch list `{i, n, v = merchant price, r = share of looks under the floor, g = usual profit, k = times seen, c = usual cheapest}` |
-| `fwc`, `fwr` | the watch list's settings `{mp = min profit, m = margin}`; the trial so far `{b = bought, s = sold, p = profit, d = since}` |
 | `done` | `{[target] = action or true}`: decisions the toolkit processed |
 | `doneUids` | `{[uid] = true}`: lets the client forget its own processed decisions after a day |
 
@@ -556,7 +532,7 @@ everywhere; older files' 00:00 UTC days read the same):
 `tests/test_addon.py` runs every Lua file on Lua 5.1 (lupa) inside a mock of the client that records sizes, anchors,
 visibility through the parent chain, text, colours, bars, sliders and scripts, emulates the Mainline templates the addon
 uses (checked against Blizzard's FrameXML), and measures text (6 px a character, 5 in the small fonts). It clicks
-buttons, tabs, the minimap coin, the toast and the settings, checks that no shown text is wider than its lines allow,
+buttons, tabs, the minimap coin and the settings, checks that no shown text is wider than its lines allow,
 that long lists scroll by whole rows, that everything still builds with no templates at all, and the SavedVariables
 round trip through the toolkit's parser and `ledger.ingest_sync`.
 
@@ -576,7 +552,7 @@ round trip through the toolkit's parser and `ledger.ingest_sync`.
 5. **Drag the corner** to resize and the title to move: rows re-wrap; `/reload` and `/gl` come back in the same place.
 6. **At the auction house**: the panel docks flush against the right edge of the auction house window, the same height,
    with the War Chest line, the goal bar (only when there is a reserve goal), sections with Search buttons, and Search all / Open ledger at the bottom.
-   Click one Search: Auctionator's Shopping tab shows that item. A big flip or bargain shows the toast under the panel.
+   Click one Search: Auctionator's Shopping tab shows that item.
 7. **Hover a row** (any page): the item's own tooltip, then our lines. **Shift-click** a row with the chat box open:
    the item link goes in.
 8. **Settings** (gear or right-click the coin): Options > AddOns > Goblin Ledger with six check boxes and the scale

@@ -43,7 +43,7 @@ gold per minute of his time. Since Dec 13 (riding bought Dec 12) the goal step i
 a reserve goal is open. The same steps lead Nixxle's `today`, the morning brief and
 the addon's first lines. Then the War Chest line (open since riding was bought), alerts worth 50s or more
 to him as cards (the rest collapse into one quiet line), and the lists behind the steps: Sell (one batch line, his own
-supplies kept and shown apart), Farm today (loops, fishing on a walk, training prompts), merchant flips and bargains,
+supplies kept and shown apart), Farm today (loops, fishing on a walk, training prompts),
 optional wagers, Hold, cooldowns; what's coming on the right.
 
 **The riding outlook** (`riding.py`, `plan.next10.riding.outlook`; shown only while a reserve goal is open, so not

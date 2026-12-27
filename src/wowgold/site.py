@@ -453,49 +453,6 @@ def addon_arena(lab) -> dict:
     return out
 
 
-def addon_flip_watch(fw, limit: int = 40) -> dict:
-    """The flip watch list for "Search flips" (flipwatch.watch_list): fw = [{i, n, v: merchant price, r: share of
-    looks it was under the floor, g: usual profit, k: times seen, c: usual cheapest}], fwc = {mp: min profit, m: margin},
-    fwr = the experiment so far {b: units bought, s: sold, p: profit, d: since}."""
-    if not isinstance(fw, dict):
-        return {}
-    items = []
-    for f in (fw.get("items") or [])[:limit]:
-        i, v = _int(f.get("item")), _int(f.get("vendor"))
-        if not i or not v or v <= 0:
-            continue
-        items.append({"i": i, "n": str(f.get("name") or "")[:60], "v": v, "r": round(float(f.get("rate") or 0), 3),
-                      "g": _int(f.get("profit")) or 0, "k": _int(f.get("seen")) or 0, "c": _int(f.get("cheapest")) or 0})
-    res = fw.get("results") or {}
-    return {"fw": items, "fwc": {"mp": _int(fw.get("min_profit")) or 100, "m": float(fw.get("margin") or 0.05)},
-            "fwr": {"b": _int(res.get("bought")) or 0, "s": _int(res.get("sold")) or 0, "p": _int(res.get("profit")) or 0,
-                    "d": str(res.get("since") or "")}}
-
-
-def addon_flips(flips, limit: int = 40) -> list[dict]:
-    """Merchant flips seen by the API: {i, n, v: vendor price, b: buy under, u: units seen, p: profit}."""
-    if isinstance(flips, dict):
-        flips = flips.get("flips")
-    out = []
-    for f in flips or []:
-        if not isinstance(f, dict) or _int(f.get("item")) is None:
-            continue
-        v = _int(f.get("vendor"))
-        if not v or v <= 0:
-            continue
-        e = {"i": _int(f["item"]), "n": str(f.get("name") or "")[:60], "v": v, "b": _int(f.get("buy_under")) or v,
-             "u": _int(f.get("units")) or 0, "p": _int(f.get("profit")) or 0}
-        for key, src in (("c", "cheapest"), ("l", "listings")):
-            x = _int(f.get(src))
-            if x:
-                e[key] = x
-        if f.get("seen"):
-            e["at"] = _epoch_utc(f["seen"])
-        out.append(e)
-    out.sort(key=lambda x: -x["p"])
-    return out[:limit]
-
-
 def addon_vendor_check(flips_doc, inv, view, meta: dict[int, dict] | None = None, limit: int = 8000) -> list[int]:
     """Items whose merchant price the addon asks his game client for after login (WowGoldData.vc), in this order: the
     latest snapshot's flips and suspect items (a flip alert waits for his client's price, anomalies.merchant_check),
@@ -573,11 +530,11 @@ def whole_sentences(text, n: int) -> str:
 
 def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_summary: pd.DataFrame, plan: dict,
                manual_bets: list[dict], auto_bets: list[dict], inventory_rows: pd.DataFrame, meta: dict[int, dict],
-               source: str | None = None, *, wagers=None, scout=None, lab=None, flips=None, decided=None,
-               flip_watch=None, vendor_check=None) -> str:
+               source: str | None = None, *, wagers=None, scout=None, lab=None, decided=None,
+               vendor_check=None) -> str:
     """The addon's WowGold_Data.lua. Quest Log pages (all optional): `wagers` wager cards (list, or {"wagers": [...]}),
     `scout` pending research findings (list, or an update dict with "findings"), `lab` the Arena summary dict,
-    `flips` merchant flips (list, or {"flips": [...]}), `decided` processed decisions ({target: action} or a list of
+    `decided` processed decisions ({target: action} or a list of
     {"uid", "target", "action"}), `vendor_check` the items whose merchant price the addon asks his client for
     (addon_vendor_check)."""
     def epoch(dt) -> int:
@@ -652,17 +609,6 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
             name = str(paused.get("name") or paused["until"])
             p["wc"]["p"] = {"u": str(paused["until"])[:40], "n": name[:60], "g": _int(paused.get("gold")) or 0,
                             "s": re.sub(r"\s*\(.*\)\s*$", "", addon_short_goal(name)).lower()}
-    bargains = []
-    for b in (plan.get("bargains") or [])[:20]:
-        if isinstance(b, dict) and _int(b.get("item")) is not None and (_int(b.get("profit")) or 0) > 0:
-            e = {"i": _int(b["item"]), "n": str(b.get("name") or "")[:60], "u": _int(b.get("units")) or 1,
-                 "b": _int(b.get("buy_under")) or 0, "us": _int(b.get("usual")) or 0, "pe": _int(b.get("profit_each")) or 0,
-                 "p": _int(b.get("profit")) or 0}
-            if b.get("seen") and _epoch_utc(b["seen"]):
-                e["at"] = _epoch_utc(b["seen"])
-            bargains.append(e)
-    if bargains:
-        p["bg"] = bargains
     goal = cap.get("reserve_goal") or {}
     if goal.get("name"):
         name = str(goal["name"])
@@ -714,13 +660,11 @@ def addon_data(now: datetime, data_ts: datetime | None, view: pd.DataFrame, fc_s
         "mine": addon_mine(plan.get("my_wagers")),
         "scout": addon_scout(scout),
         "arena": addon_arena(lab),
-        "flips": addon_flips(flips),
         "vc": [int(i) for i in vendor_check or []],
     }
     cons = consumables_addon(plan.get("consumables"))
     if cons:
         data["cons"] = cons
-    data.update(addon_flip_watch(flip_watch))
     data["done"], data["doneUids"] = addon_done(decided)
     return addon_file(data)
 

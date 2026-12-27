@@ -332,12 +332,11 @@ end
 function WG.TodoCounts()
 	local d = WG.Data()
 	local QL = WG.QuestLog
-	local t = { wagers = 0, scout = 0, flips = 0, sell = #((d.plan or {}).sell or {}), buy = #WG.BuyList(),
+	local t = { wagers = 0, scout = 0, sell = #((d.plan or {}).sell or {}), buy = #WG.BuyList(),
 		alerts = #((d.plan or {}).alerts or {}) }
 	if QL then
 		t.wagers = QL.Badge("wagers")
 		t.scout = QL.Badge("scout") + QL.Badge("arena")
-		t.flips = QL.Badge("flips")
 	end
 	return t
 end
@@ -389,7 +388,6 @@ local function next10Lines(n10)
 	local t = WG.TodoCounts()
 	local also = {}
 	if t.wagers > 0 then table.insert(also, t.wagers .. " wager" .. (t.wagers == 1 and "" or "s") .. " to decide") end
-	if t.flips > 0 then table.insert(also, t.flips .. " merchant flip" .. (t.flips == 1 and "" or "s")) end
 	if t.scout > 0 then table.insert(also, t.scout .. " scout finding" .. (t.scout == 1 and "" or "s")) end
 	local d = WG.Data()
 	local age = d.dataAsOf and d.dataAsOf > 0 and (time() - d.dataAsOf) / 3600 or nil
@@ -425,7 +423,6 @@ function WG.SummaryLines()
 	local parts = {}
 	if t.sell > 0 then table.insert(parts, "sell " .. t.sell) end
 	if t.buy > 0 then table.insert(parts, "buy " .. t.buy) end
-	if t.flips > 0 then table.insert(parts, t.flips .. " flip" .. (t.flips == 1 and "" or "s")) end
 	if t.wagers > 0 then table.insert(parts, "decide " .. t.wagers .. " wager" .. (t.wagers == 1 and "" or "s")) end
 	if t.scout > 0 then table.insert(parts, t.scout .. " scout finding" .. (t.scout == 1 and "" or "s")) end
 	if t.alerts > 0 then table.insert(parts, t.alerts .. " alert" .. (t.alerts == 1 and "" or "s")) end
@@ -468,7 +465,7 @@ function WG:OnAuctionHouse(open)
 		if WG.Consumables then pcall(WG.Consumables.SyncList, true) end
 		pcall(nudgeScan)
 		if not ui.ahPanel and WG.Merchant then
-			-- no panel: the flips go to chat instead
+			-- no panel: what in your bags a merchant pays more for goes to chat instead
 			local ok, msg = pcall(WG.Merchant.ChatSummary)
 			if ok and msg then WG:Print(msg) end
 		end
@@ -554,12 +551,12 @@ end
 
 -------------------------------------------------------------------------------- slash commands
 local TAB_WORDS = { quests = "quests", quest = "quests", plan = "quests", today = "quests", wagers = "wagers",
-	wager = "wagers", bets = "wagers", flips = "flips", flip = "flips", merchant = "flips", bags = "bags", bag = "bags",
+	wager = "wagers", bets = "wagers", bags = "bags", bag = "bags",
 	bank = "bags", scout = "scout", report = "scout", arena = "arena", lab = "arena" }
 
 local HELP = {
 	"/gl opens or closes the ledger (also a key: Keybindings > AddOns, or the coin by the minimap).",
-	"/gl quests | wagers | flips | bags | arena | scout opens a page.",
+	"/gl quests | wagers | bags | arena | scout opens a page.",
 	"/gl panel shows or hides the auction house panel; /gl options opens the settings; /gl list rebuilds the Auctionator list.",
 	"/gl kit lists the consumables you're short of for your level, best value first; /gl kit budget 5 spends up to 5g (0: no limit).",
 	"/gl loot sorts the gear in your bags into disenchant, auction, vendor and keep, with what each is worth.",

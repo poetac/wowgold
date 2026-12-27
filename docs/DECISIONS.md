@@ -1940,3 +1940,22 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   the login line and Discord with the next synced data, no addon change (`plan.next10`).
 - **Not tried in his client**: it waits for his in-game check (Dec 15 rule: no new in-game feature merges before it).
 - **Undo**: revert the PR; nothing is saved but `WowGoldDB.ui.ahTab` (and a fold he clicks).
+
+### Dec 27, 2026: merchant flips and bargains removed (addon 0.13.0)
+- **Why**: owner, Dec 27: "I've never actually seen a flip that I can execute in the time that it's active. It
+  usually just research the normal value by the time I see it." Measured on a month of hourly snapshots
+  (`research/studies/2026-12-27-flip-speed.md`): 1-3% of real merchant flips were still listed one hour later, none
+  worth 1g; the only ones that lasted were false (wrong merchant prices, Blinding Powder). Every real flip worth 20s+
+  bought at the snapshot would have made about 0.9g a day; his own flips netted about nothing. Bargains that last an
+  hour lose 8% at the median when resold. He chose "Remove flips entirely" on the decision card.
+- **What**: gone from the toolkit: the `vendor_arb` alerts (market view and snapshot), `plan.flips`, `plan.flip_watch`,
+  `plan.bargains`, the town step's flips, Nixxle's `flips`, the dashboard's Merchant flips and Bargains, the settings
+  `flips.min_profit`, `watch_days`, `watch_max` and `anomalies.min_flip_gold`. Gone from the addon (0.13.0): the
+  panel's Flips tab and Search flips (the panel is one list again), the flip toast and its setting, the ledger's Flips
+  page, its key binding and `/gl flips`, Flips.lua (flip lots and the Sell flips button), the flip tag on purchases.
+- **Kept**: the hourly record `learn/flips/` (`flipwatch.record`, `flips.margin`), `state/flips.json` (its suspect list
+  still tells the addon which merchant prices to ask the client for), the merchant floor on tooltips and "vendor your
+  N, don't post them" for what he holds.
+- **Not tried in his client**: the removal waits for his in-game check like other addon changes.
+- **Undo**: revert the PR.
+

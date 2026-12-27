@@ -62,7 +62,6 @@ function WG.SummaryTooltip(tip, hints)
 	local parts = {}
 	if todo.wagers > 0 then table.insert(parts, todo.wagers .. " wager" .. (todo.wagers == 1 and "" or "s") .. " to decide") end
 	if todo.scout > 0 then table.insert(parts, todo.scout .. " scout finding" .. (todo.scout == 1 and "" or "s")) end
-	if todo.flips > 0 then table.insert(parts, todo.flips .. " flip" .. (todo.flips == 1 and "" or "s")) end
 	if #parts > 0 then tip:AddLine(table.concat(parts, ", "), 1, 0.82, 0, true) end
 	if WG.DataStale() then
 		tip:AddDoubleLine("Data", WG.AgeText(d.dataAsOf) .. ": is the Mac sync running?", 0.6, 0.6, 0.6, 1, 0.6, 0.25)
@@ -231,5 +230,4 @@ end)
 BINDING_HEADER_GOBLINLEDGER = "Goblin Ledger"
 BINDING_NAME_GOBLINLEDGER_TOGGLE = "Open or close the ledger"
 BINDING_NAME_GOBLINLEDGER_WAGERS = "Open the Wagers page"
-BINDING_NAME_GOBLINLEDGER_FLIPS = "Open the Flips page"
 BINDING_NAME_GOBLINLEDGER_AHPANEL = "Show or hide the auction house panel"

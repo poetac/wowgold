@@ -73,7 +73,10 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-None open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
+- Merchant flips and bargains removed (addon 0.13.0, thread "Rethink the auction flip strategy"): on his word
+  (decision card, Dec 27); waits for his in-game check of the addon. Log, Dec 27.
+
+Before it, none open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
 night's own work (181 to 196). Dec 26: gear watch (202). Dec 27, on his word ("merge anything open now"): 197, 198,
 199, 200, 201, 203, 204, 205, each brought up to date with main and the full suite run on the result (log, Dec 27).
 
@@ -179,6 +182,14 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 27: merchant flips and bargains removed (owner: "Remove flips entirely")
+- He said the flips we alert him to are gone by the time he sees them. Measured (`research/studies/2026-12-27-flip-speed.md`):
+  1-3% of real flips last an hour, all of them caught is ~0.9g a day, his own flips netted ~0. On his decision card the
+  alerts, the dashboard's flips and bargains, Nixxle's `flips` and the addon's Flips tab, page, toast, Search flips and
+  Sell flips are gone (addon 0.13.0); the hourly record stays. DECISIONS.md, Dec 27.
+- Speed-free edges named to him instead: Mooncloth, buying what he needs at cheap hours with Auctionator max prices,
+  posting 8 am-4 pm, selling where dear.
 
 ### Dec 27: every open PR merged (owner: "keep going - merge anything open now")
 - 205 (route order), 197 (leveling XP rules), 198 (life at 60, second pass), 203 (best in slot at 60), 204 (priest

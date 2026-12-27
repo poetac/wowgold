@@ -17,7 +17,6 @@ Commands work with or without `!`, in the bot's channel. A message only counts w
 | `status` | gold on your synced characters, the gold scoreboard and the leveling pace (riding progress only while a reserve goal is open), the War Chest, how old the prices are, what's waiting on you |
 | `quests` | the whole Quest Log: the next 10 minutes, the sell batch (one line when the trip isn't worth making yet), staked wagers, cooldowns, alerts worth 50s+ |
 | `wagers` | the wager cards, numbered: buy ≤, target by date, chance, if it hits / bad week once bought / expected, in the game's money format |
-| `flips` | merchant flips: AH listings under what a merchant pays (a price his own game client hasn't given is marked *unconfirmed* and listed last), the flip watch list (for *Search flips* in game) and the flip trial so far |
 | `arena` | the Gurubashi Arena's top challengers and the murloc line (what luck scores) |
 | `report` | scout report findings waiting for a decision, by number (`#01`), each with the change it would make; `report 2` is the next page |
 | `alerts` | what reaches you (the floor, leveling mode) and your 👍/👎/🕒 on market alerts so far, by kind |
@@ -30,7 +29,7 @@ Anyone in the channel can also:
 | `scouts` | who sent Goblin Scout sightings: per alias the sightings this week and when their last file came in, and how many per house |
 
 **Friends share the server.** Anyone who isn't `DISCORD_OWNER_ID` gets a `help` of their own (what Nixxle is, `bug`,
-`scouts`, `flips`, `arena`, and the owner's screens as read-only), and the replies written to the owner (`today`,
+`scouts`, `arena`, and the owner's screens as read-only), and the replies written to the owner (`today`,
 `status`, `quests`, `wagers`, `report`) start with "The boss's ledger, read-only" so nobody reads "your gold" as theirs.
 A friend's `bug` reply says the issue is public and signed with their alias. A change typed by anyone else gets
 "Only the boss can change the ledger", with a pointer to `help`.

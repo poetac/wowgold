@@ -36,9 +36,8 @@ score of every forecast and bet, and let the owner accept or ignore each propose
    bags, so since Dec 25 it **stays paused until he says so** (`paused_until: warchest_go`): it resumes on
    `goal done warchest_go` (Discord) or `done: true` in settings, and not before.
 3. **Never automate game actions.** The addon may show buttons you click: every game action is one click of yours
-   and it never acts on its own (owner, Nov 28). Searching and buying stay in Auctionator's windows; the only action
-   the addon itself takes is "Sell flips" at a merchant, on your click, selling only what you bought as a flip (like
-   a junk seller). No timers, keystrokes or remote triggers that act without a click, no posting or cancelling,
+   and it never acts on its own (owner, Nov 28). Searching and buying stay in Auctionator's windows; the addon itself
+   takes no game action (its one, "Sell flips" at a merchant, went with merchant flips on Dec 27). No timers, keystrokes or remote triggers that act without a click, no posting or cancelling,
    nothing against Blizzard's terms. No gold buying advice.
 4. **Public by design.** The repo, dashboard and bets are public (owner's choice). Never commit secrets; credentials
    live in GitHub secrets (`BLIZZARD_CLIENT_ID`, `BLIZZARD_CLIENT_SECRET`, `DISCORD_WEBHOOK_URL`) and the Mac Keychain.
