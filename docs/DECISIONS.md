@@ -1785,3 +1785,27 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
 - **Raid list**: Greater Arcane Protection Potion, 1, among the extras (Amethrax; boss guides, unchecked in a raid).
   Sacred Candles and a second Fire potion a kill stay off: he asked for a short list (Dec 14).
 - **Undo**: the line in `config/shopping.yaml`; `ahead` in `WG:CopyLevelLog`.
+
+### Dec 25, 2026 (evening): the gear players look for gets its own hourly watch, by random suffix
+- **Why**: owner, for every class, level and slot: "I also want the top 10 items any player might want for that slot
+  per level tracked. We need our eyes on that data more than any other gear".
+- **Decided**: a separate `gear/` tree for house 114, not a longer `state/tracked.json`. The tracked list feeds the
+  forecast, the alerts and the wagers, and 3,600 slow-moving greens would crowd them; its rows are also keyed by the
+  base item, which mixes a 20-copper "of Spirit" with a 12-gold "of Shadow Wrath". Rows are written only when a piece
+  changed: about 1.3 MB a day gzipped, against about 7 MB a day plain for the same pieces as tracked items.
+- **Suffixes**: read from `item.bonus_lists` of the item auctions (probe run of Dec 26, 04:29 UTC: 52,828 of 176,564
+  listings carry one, all of them known suffix ids).
+- **The list** is made outside the repository (Forever's item data and the open-source Forever simulator); only item
+  ids, how many lists a piece is in and its best place are committed. The rankings themselves are not published here.
+- **Undo**: delete `config/gear_watch.csv`: the watch writes nothing without it.
+- **Alternatives**: raising `tracking.max_hourly_items` to 5,000 (above); his Auctionator scans by suffix (only when he
+  scans, no sales count).
+
+## 2026-12-26: the route from 56 puts Mount Hyjal ahead of Lower Blackrock Spire and Blackmaw Hold (owner)
+- **Owner**: "it would make sense to take a few diversions and knock out these high reward quests rather than waiting
+  until I hit 60 to do them"; he agreed to the order: RestedXP to 56, then Sunken Temple, Blackrock Depths and Dire Maul
+  East, Mount Hyjal alone between runs, Lower Blackrock Spire and Blackmaw Hold last.
+- **Why**: a quest handed in at 60 pays no XP; Hyjal's quests are solo and carry rewards he wears into raids. The three
+  dungeons give about 476,000 of the 795,000 XP from 56 to 60, Hyjal the rest (`research/priest/route-53-60.md`).
+- **Cost**: Lower Blackrock Spire's and Blackmaw Hold's quest XP (about 195,000) is lost if they wait until 60.
+- **Undo**: run them at 59 when a group forms and skip the same amount of Hyjal.

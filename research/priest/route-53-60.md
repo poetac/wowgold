@@ -6,13 +6,42 @@ near his questing zones. The readable plan is the project document "Priest route
 order"; this page keeps the checked numbers under it. Grades as in `README.md` (**T** Forever tooltip, **B** guide,
 **OWN** his records), plus **F** = ForeverDB (`foreverdb.net/quest/<id>`), recorded by players in Forever.
 
+## The order, Dec 26 (owner agreed; this supersedes any other order on this page)
+Owner, Dec 26: "it would make sense to take a few diversions and knock out these high reward quests rather than
+waiting until I hit 60 to do them". A quest handed in at 60 pays no XP, so the 56 to 60 stretch goes to the quests
+whose rewards he wears longest.
+1. **53 to 56: RestedXP** (Felwood, Un'Goro at 54, the rest of Felwood, Winterspring): 408,000 XP.
+2. **Bad Hat** (Azshara): Winter Frontier Fishery (91610, in his log; 10 Raw Winter Squid, fished on Azshara's coast or
+   bought; his Fishing is 300) opens Deadliest Catch (91611, quest level 56, minimum level 50, F). The Mammoth Shark is
+   killed, not fished: a creature of level 56 to 57 in deep water off Azshara (seen at 82.0, 55.7, F), and the quest
+   text says to bring a party. So the squid step is for now and the shark for 56 or with help. Bad Hat is one of three
+   rewards to choose from (F).
+3. **From 56, when a group forms**: Sunken Temple first (85,000 quest XP at 56 + about 25,000 kills), Blackrock Depths
+   front half (108,000 + 40,000) and deep half (87,000 + 40,000), Dire Maul East (63,000 + 28,000): about 476,000 of
+   the 795,000 from 56 to 60. Kill figures are estimates from `leveling-xp-rules.md`.
+4. **Between runs: Mount Hyjal, solo.** It has to supply about 320,000: roughly two thirds of its 370,000 XP of solo
+   quests with their kills (the kill share is a guess). Most of its quests open at 54 and are level 56 to 60, so none
+   loses XP before 60. The way in is from Everlook through Darkwhisper Gorge, lined with elites of 57 to 60; Evie
+   Whirlbrew in Everlook gives Shroud of the Winter Wilds (92859, from 55) for three shrouding potions. Polestar's route
+   enters at about 57.5. (B: Polestar's Forever guide and quest data, built on players' recordings; unchecked in his
+   client.)
+5. **Last: Lower Blackrock Spire and Blackmaw Hold**, at 59 if a group forms, otherwise at 60, where their 142,000
+   and 53,000 of quest XP pay nothing. A group before 60 replaces the same amount of Hyjal.
+
 ## Rules found
-- **One clear of each dungeon with every quest, questing only in the zones beside them.** 53 to 60 is 1,299,000 XP
+- **One clear of each dungeon with every quest** (the order is the section above). 53 to 60 is 1,299,000 XP
   (B, two tables agree; the game shows 167,100 for 53 to 54, OWN). Dungeon quests through Lower Blackrock Spire are
   about 614,000 of it (F), kills inside about 215,000 (170,000 to 260,000: an estimate on the measured dungeon kill rate,
   `leveling-xp-rules.md` section 2; it was 265,000), outdoor questing about 420,000.
-- **Quest XP falls only when he is more than five levels above the quest** (B, two sites), so nothing here is lost by
-  running a dungeon a level or two late. At 60 quest XP is worth nothing (B, two sites): hand in before the last bar.
+- **Quest XP by level, measured (OWN and F, Dec 25)**: a quest pays in full while he is no more than 5 levels above
+  the quest's level, then 80% at 6 above, 60% at 7 and 50% from 8 on, never less. This is not Classic's rule (which
+  falls to 10%). 20 of his turn-ins fit it (full at +5, 60% at +7, 50% at +10 and +12), and so do ForeverDB's records
+  of 125 quests seen at several levels, dungeon quests included. At 60 quest XP is worth nothing (B, two sites).
+- **So the dungeons can wait this long at full quest XP**: Sunken Temple through 55 (lowest quest is level 50; waiting
+  costs 2k at 56, 9k at 57, 18k at 58, 30k of 87k at 59), Blackrock Depths' front half through 57 (7k at 58, 14k at
+  59), its deep half through 58, Blackmaw Hold, Dire Maul East and Lower Blackrock Spire through 59. The Stonard
+  lead-in quests (level 43 and 44) already pay half. Kill XP falls sooner (Maraudon at 50: 104 XP a kill, OWN); the
+  formula for kills below his level is not confirmed in Forever.
 - **Every regular Horde Blackrock Depths quest can be accepted by 52** (F). The front half is fine from 54; the deep
   half is better at 55 to 57, when bosses also drop Reals (B) and Kargath gives the Lower Blackrock Spire quests (F).
 - **ForeverDB's prerequisite links are Classic's** (QuestieDB, its own label). Warcraft Tavern's pages for these
@@ -22,7 +51,7 @@ order"; this page keeps the checked numbers under it. Grades as in `README.md` (
 ## Sunken Temple (guides: 50 to 54). 87,250 XP
 | Quest (id) | Min / quest level | XP (F) | Start |
 |---|---|---|---|
-| The Temple of Atal'Hakkar (1445) | 38 / 50 | 10,600 | Fel'zerul, Stonard; after Pool of Tears 1424, The Atal'ai Exile 1429, Return to Fel'Zerul 1444 (4,450 + 3,750 + 3,750) |
+| The Temple of Atal'Hakkar (1445) | 38 / 50 | 10,600 | Fel'zerul, Stonard; after Pool of Tears 1424, The Atal'ai Exile 1429, Return to Fel'Zerul 1444 (4,450 + 3,750 + 3,750 at base; half that at 51 and up) |
 | Into the Depths (3446) | 46 / 51 | 9,550 | Marvon Rivetseeker, Tanaris |
 | Secret of the Circle (3447) | 46 / 51 | 11,900 | Marvon Rivetseeker |
 | Zapper Fuel (4146) | 47 / 52 | 9,200 | Liv Rizzlefix, Ratchet (B); after Larion and Muigin 4145 (5,100) and Marvon's Workshop 4147 (2,550) |
