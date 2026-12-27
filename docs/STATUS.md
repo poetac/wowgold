@@ -73,44 +73,12 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-Dec 27: the Blinding Powder fix (items a merchant refuses have no floor; DECISIONS.md, Dec 27), under the
-24-hour veto, window ends Dec 28 about 1 pm Phoenix (20:00 UTC). Before it: none open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
+Open on the evening of Dec 27, each with its own thread: 221 (apply the approved findings, issues 168 and 220),
+222 (market clock by kind of good, addon) and 223 (remove merchant flips and bargains, addon 0.13.0).
 
-Dec 27: the group XP rule in research/priest/leveling-xp-rules.md section 2 (docs only; 24-hour veto ends Dec 28,
-4 am Phoenix). Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
-
-- **208** (Dec 27, research only: raid thin spots, Kathris, the charm, Sonya, Onyxia fire resistance). 24-hour veto ends
-  Dec 28 about 2:30 am Phoenix; merge after that unless he says no.
-Otherwise none open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
-
-Open: **209** (Forever news catch-up, docs only; 24-hour veto ends Dec 28, 2:00 am Phoenix). Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
-
-- Dec 27 overnight: gold at 60 recheck (research text only; `research/gaps-2026-12-25/gold60-recheck-2026-12-27.md`),
-  under the 24-hour veto: merges after Dec 28 ~2 am Phoenix unless he says no.
-
-- Dec 27: one answer per fact, the consistency pass (`research/consistency-2026-12-27.md`; docs only), under the
-  24-hour veto: merges after Dec 28 about 3 am Phoenix unless he says no.
-None open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
-
-- 210 (Dec 27): the mage's Alchemy 225 -> 275 priced (study + docs only); 24-hour window ends Dec 28, 2:30 am Phoenix.
-
-Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
-
-- PR 211, Mount Hyjal in the 56-60 route (`research/priest/hyjal.md`, route and XP-rule pages): research only, 24-hour veto
-  ends Dec 28 about 2 am Phoenix; merge then unless he says no.
-
-None open before it on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
-
-None open on Dec 27. Dec 27 (this thread's): healer cards for the leveling dungeons, `research/priest/dungeons-healer.md`
-(docs only; 24-hour veto ends Dec 28 about 4 am Phoenix, then the next session merges it). Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
-night's own work (181 to 196). Dec 26: gear watch (202). Dec 27, on his word ("merge anything open now"): 197, 198,
-199, 200, 201, 203, 204, 205, each brought up to date with main and the full suite run on the result (log, Dec 27).
-Dec 27 (overnight research): 208-213 (their own windows), and 214, the price-calls check (study, and a wording fix to
-`wowgold profession`'s auction-crafts table; 24-hour veto, window ends Dec 28 about 4 am Phoenix).
-
-- **PR 215, player-data check (Dec 27)**: `research/player-data-2026-12-27/` (Reals below 60 very likely paid, last bosses pay
-  2-3, Shaper's Terrace 10 bosses; Wowhead drop rates confirmed by players' rolls; Hyjal/Un'Goro XP an hour stay
-  estimates, ~38k; run times at 60 not in any data). Research only; 24-hour veto ends Dec 28 ~3:45 am Phoenix.
+Merged on his word (owner, Dec 27: "Merge that and anything else now"): 218 (items a merchant refuses have no merchant
+floor: the false Blinding Powder alerts), then 217, 208, 209, 212, 210, 211, 213, 214, 215 and 216, each brought up to
+date with main and the full suite run on the result. Earlier: everything open on Dec 25 and Dec 27 morning (log).
 
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
