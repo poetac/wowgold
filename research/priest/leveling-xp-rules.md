@@ -49,7 +49,15 @@ Mob levels and quest data: Polestar's open `forever-db` (github.com/fitzforge/po
 - How that splits into a group rule and a dungeon rule is **UNKNOWN** from his data (every run had five). One guide
   (Warcraft Tavern) gives 1.4 / 5 = 0.28 for five players; with it, dungeon normals pay 0.625 and elites 1.875 of an
   open-world normal mob. That agrees with the repo's "dungeon kill XP about 60% since Nov 9" line.
-- **Whether a higher-level party member lowers his share is UNKNOWN.**
+- **A higher-level party member does not lower anyone's share: each player's kill XP is figured from his own
+  level** (**SOURCED**, Blizzard's Forever beta development notes of Oct 8, 2026: "We've reverted the calculation to
+  the Classic Era behavior, where only the individual's level matters"; the same notes fixed a bug that cut XP for
+  players grouped with higher-level players). **The exception: when a mob is far below the party's highest member,
+  nobody gets XP for it; inside an instance the line is "more than 12 levels"** below him (**SOURCED**, Kaivax,
+  "Player-Level Dungeon XP Adjustment", Blizzard forums, Nov 15, 2026, replacing the Nov 13 hotfix's "trivial to anyone
+  in the party"). Outside instances Blizzard gives no number; at most it is that member's grey level.
+- Two players outside a dungeon split a kill's XP, by level in Classic Era (UNCHECKED in Forever: guide sites only;
+  no Forever source changes it). Quest XP is never split (same grade).
 - **The dungeon block's kill XP: about 215,000, range 170,000 to 260,000 (ESTIMATE on measured inputs)**, against
   the 265,000 the route page carried. Per clear without rested: Sunken Temple about 29,000 at 56 (its mobs are 6
   below him by then; about 45,000 at 53), Blackrock Depths about 35,000 and 45,000 for the two trips, Blackmaw Hold
@@ -110,6 +118,6 @@ Mob levels and quest data: Polestar's open `forever-db` (github.com/fitzforge/po
 ## 7. Still unknown
 - Cannibalize while drinking or eating, and in Shadowform: no Forever source; an in-game test.
 - A clean solo XP reading for one kill (the scale in section 1 is bounded, not read).
-- The group rule apart from the dungeon rule; the effect of a higher-level party member; groups of more than five.
+- The group rule apart from the dungeon rule (the open-world duo split); groups of more than five.
 - Mob counts and levels in Blackmaw Hold, Dire Maul East and Shaper's Terrace.
 - Why one field logout filled rested XP at the city rate.
