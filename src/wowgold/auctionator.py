@@ -7,8 +7,16 @@ shopping list through Auctionator's public API (see addon/WowGold/WowGold.lua).
 
 File: WTF/Account/<account>/SavedVariables/Auctionator.lua
   AUCTIONATOR_PRICE_DATABASE = { __dbversion = 8, ["PvE Horde"] = <CBOR bytes as a Lua string>, ... }
-    decoded: { "<itemID>" | "gr:<itemID>:<ilvl>" : { m = latest min, h = {day: highest min that day},
+    decoded: { "<itemID>" | "gr:<itemID>:<n>" : { m = latest min, h = {day: highest min that day},
                l = {day: lowest min that day, only when different}, a = {day: quantity available} } }
+    "gr:<itemID>:<n>" is one random suffix of a gear piece: <n> is an index of the suffix name (older files spell
+    the name, "gr:15935:of the Sorcerer"), not an item level. Measured Dec 25, 2026 from his own posts matched to
+    his mail: 4 = of the Owl, 6 = of the Whale, 11 = of the Wolf, 16 = of Stamina, 17 = of Strength, 38 = of the
+    Defender; the other 45 seen are not named yet (research/gaps-2026-12-25/gear.md). A suffix piece is also kept
+    under its plain "<itemID>" key, all suffixes together: its price is the cheapest suffix on 93.5% of item-days
+    and its quantity is the piece's total. We fold every key into the base item, and since Dec 26, 2026 (owner's
+    yes, Dec 25) also keep one row a suffix a day (`suffix_rows`, `backfill/.../suffix/<day>.csv`) and the list of
+    suffix bases (`static/suffix_items.json`).
     day = days since 2020-01-01 (Auctionator's epoch), e.g. 2522 = 2026-11-27. Prices in copper.
   AUCTIONATOR_POSTING_HISTORY = { ["<itemID>" | "gr:<itemID>:<suffix>"] = { {price=, quantity=, time=epoch}, ... } }
 "Normal" ruleset shows up as realm "PvE" in Forever, so Horde Normal is "PvE Horde".
@@ -150,14 +158,19 @@ def realm_keys(sections: dict) -> list[str]:
 
 
 def daily_rows(db: dict) -> pd.DataFrame:
-    """One row per item per Auctionator day: min_low, min_high (highest observed min), qty, last (latest min)."""
-    acc: dict[tuple[int, int], list] = {}
+    """One row per item per Auctionator day: min_low, min_high (highest observed min), qty, last (latest min).
+
+    A gear piece with random suffixes has a plain key and one key a suffix: the cheapest price of all of them
+    wins, and the quantity is the plain key's when the day has one (it already holds every suffix; adding the
+    suffix keys to it counted each unit twice until Dec 26), else the suffix keys' sum."""
+    acc: dict[tuple[int, int], list] = {}   # (item, day) -> [low, high, qty, last, qty is a plain key's]
     for key, v in db.items():
         if not isinstance(v, dict):
             continue
         item = item_id_from_key(key)
         if item is None:
             continue  # pets etc.
+        plain = not str(key).startswith("gr:")
         h = v.get("h") or {}
         if not isinstance(h, dict):
             continue
@@ -178,11 +191,14 @@ def daily_rows(db: dict) -> pd.DataFrame:
             cur = acc.get(k)
             last = _price(v.get("m")) if d == last_day else None
             if cur is None:
-                acc[k] = [lo, hi, q, last]
-            else:  # several variants of one item (gear item levels): cheapest wins, quantities add up
+                acc[k] = [lo, hi, q, last, plain]
+            else:  # several keys of one item (gear suffixes): cheapest wins
                 cur[0] = min(cur[0], lo)
                 cur[1] = min(cur[1], hi)
-                cur[2] += q
+                if plain:            # the plain key holds the piece's total: it replaces what the suffixes added
+                    cur[2], cur[4] = q, True
+                elif not cur[4]:     # suffix keys add up only while no plain key gave the total
+                    cur[2] += q
                 if last is not None:
                     cur[3] = last if cur[3] is None else min(cur[3], last)
     if not acc:
@@ -218,6 +234,100 @@ def item_id_from_key(key) -> int | None:
         except (IndexError, ValueError):
             return None
     return None
+
+
+# Auctionator's suffix numbers and the names they stand for: measured from his own posts; the rest unknown.
+# Each pair is one of his posts (AUCTIONATOR_POSTING_HISTORY, keyed "gr:<item>:<n>") matched to the name on the
+# mail of the same auction, Dec 25, 2026; 30 from an older key of the same item that spells the name
+# (research/gaps-2026-12-25/gear.md row 6). 52 numbers were seen that day: the other 45 print as "suffix <n>".
+SUFFIX_NAMES: dict[int, str] = {
+    4: "of the Owl",
+    6: "of the Whale",
+    11: "of the Wolf",
+    16: "of Stamina",
+    17: "of Strength",
+    30: "of the Sorcerer",
+    38: "of the Defender",
+}
+SUFFIX_COLUMNS = ["day", "item", "suffix", "min_low", "min_high", "qty"]
+SUFFIX_ITEMS_FILE = "static/suffix_items.json"   # the item ids seen with a random suffix (gearsearch reads it)
+
+
+def suffix_from_key(key) -> tuple[int, str] | None:
+    """("gr:864:38") -> (864, "38"); an older key that spells the name gives (15935, "of the Sorcerer"). None for
+    a plain key, a pet or a key without a suffix part."""
+    parts = str(key).split(":", 2)
+    if len(parts) != 3 or parts[0] != "gr" or not parts[2].strip():
+        return None
+    try:
+        return int(parts[1]), parts[2].strip()
+    except ValueError:
+        return None
+
+
+def suffix_label(suffix) -> str:
+    """A suffix as text: its name when the number is one of the measured ones ("of the Owl"), a spelled key as it
+    is, else "suffix 12"."""
+    s = str(suffix).strip()
+    if s.isdigit():
+        return SUFFIX_NAMES.get(int(s), f"suffix {int(s)}")
+    return s
+
+
+def suffix_values(text) -> set[str]:
+    """What `--suffix` names, as the values of the suffix column that fit: a number ("12"), or a known name in any
+    case, with or without "of the" ("of the Owl", "owl"). A number with a known name also fits the older keys that
+    spell it, and a name fits its number. Raises ValueError for a name that is not one of the measured ones."""
+    t = str(text).strip()
+    if t.isdigit():
+        n = int(t)
+        return {str(n)} | ({SUFFIX_NAMES[n]} if n in SUFFIX_NAMES else set())
+
+    def bare(x: str) -> str:
+        x = x.lower().strip()
+        for lead in ("of the ", "of "):
+            if x.startswith(lead):
+                return x[len(lead):]
+        return x
+
+    hit = {n: name for n, name in SUFFIX_NAMES.items() if bare(name) == bare(t)}
+    if not hit:
+        known = ", ".join(f"{n} = {name}" for n, name in sorted(SUFFIX_NAMES.items()))
+        raise ValueError(f"suffix {text!r}: a number, or one of the names measured so far ({known}); the other "
+                         "numbers have no name yet")
+    return {str(n) for n in hit} | set(hit.values())
+
+
+def suffix_rows(db: dict) -> pd.DataFrame:
+    """One row per random suffix of a gear piece per Auctionator day: day, item, suffix, min_low, min_high, qty.
+
+    `suffix` is the key's third part as text: Auctionator's number of the suffix name ("38"), or the name itself in
+    older keys. Plain keys are left out (daily_rows has them); the day rules are daily_rows' own."""
+    rows = []
+    for key, v in db.items():
+        ks = suffix_from_key(key)
+        if ks is None or not isinstance(v, dict):
+            continue
+        h = v.get("h") or {}
+        if not isinstance(h, dict):
+            continue
+        low = v.get("l") if isinstance(v.get("l"), dict) else {}
+        avail = v.get("a") if isinstance(v.get("a"), dict) else {}
+        for key_d, hi in h.items():
+            d, hi = _day(key_d), _price(hi)
+            if d is None or hi is None:
+                continue
+            lo = _price(low.get(str(d), low.get(d, hi)))
+            lo = hi if lo is None else lo
+            q = _price(avail.get(str(d), avail.get(d, 0))) or 0
+            rows.append((day_to_date(d).isoformat(), ks[0], ks[1], min(lo, hi), hi, q))
+    df = pd.DataFrame(rows, columns=SUFFIX_COLUMNS)
+    if df.empty:
+        return df
+    # two spellings of one key (a number as text and as a number) are one suffix: cheapest price, most units
+    df = df.groupby(["day", "item", "suffix"], as_index=False).agg(min_low=("min_low", "min"), min_high=("min_high", "min"),
+                                                                 qty=("qty", "max"))
+    return df.sort_values(["day", "item", "suffix"]).reset_index(drop=True)
 
 
 def posting_events(sections: dict) -> list[dict]:
@@ -272,8 +382,76 @@ def backfill_dir(store: Store, realm_key: str = DEFAULT_REALM_KEY) -> Path:
     return store.root / "backfill" / "auctionator" / realm_key.lower().replace(" ", "-")
 
 
+def suffix_dir(store: Store, realm_key: str = DEFAULT_REALM_KEY) -> Path:
+    return backfill_dir(store, realm_key) / "suffix"
+
+
+def _write_suffix_days(store: Store, rows: pd.DataFrame, realm_key: str, recent: str) -> int:
+    """`suffix/<day>.csv` beside the day files, by the same rule: a closed day only gains the (item, suffix) pairs
+    it lacks, today and yesterday are replaced pair by pair; each file whole or not at all. Returns files written."""
+    if rows.empty:
+        return 0
+    out_dir = suffix_dir(store, realm_key)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written = 0
+    for day, g in rows.groupby("day"):
+        p = out_dir / f"{day}.csv"
+        g = g.drop(columns=["day"])
+        old = _read_suffix_day(p)
+        if old is not None and not old.empty:
+            mine = pd.MultiIndex.from_frame(g[["item", "suffix"]])
+            theirs = pd.MultiIndex.from_frame(old[["item", "suffix"]])
+            if day < recent:
+                g = g[~mine.isin(theirs)]
+                if g.empty:
+                    continue
+                g = pd.concat([old, g], ignore_index=True)
+            else:
+                g = pd.concat([old[~theirs.isin(mine)], g], ignore_index=True)
+        tmp = p.with_name(p.name + ".tmp")
+        g.sort_values(["item", "suffix"]).to_csv(tmp, index=False, encoding="utf-8")
+        os.replace(tmp, p)
+        written += 1
+    return written
+
+
+def _read_suffix_day(p: Path) -> pd.DataFrame | None:
+    """A suffix day file (item, suffix, min_low, min_high, qty) with usable rows, or None (missing or torn)."""
+    if not p.exists():
+        return None
+    try:
+        old = pd.read_csv(p, dtype={"suffix": str}, encoding="utf-8")
+    except (pd.errors.EmptyDataError, pd.errors.ParserError, UnicodeDecodeError):
+        return None
+    if not {"item", "suffix", "min_low", "min_high"} <= set(old.columns):
+        return None
+    for c in ("item", "min_low", "min_high", "qty"):
+        old[c] = pd.to_numeric(old[c], errors="coerce") if c in old else 0
+    old = old[old["item"].notna() & old["suffix"].notna() & old["min_low"].notna() & old["min_high"].notna()]
+    old = old.assign(qty=old["qty"].fillna(0)).astype({"item": int, "min_low": int, "min_high": int, "qty": int})
+    return old[["item", "suffix", "min_low", "min_high", "qty"]]
+
+
+def load_suffixes(store: Store, realm_key: str = DEFAULT_REALM_KEY, last: int | None = None) -> pd.DataFrame:
+    """The per-suffix rows of his scans: day, item, suffix, min_low, min_high, qty (the newest `last` scan days
+    when given). Empty when nothing was written yet (the files start with the first import after Dec 26, 2026,
+    which also writes the days Auctionator still held, about three weeks back)."""
+    d = suffix_dir(store, realm_key)
+    files = sorted(d.glob("*.csv")) if d.exists() else []
+    frames = []
+    for p in (files[-last:] if last else files):
+        f = _read_suffix_day(p)
+        if f is None or f.empty:
+            continue
+        f.insert(0, "day", p.stem)
+        frames.append(f)
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=SUFFIX_COLUMNS)
+
+
 def import_file(store: Store, path: Path | str, realm_key: str = DEFAULT_REALM_KEY, today: date | None = None) -> dict:
-    """Write one CSV per Auctionator day (closed days are written once; today's is refreshed) and import posts."""
+    """Write one CSV per Auctionator day (closed days are written once; today's is refreshed) and import posts.
+    Gear with random suffixes also gets `suffix/<day>.csv` (one row a suffix) and `static/suffix_items.json` (the
+    bases), by the same day rule; the per-base day files are as they were."""
     from .ledger import _merge_events  # local import: ledger imports store
 
     sections = read_sections(path)
@@ -305,6 +483,15 @@ def import_file(store: Store, path: Path | str, realm_key: str = DEFAULT_REALM_K
         g.sort_values("item").to_csv(tmp, index=False)
         os.replace(tmp, p)
         written += 1
+    sfx = suffix_rows(db)
+    sfx_written = _write_suffix_days(store, sfx, realm_key, recent)
+    if not sfx.empty:
+        # the bases only ever grow: a piece seen once with a suffix is a suffix piece
+        had = store.read_json(SUFFIX_ITEMS_FILE, None)
+        had = {int(i) for i in had if isinstance(i, int) and not isinstance(i, bool)} if isinstance(had, list) else set()
+        bases = had | {int(i) for i in sfx["item"].unique()}
+        if bases != had:
+            store.write_json(SUFFIX_ITEMS_FILE, sorted(bases), indent=None)
     n_posts = _merge_events(store, drop_logged_by_addon(store, posting_events(sections)), "auctionator")
     sv = sections.get("AUCTIONATOR_SAVEDVARS")
     last_scan = _price(sv.get("TimeOfLastBrowseScan")) if isinstance(sv, dict) else None
@@ -315,7 +502,9 @@ def import_file(store: Store, path: Path | str, realm_key: str = DEFAULT_REALM_K
         st["last_day"] = str(rows["day"].max())
     store.write_json("state/auctionator.json", st)
     out = {"realms": realms, "items": int(rows["item"].nunique()) if not rows.empty else 0,
-           "days": int(rows["day"].nunique()) if not rows.empty else 0, "files_written": written, "new_posts": n_posts}
+           "days": int(rows["day"].nunique()) if not rows.empty else 0, "files_written": written, "new_posts": n_posts,
+           "suffix_rows": int(len(sfx)), "suffix_items": int(sfx["item"].nunique()) if not sfx.empty else 0,
+           "suffix_files_written": sfx_written}
     if realm_key in realms and rows.empty and db:
         # a database this file has but no day of prices read from it: a format this reader doesn't know (the chunked
         # one went unnoticed for 17 days)

@@ -59,6 +59,10 @@ The binding gate is gold, not the level: the pattern's tunnel opens about when t
   overridden by what his client reported), or disenchanted at **Forever's observed odds** (Wowhead's Forever
   disenchant counts for 31 items, `data/forever_disenchant_observed.json`; the Classic table only for the linen and
   wool pieces), mats valued at the AH lowest less the 5% cut. The better of the two per piece.
+  (Dec 26, 2026: the table has 32 items. Added Earthenweave Cuffs, item 254131: 62 disenchants on Wowhead Forever,
+  Illusion Dust 39, Greater Eternal Essence 20, Large Brilliant Shard 3. Runecloth Belt, 13856, refreshed from 969 to
+  Wowhead's 1,395: Dream Dust 1037, Lesser Eternal Essence 315, Small Brilliant Shard 42; its average counts are the
+  Dec 14 row's. The study's own numbers above are as run on Dec 14. `research/gaps-2026-12-25/tailoring.md`.)
 - **Odds:** a point every craft below yellow, then (grey - skill) / (grey - yellow) (the Classic rule; assumed for
   Forever). No step below a 40% chance. A 50c cost a craft stands in for the time to buy, click and sell.
 - **Search:** at every skill point, the recipe with the lowest expected net cost a point (`scripts/opt.py`), trainer
