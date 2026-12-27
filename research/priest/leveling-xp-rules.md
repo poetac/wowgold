@@ -41,6 +41,10 @@ Mob levels and quest data: Polestar's open `forever-db` (github.com/fitzforge/po
 - **Buffs on kills: +3% and +5% both show** (one level-46 mob at 51 paid 32, 33, 34 and 35: nothing, sleeping bag,
   Well Fed, both). **MEASURED**: the sleeping bag's 3% applies to kills as well as quests, and Well Fed is +5%.
 
+- **Dec 27, players' solo records (EG Link, `hyjal.md` section 6)**: equal level paid (5 x level + 45) x 1.08 at 55
+  to 59 (346 to 367), and below him Z fits one lower than the table above: **14 at 45-54, 15 at 55-59** (mean error
+  1.5%; Z = 16 misses by 2.7%). So at 56, 3 below pays about 77% and 5 below about 62%. **MEASURED** (players).
+
 ## 2. Dungeon and group kill XP
 - **In a five-player group inside a dungeon each player gets 0.175 of a solo kill for a normal mob and about 0.52
   for an elite** (three times a normal mob), before rested and buffs. **MEASURED** at 47 to 51 (Zul'Farrak twice,
@@ -82,8 +86,8 @@ Mob levels and quest data: Polestar's open `forever-db` (github.com/fitzforge/po
 - **Talented** (his other perk) moves talent points a level earlier per rank; it is not an XP perk. **SOURCED**.
 
 ## 5. Dungeon quest prerequisites (note 01)
-- **Commander Gor'shak (3981) needs only Disharmony of Flame (3906)** in both Forever databases; Disharmony of Fire
-  is a sibling. **SOURCED**, no recording. His own hand-in of 3906 settles it.
+- **Commander Gor'shak (3981) needs only Disharmony of Flame (3906)**; Disharmony of Fire is a sibling. **MEASURED**
+  Dec 27: players accepted it without 3907 (EG Link's recorded prerequisites, `hyjal.md` section 5).
 - **The Last Element (7201) also waits on 3906.** **SOURCED**.
 - **Warlord's Command (4903) needs Blood and Thunder (98325) handed in.** **MEASURED** (5 recorded players refused).
 - **Shards of the Felvine (5526) needs A Reliquary of Purity (5527)**, same NPC, Moonglade. **SOURCED**.
@@ -103,8 +107,9 @@ Mob levels and quest data: Polestar's open `forever-db` (github.com/fitzforge/po
   its mobs are 49 to 54, so by the table above it should not slip past 55), then Felwood's tail and Winterspring's
   quests up to level 56 (94,750). About 333,000 quest XP with his 3% against 407,800 needed; kills cover the rest
   (**ESTIMATE**). Quest XP is **SOURCED** (forever-db, quests on Polestar's Horde route).
-- **Mount Hyjal is a questing zone at 56 to 60 in Forever**: 93 solo quests, 370,000 XP, on Polestar's route at 57-59.
-  It is the fallback if the dungeon block runs short. RestedXP has no chapter for it.
+- **Mount Hyjal is a questing zone at 56 to 60 in Forever**: 97 Horde quests, 377,800 quest XP, about 600,000 with
+  kills (recorded players 56.5 to 59.5). Routed Dec 27 in `hyjal.md`; it gives the route about 285,000 of slack.
+  RestedXP has no chapter for it.
 - Azshara's leftovers paid him 20,000 XP an hour (**MEASURED**): leave them for the Blackmaw Hold trip.
 
 ## 7. Still unknown
