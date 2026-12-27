@@ -272,7 +272,7 @@ evidence notes with a stated measurement. Neither is our own reading. Wowhead's 
 per talent, and the fetch tool can serve stored copies: a per-rank number comes from the simulator data or his client.
 
 **Shadow questing (model, B-sim inputs). The numbers in this block were run on the Dec 25 sheet, which carried two
-world buffs (section 11); the rerun on his own stats is in section 11 and replaces them.**
+world buffs (section 12); the rerun on his own stats is in section 12 and replaces them.**
 - Cast to the kill: Mind Blast, Shadow Word: Pain, Devouring Plague, then Mind Flay / Mind Blast; Shadow Word: Death as
   the killing blow only (+3.4%). 28,180 kill XP/h against 27,040 for "two Flays then wand", 24,200 for "one Flay then
   wand" and 14-16.5k for wand-heavy: at his real spell power the gain over a light wand finish is 4% to 16%.
@@ -283,7 +283,7 @@ world buffs (section 11); the rerun on his own stats is in section 11 and replac
   +0.6%, Greater Arcane +0.5%, Lobster Stew +0.4%, Spotted Yellowtail +0.3%, Wizard Oil +0.3%, the whole kit +1.8%; wand dps, Spirit, armor 0%.
 - His build already has Meditation 3, Inner Focus, Shadow Focus 5 and Dark Inspiration 3; next points Mental Agility.
 
-**Holy (model, B-sim). The weights in this block used healing 400 and crit 16%, which were world buffs; section 11
+**Holy (model, B-sim). The weights in this block used healing 400 and crit 16%, which were world buffs; section 12
 has the rerun.**
 - Prayer of Mending (rank 3 at 60: 390 mana, 413 + 0.429 x healing, five heals, 10 s) and Penance (rank 4: 385 mana,
   3 x 850, 12 s) give about 8 healing per mana against Greater Heal's 3.8: on cooldown, top rank. A recast deletes the
@@ -304,7 +304,7 @@ has the rerun.**
 
 **Consumable rules (B-sim rulings; replaces rows in section 1).** One elixir per stat, the strongest; a scroll counts
 as its stat's elixir and cannot be used under Arcane Intellect (EV-0329); the five crit elixirs (Mongoose, Grizzly,
-Owl, Whale, Sages) are one aura and apply to spells, one counts: settled from the game data Dec 26 (section 11).
+Owl, Whale, Sages) are one aura and apply to spells, one counts: settled from the game data Dec 26 (section 12).
 Elixir of the Sages 13447 (+18 Int and Spirit, no crit; T) is not Elixir of Sages 250338 (2% crit). Well Fed from
 Sage's Tea and Lobster Stew lasts 15 minutes (T). Brilliant oils are in the data but not obtainable in phase 1 (section 3). Natural flasks (274273-274276,
 level 55) work only in Hyjal and the Barrow Deeps. The kit in `config/consumables.yaml` follows the owner's rule of
