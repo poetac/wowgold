@@ -1979,6 +1979,7 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   Mooncloth login. Artisan needs level 35 (trainer record; the client gives rank spells no level).
 - **Proposed (nothing spent before then)**: decide at Alchemy 225 with the study's script: go to 275 if the 7-day
   margin of the better transmute is 4g a cast or more. His call when Glas gets there.
+
 ## Dec 27, 2026: every approved finding and update applied
 - **His word** (thread "Apply all approved findings and updates", answering the coordinator's list of open items): "I
   say yes to all the ones besides the ones I need to confirm in game, which I'll do later".
