@@ -62,9 +62,9 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   bets, the War Chest or his gold goals, which still wait for his word.
 
 ## The plan as of Dec 25, 2026 (check new advice against this)
-- **Level 60**: about Jan 3 at his measured hours (the level bar's date is the one date); the route is dungeon-led
-  (Sunken Temple, Blackrock Depths, Blackmaw Hold, Dire Maul East, Lower Blackrock Spire) and he likes groups near
-  his questing zones.
+- **Level 60**: about Jan 3 at his measured hours (the level bar's date is the one date); the route (owner, Dec 26;
+  `research/priest/route-53-60.md`) is RestedXP to 56, then Sunken Temple, Blackrock Depths and Dire Maul East when a
+  group forms and Mount Hyjal's solo quests between runs, with Lower Blackrock Spire and Blackmaw Hold last.
 - **Gold**: no farming is needed to raid. Class training by level, then the raid kit's core in the week he first
   raids, are paid by questing, dungeons and a Mooncloth cast every 95 hours. Gold is a long-term goal (owner, Dec 19).
 - **Professions**: Enchanting stays at 225 until 60 (`capital.goals.professions_wait`). Tailoring goes to 300 on

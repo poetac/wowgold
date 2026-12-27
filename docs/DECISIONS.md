@@ -1800,3 +1800,12 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
 - **Undo**: delete `config/gear_watch.csv`: the watch writes nothing without it.
 - **Alternatives**: raising `tracking.max_hourly_items` to 5,000 (above); his Auctionator scans by suffix (only when he
   scans, no sales count).
+
+## 2026-12-26: the route from 56 puts Mount Hyjal ahead of Lower Blackrock Spire and Blackmaw Hold (owner)
+- **Owner**: "it would make sense to take a few diversions and knock out these high reward quests rather than waiting
+  until I hit 60 to do them"; he agreed to the order: RestedXP to 56, then Sunken Temple, Blackrock Depths and Dire Maul
+  East, Mount Hyjal alone between runs, Lower Blackrock Spire and Blackmaw Hold last.
+- **Why**: a quest handed in at 60 pays no XP; Hyjal's quests are solo and carry rewards he wears into raids. The three
+  dungeons give about 476,000 of the 795,000 XP from 56 to 60, Hyjal the rest (`research/priest/route-53-60.md`).
+- **Cost**: Lower Blackrock Spire's and Blackmaw Hold's quest XP (about 195,000) is lost if they wait until 60.
+- **Undo**: run them at 59 when a group forms and skip the same amount of Hyjal.
