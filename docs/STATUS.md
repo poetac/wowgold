@@ -73,7 +73,7 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-Open on the evening of Dec 27, each with its own thread: 221 (apply the approved findings, issues 168 and 220),
+Open on the evening of Dec 27, each with its own thread (221, the approved findings, merged that evening):
 222 (market clock by kind of good, addon) and 223 (remove merchant flips and bargains, addon 0.13.0).
 
 Merged on his word (owner, Dec 27: "Merge that and anything else now"): 218 (items a merchant refuses have no merchant
