@@ -1997,3 +1997,20 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Not changed**: the War Chest stays paused (`warchest_go`); RECORD_RULES v3 and the weekly factory run were already
   his since Dec 14; A3 was not on the list; the in-game checks stay his.
 - **Undo**: revert the PR; `research/decisions.jsonl` keeps the record either way.
+
+## Dec 27, 2026: the market clock (buy time, sell time, neutral) in the addon
+- **His ask**: buy consumables and gear at the low times of the day and week, sell what he gathers at the peaks, and
+  an indicator of whether he is playing in a buy time, a sell time or a neutral time.
+- **Measured** (research/studies/2026-12-27-buy-sell-clock.md): all five kinds he trades held in each of four left-out
+  weeks. Raid consumables run about 10% dearer Tuesday to Thursday evenings than Friday to Sunday middays; cloth, fish
+  and enchanting mats fetch 2 to 4% more at their best hours; gear is about 2% cheaper late at night. On his own month
+  of trades it would have been worth about 3g (1% of 466g traded): he already buys under-market listings, which beats
+  the clock. The weekday side rests on four weeks.
+- **Built**: `clock.py` rebuilds the pattern once a day from the last four weeks and re-tests it out of sample
+  (`learn/clock/114.json`, settings `market_clock`, `wowgold clock`); a kind that fails is "unknown", never a guess.
+  Addon 0.13.0 `Clock.lua`: a line at the top of the auction house panel, the minimap tooltip, `/gl clock`.
+- **Split** (Dec 27 evening, his "update everything before my next session"): the pipeline half (clock.py, the
+  `clock` field in the data file, `wowgold clock`) merged in PR 222 so the test build installed on his Mac has data to
+  show; older addons ignore the field. The addon half (Clock.lua, addon 0.13.0) waits for his in-game check (Dec 15
+  rule) in its own PR, combined in one test build with the flip removal (PR 223).
+- **Undo**: revert the PR.
