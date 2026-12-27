@@ -78,6 +78,10 @@ Dec 27: the Blinding Powder fix (items a merchant refuses have no floor; DECISIO
 
 Dec 27: the group XP rule in research/priest/leveling-xp-rules.md section 2 (docs only; 24-hour veto ends Dec 28,
 4 am Phoenix). Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
+
+- **208** (Dec 27, research only: raid thin spots, Kathris, the charm, Sonya, Onyxia fire resistance). 24-hour veto ends
+  Dec 28 about 2:30 am Phoenix; merge after that unless he says no.
+Otherwise none open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
 night's own work (181 to 196). Dec 26: gear watch (202). Dec 27, on his word ("merge anything open now"): 197, 198,
 199, 200, 201, 203, 204, 205, each brought up to date with main and the full suite run on the result (log, Dec 27).
 
