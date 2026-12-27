@@ -74,8 +74,8 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
 
 ## Open pull requests (keep this list true)
 Open on the evening of Dec 27, each with its own thread (221, the approved findings, merged that evening):
-222 (market clock by kind of good: the pipeline half merges on his "update everything", Dec 27; the addon
-half, Clock.lua, follows in its own PR after his in-game check) and 223 (remove merchant flips and bargains, addon 0.13.0).
+222 (market clock, pipeline half: merged Dec 27 on his "update everything"); the addon half, Clock.lua (addon
+0.13.0, its own PR), waits for his in-game check of the combined 0.13.0 test build and 223 (remove merchant flips and bargains, addon 0.13.0).
 
 Merged on his word (owner, Dec 27: "Merge that and anything else now"): 218 (items a merchant refuses have no merchant
 floor: the false Blinding Powder alerts), then 217, 208, 209, 212, 210, 211, 213, 214, 215 and 216, each brought up to

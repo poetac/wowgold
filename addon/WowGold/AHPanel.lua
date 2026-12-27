@@ -74,6 +74,7 @@ function P.BuyRows()
 	local rows = {}
 	local function after() P:Refresh() end
 	staleNote(rows, d)
+	if WG.Clock then WG.Clock.Rows(rows) end   -- buy, sell or neutral time (Clock.lua)
 	local nothing
 	local buys = WG.BuyList()
 	if WG.ChestPaused() then
