@@ -158,3 +158,15 @@ Each pattern lists the evidence (see launches.md / forever.md), how strongly it 
   +0.18, just over half; the week from Dec 16 (four days) fell to +0.03 and the reading went negative on Dec 18-19.
   That fall is the Dec 17 herb hotfix (flask herbs are in the group), not demand running out: the verdict date (Dec 30)
   reads a group whose supply changed. Analog: `analogs.yaml`, `events_2026_12_10_to_15`.
+
+## Dec 27, 2026 (weekly research): a yield change is a level shift; a buff to a new buyer is a spike (house 114)
+- **Doubling a gathering yield halves the price and keeps it there.** The Dec 17 herb hotfix: non-scarce herbs -43% in a
+  day, -60% by day 9, no recovery; the products followed over a week (potions and flasks -44%). The Classic
+  respawn_change prior (herbs -33% recovering half over three weeks) was too shallow and too quick to recover.
+- **An event type is only as narrow as its tags.** The same prior gave every scarce_material good -70% for a hotfix that
+  named them as excluded; they did not move, and the forecast read the prior's fade as a 40% rebound. When a hotfix
+  says what it leaves out, give it a type whose tags match.
+- **Difficulty nerfs, again, barely move prices**: the third raid nerf (Dec 16) moved raid goods -2% to -4%.
+- **A buff that opens a good to a new class of buyer** (Arcanum of Rapidity's haste now counting for casters, Dec 22)
+  priced its libram 10-20x in a day; sellers halved the peak within three days, and the enchant's other reagents did
+  not move. Expect a spike-and-halve, not a step, when a good gains buyers but its supply (a dungeon drop) is unchanged.

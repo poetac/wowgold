@@ -522,6 +522,26 @@ def apply_client_vendor(meta: dict[int, dict], store: Store) -> dict[int, dict]:
         row["sell_source"] = "addon"
         row["sell_seen"] = e.get("seen")
         meta[i] = row
+    return apply_no_vendor(meta, store)
+
+
+def apply_no_vendor(meta: dict[int, dict], store: Store) -> dict[int, dict]:
+    """Items a merchant won't buy at all (the client tables' NO_VENDOR_VALUE flag, `nv` in wago.py) have no merchant
+    floor, whatever price the tables, the API, the dataset or his own client give: GetItemInfo still returns the
+    table's SellPrice for them. Dec 27, 2026: Blinding Powder, 1s 25c by every source, refused by a merchant; 17 flip
+    alerts had told him to buy it under that. The price given is kept as `sell_was`."""
+    from .wago import client_items
+
+    for i, r in client_items(store).items():
+        if not r.get("nv"):
+            continue
+        row = dict(meta.get(i) or {"id": i})
+        if row.get("sell"):
+            row["sell_was"] = row["sell"]
+        row["sell"] = 0
+        row["sell_source"] = "client-db"
+        row["no_vendor"] = True
+        meta[i] = row
     return meta
 
 

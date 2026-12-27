@@ -73,6 +73,9 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
+Dec 27: the Blinding Powder fix (items a merchant refuses have no floor; DECISIONS.md, Dec 27), under the
+24-hour veto, window ends Dec 28 about 1 pm Phoenix (20:00 UTC). Before it: none open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
+
 Dec 27: the group XP rule in research/priest/leveling-xp-rules.md section 2 (docs only; 24-hour veto ends Dec 28,
 4 am Phoenix). Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
 night's own work (181 to 196). Dec 26: gear watch (202). Dec 27, on his word ("merge anything open now"): 197, 198,
@@ -180,6 +183,22 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 27: weekly research update (20261227-1951, 18 findings)
+- Data findings as the run made them, less three dropped by hand (the update file's header says why): the Dec 9 raid
+  study by tag (resist_nature, hyjal_raid, enchanting_mat, pre_raid_bis), daily movers and Forever-only goods (four of
+  the camp objects among them), first listings, two Pristine drop rates from his skinning log, raid_consumable drift.
+- Session findings: the Dec 17 herb hotfix gets its own event type (herbs fell twice as far as the prior, potions and
+  flasks followed, scarce goods did not move though the forecast still carried -70% for them and called a 40% rebound);
+  the Dec 22 Arcanum of Rapidity buff (haste for casters too, tooltip checked; Libram of Rapidity 40s to 3-8g) as a
+  calendar marker and a tracked good; a note for 1.60.2's cheaper camp objects.
+- Event studies: Dec 16 raid nerfs and Dec 17 herb hotfix (`research/history/scripts/dec17_events.py`, analogs.yaml).
+  C2 and LC3 Sunday readings in research/AGENDA.md. Winter Veil is left to its Jan 7 scoring.
+- Issue 168 (Dec 20 update) is still open; this run's update repeats none of its findings.
+- `pytest -q` with the data worktree present: 3 failures not from this change (no code or config here):
+  `test_forecast_shadow_v3` fails under full-suite load and passes alone (site/addon/WowGold_Data.lua differs), and
+  two `test_profpath` checks against the data branch's recipe table (Enchanting: Enchant Necklace - Healing Power;
+  Tailoring: 99 rows such as Novice Ardent's Sash and the Filigreed gowns). CI has no data worktree and skips them.
 
 ### Dec 27: every open PR merged (owner: "keep going - merge anything open now")
 - 205 (route order), 197 (leveling XP rules), 198 (life at 60, second pass), 203 (best in slot at 60), 204 (priest
