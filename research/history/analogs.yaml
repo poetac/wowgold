@@ -714,3 +714,41 @@ forever:
       named_goods: {n: 5, vs_control: 0.04, lo90: 0.02, hi90: 0.11}
       raid_tagged: {n: 238, vs_control: 0.01, lo90: -0.01, hi90: 0.03}
       reading: "small; healer and warrior tuning barely reached the auction house"
+  # Added 2026-12-27 (weekly research session): the calendar events of Dec 16-18 not covered yet. House 114, lowest
+  # listing (median over the window's hours), log change minus the control's (488 commodities with no raid, herb,
+  # potion, flask, enchanting, pre_raid_bis or scarce tag), 90% interval from resampling items. Percent = exp(log)-1.
+  # Reproduce: WOWGOLD_DATA=<copy of the data branch> python research/history/scripts/dec17_events.py
+  # winter-veil-2026 is left to its own scoring (research/studies/winter_veil_test.py, Jan 7).
+  events_2026_12_16_to_18:
+    made: '2026-12-27'
+    house: 114
+    raid_nerfs_dec16:
+      windows: {before: "Dec 16 06:00-18:00", after: "Dec 16 18:00 to Dec 18 01:00 (ends at the herb hotfix)"}
+      raid_tagged_not_herbs_or_potions: {n: 148, vs_control_pct: -2, lo90: -3, hi90: 0, supply_vs_control_pct: 4}
+      potions_flasks: {n: 57, vs_control_pct: -4, lo90: -9, hi90: 0, supply_vs_control_pct: -13}
+      resistance_goods: {n: 31, vs_control_pct: -4, lo90: -11, hi90: 0, supply_vs_control_pct: -13}
+      reading: "the third raid nerf moved prices a few percent at most, as the first two did; listings of potions thinned"
+    hotfix_dec17_herbs:
+      event: "hotfix-dec17-herbs (forum post 01:04 UTC Dec 18): herb nodes give twice the herbs (not scarce or zone
+        herbs), raid herbs a 1-3% bonus Black Lotus, mobs drop mana potions twice as often"
+      before: "Dec 17 06:00 to Dec 18 01:00"
+      vs_control_pct:   # day 1 = Dec 18 06:00-Dec 19 06:00; d2_3 = Dec 19-21; d5_6 = Dec 22-24; d8_9 = Dec 25-27 06:00
+        herbs_named: {n: 8, d1: -43, d2_3: -46, d5_6: -41, d8_9: -57, d8_9_lo: -66, d8_9_hi: -35, supply_d1: 97, supply_d8_9: 89}
+        herbs_other: {n: 27, d1: -43, d2_3: -54, d5_6: -51, d8_9: -64, d8_9_lo: -67, d8_9_hi: -57, supply_d1: 121, supply_d8_9: 43}
+        black_lotus: {d1: -41, d2_3: -44, d5_6: -48, d8_9: -61, supply_d8_9: 184}
+        scarce_other: {n: 13, d1: -5, d2_3: -4, d5_6: 2, d8_9: 1, d8_9_lo: -15, d8_9_hi: 30, death_lotus_d8_9: -74}
+        potions_flasks: {n: 57, d1: -23, d2_3: -33, d5_6: -34, d8_9: -44, d8_9_lo: -54, d8_9_hi: -38, supply_d8_9: 47}
+        mana_potions: {n: 4, d1: -33, d2_3: -47, d5_6: -44, d8_9: -58}
+      prior_respawn_change_pct: {farm_herb: {d1: -21, d2_3: -32, d8_9: -28}, scarce_material: {d1: -51, d8_9: -64}}
+      reading: "a doubled herb yield took herbs down about 45% in a day and 60% in nine days with no recovery, twice the
+        Classic prior's depth; the scarce goods it excluded did not move (the prior had them -64%); potions and flasks
+        followed over a week, to -44%. Supply doubled at once and stayed 40-90% up"
+  libram_of_rapidity_2026_12_22:
+    event: "hotfix-dec22-rapidity (no Blizzard note; tooltip of spell 22840 confirms 1% haste for head or legs)"
+    house: 114
+    made: '2026-12-27'
+    price_gold_min_med: {dec18: 0.49, dec19: 0.41, dec20: 0.33, dec21: 1.61, dec22: 7.42, dec23: 8.56, dec24: 5.49, dec25: 3.13, dec26: 4.00}
+    qty_avg: {dec18_20: "62-72", dec22_26: "78-112"}
+    pristine_black_diamond_gold: {dec18_21: "9.0-11.9", dec22_26: "8.9-12.2"}
+    reading: "a buff that opens a good to a new class of buyer priced it 10-20x within a day, then sellers halved the
+      peak in three days; the other reagents of the enchant did not move"
