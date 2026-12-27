@@ -1958,3 +1958,14 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Left for his word (addon)**: in game, the auction house panel's flip check asks the client (`Merchant.VendorPrice`),
   which still says 1s 25c; with the item gone from the synced flip list it is no longer put in front of him, but a
   bag item he holds could still be checked. Teaching the addon the refused list is an addon change.
+
+## Dec 27, 2026: every approved finding and update applied
+- **His word** (thread "Apply all approved findings and updates", answering the coordinator's list of open items): "I
+  say yes to all the ones besides the ones I need to confirm in game, which I'll do later".
+- **Applied**: all findings of research updates 20261220-1942 and 20261227-1951 (31) and R20261214-1827-03 (the wager
+  odds setting); the Dec 27 gold repricing (gold study section 9; training at 60 10g 8s in `capital.goals.gold.budget`);
+  the unchecked labels B2 and A2 of `research/gaps-2026-12-25/PROPOSALS.md`; D's one raid list (the gold study reads
+  `config/shopping.yaml`).
+- **Not changed**: the War Chest stays paused (`warchest_go`); RECORD_RULES v3 and the weekly factory run were already
+  his since Dec 14; A3 was not on the list; the in-game checks stay his.
+- **Undo**: revert the PR; `research/decisions.jsonl` keeps the record either way.

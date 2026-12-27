@@ -116,9 +116,7 @@ night's own work (181 to 196). Dec 26: gear watch (202). Dec 27, on his word ("m
 
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
-- [ ] **The wager odds correction in settings** (R20261214-1827-03: cap 90%, fill haircut 8%, already on by the
-      code's default): a bet setting, so it waits for his word. The other six older findings were decided Dec 20
-      under the 24-hour veto (Log, Dec 19).
+- [x] **The wager odds correction in settings** (R20261214-1827-03): applied Dec 27 on his yes (log, Dec 27).
 - [ ] **Install and check Goblin Ledger 0.12.0 and Goblin Scout 0.3.1 in game** (0.10.0 through 0.12.0 merged before
       any in-game test, on his word, Dec 25 and Dec 27): quit the game, then in his wowgold folder `git pull` and
       `bash mac/install.sh`, start the game, tick Goblin Scout again under AddOns. Checks: the 11 steps of the project's
@@ -147,12 +145,8 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       quantity goes there (or tell a session).
 - [ ] Optional: the private sync repository (docs/SYNC_REPO.md); friends' scans channel and webhooks
       (docs/FRIENDS.md); one look that no window flashes when the PC's tasks run.
-- [ ] **The prediction record's rules** (`research/studies/2026-12-15-record-grid.md`): today's v1 first speaks
-      about Feb-Mar 2028 and counts overlapping cards as separate votes; v2 about 2030. Recommended: `RECORD_RULES =
-      "v3"` (one line in `src/wowgold/predictions.py`) with the weekly card factory (`wowgold predict factory`,
-      README rule 16), which measures the coach's weekly sell-or-hold calls and first speaks about late May 2027 if it
-      starts Jan 11; the quarter-to-year cards stay graded one by one, their record NOT YET for years. A yes also
-      needs a weekly run inside Tuesday 10:00 to Wednesday 22:00 UTC (not scheduled yet).
+- [x] **The prediction record's rules**: v3 since his yes of Dec 14, with the weekly factory session scheduled
+      (Tuesdays 10:41 am Phoenix; it starts Jan 12). Listed as open until Dec 27 by mistake.
 - [ ] **A research update between Jan 1 and Jan 7** (any session: "run a research update"): the event finder reads the
       Dec 9 raids once Dec 31's data close, and the hourly tree drops the unlock's first hours after about Jan 7.
       The Dec 11 hotfix is not on the calendar yet (the shock finder proposes it): without it, that step folds into
@@ -166,9 +160,8 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] **Proposals from the Dec 26 gap pass that need his word** (`research/gaps-2026-12-25/PROPOSALS.md` holds the
       list with the evidence). Approved Dec 25 and applied in PR 200: the addon's disenchant rows for greens of item
       level 51 and up (A1); Auctionator's per-suffix rows on the data branch (C); class training at the healing
-      ranks only from 54 (B1: "I'll stick to healing ranks only now"). Still open: the deposit-rate wording in
-      settings (only the 8-hour rate is measured, B2), the disenchant skill-gate label (A2), gear in the game
-      through Auctionator (A3), and section D.
+      ranks only from 54 (B1: "I'll stick to healing ranks only now"). B2, A2 and D's raid list applied Dec 27 on his yes.
+      Still open: gear in the game through Auctionator (A3) and the rest of section D.
 - [ ] **One-minute checks only he can do** (each write-up in `research/gaps-2026-12-25/` ends with its list). The
       ones that move a plan: disenchant the next Earthenweave Cuffs he makes and one green of level 56+ (is there a
       skill gate at 225?); in Elderwild, Mount Hyjal, does Mez'dan offer "Threading a Solution"; the Legacy reset
@@ -183,6 +176,22 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 27: every approved finding and update applied (owner: "I say yes to all the ones besides the ones I need to confirm in game")
+- Research updates: all 13 findings of 20261220-1942 (issue 168) and all 18 of 20261227-1951 (issue 220) accepted and
+  applied with `wowgold research apply` (decisions.jsonl): the four Dec 9 raid priors, the herb hotfix's own event type,
+  the Rapidity hotfix marker, Winter Veil runup +9%, gifts confirmed, Hardcore dated Feb 4 23:00 UTC, 26 goods tracked,
+  Pristine Leather and Scale at 0%. Both issues closed by hand with the label taken off first (the apply workflow would
+  have run a second time on main).
+- Wager odds: R20261214-1827-03 applied (`wagers.kind_odds`: cap 90%, fill haircut 8%, what the code already did).
+  The War Chest stays paused.
+- RECORD_RULES v3 and the weekly factory run were already in place (his yes of Dec 14; the scheduled "weekly factory
+  cards" session, Tuesdays 10:41 am Phoenix, inside the freeze window): the open line here was stale.
+- Gold plan (gold study section 9): Mooncloth -1.5% a day, Felcloth ~1.7g, Malleable ~96g, Tailoring 231-300 ~213g,
+  class training at 60 10g 8s (settings: 54-60 now 19g 44s).
+- Labels (PROPOSALS B2, A2): the 2 h and 24 h deposit rates and Blackwater's fee read unchecked; the addon's "no skill
+  gate" comments read unchecked (comments only, no in-game change). D: the gold study prices a raid night from
+  `config/shopping.yaml`. A3 (gear through Auctionator) was not asked and stays open.
 
 ### Dec 27: weekly research update (20261227-1951, 18 findings)
 - Data findings as the run made them, less three dropped by hand (the update file's header says why): the Dec 9 raid
