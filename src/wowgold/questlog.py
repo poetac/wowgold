@@ -128,6 +128,10 @@ def clean_stats(raw) -> dict | None:
     sp = {SCHOOLS[s]: int(v) for s, v in _by_id(raw.get("sp")).items() if s in SCHOOLS and _num(v) is not None}
     if sp:
         out["spell_power"] = sp
+    # The addon's scan at logout stores a block of zeros (the client answers 0 for every stat while logging out).
+    # A character with no health is not a reading.
+    if out and not out.get("hp") and not out.get("mana"):
+        return None
     return out or None
 
 
@@ -299,7 +303,7 @@ def lines(ch: dict | None, inv: dict | None = None, now: float | None = None) ->
     st = ch.get("stats")
     if isinstance(st, dict):
         sp = st.get("spell_power") or {}
-        out.append(f"- **Sheet** (as worn and buffed; {_age(ch.get('statsAt'), now)}): "
+        out.append(f"- **Sheet** (as worn, world buffs and zone bonuses included; regen is mana a second; {_age(ch.get('statsAt'), now)}): "
                    + ", ".join(f"{k} {st[k]}" for k in ("int", "spi", "sta", "hp", "mana", "heal", "crit", "regen",
                                                         "regen_casting") if k in st)
                    + (f", shadow {sp['shadow']}" if "shadow" in sp else "") + ".")

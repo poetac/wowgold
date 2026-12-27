@@ -1,5 +1,7 @@
 # 05 — Healing priest gear, WoW: Forever (levels 52-60 and pre-raid at 60)
 
+> **Corrected Dec 25 (second pass):** `research/endgame/README.md` lists what in this note was wrong or guessed. Where they differ, that page wins.
+
 Researched 2026-12-25 for Edgarr (Undead Priest 52, Holy for dungeons; Tailoring 231, Enchanting 225; under 1g).
 
 ## READ THIS FIRST: how far the verification got

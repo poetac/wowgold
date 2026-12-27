@@ -1,5 +1,7 @@
 # 18: PvP for a priest in Forever (agent 18, 2026-12-25)
 
+> **Corrected Dec 25 (second pass):** `research/endgame/README.md` lists what in this note was wrong or guessed. Where they differ, that page wins.
+
 Owner, Dec 25: his goal at 60 is "regular raiding + pvp (as it becomes more fixed in updates)". Nothing in the README or
 notes 01-12 covered PvP; this note is the first pass.
 

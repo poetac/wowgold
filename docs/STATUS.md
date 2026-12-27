@@ -73,10 +73,24 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
+- **Gear watch** (branch `claude/project-thread-shuug7`, Dec 25 evening): under the 24-hour veto; may merge from Dec 26
+  10:15 pm Phoenix, or as soon as he says so.
 Dec 25: every PR open before that night is merged (152, 153, 158, 161, 166, 170, 176; log, Dec 25), and so is
 that night's own work (181 to 191).
 | PR | What | Waits on |
 |----|------|----------|
+| 205 | Route 53 to 60: the Dec 26 order (Hyjal ahead of Lower Spire and Blackmaw; research page, CLAUDE.md, DECISIONS) | 24-hour veto window, ends Dec 27 4:50 pm Phoenix |
+
+| 203 | Priest best in slot at 60, complete list (research only) | CI; 24-hour veto ends Dec 27, 10:50 am Phoenix |
+| 194 | Priest models rerun on his synced talents and sheet (research only) | CI; 24-hour veto ends Dec 26, 9:30 am Phoenix |
+| 204 | Priest-only quests page, `research/priest/class-quests.md` (research only) | CI; 24-hour veto ends Dec 27, 11 am Phoenix |
+
+| 199 | Priest gap pass: sheet healing explained, models on his own stats, talents, suffixes, Mongoose as the crit elixir | CI; 24-hour veto ends Dec 26, 6:00 pm Phoenix |
+| 193 | Level log repair (addon 0.11.1) and one Arcane potion on the raid list | its thread, CI |
+| 197 | Leveling XP rules measured: kill XP by level gap, dungeon share, rested and tent, dungeon quest prerequisites, zone order 53 to 56 | 24-hour veto, ends Dec 26 5:30 pm Phoenix |
+
+| 198 | Life at 60, second pass: `research/endgame/` (nine notes and a summary), the Forever systems checklist rewritten, raid readiness and gear config corrected (15-quest Onyxia chain, Reals cap 250, Tier 0.5 about 496g, Wild King -40%) | the 24-hour veto: merges after Dec 26, 6:30 pm Phoenix unless he says no |
+
 | 200 (opened Dec 26) | Gap-closing pass: gold and professions. Checked facts into `config/professions/*.yaml`, `income60.yaml`, the gold study and FOREVER-SYSTEMS; the planner's `quest` and `reputation` sources; `wowgold gear-search`; the Auctionator units fix. It now also carries three changes he approved on Dec 25 (6:35 pm Phoenix): the addon's disenchant rows for greens of item level 51 and up at Forever's observed odds (addon 0.11.3: his game shows it after `bash mac/install.sh` and a reload); Auctionator's prices kept by suffix on the data branch, with `gear-search --suffix`; class training budgeted at the healing ranks only from 54 | the 24-hour veto: it merges after Dec 26, 6:20 pm Phoenix, unless he says no (the three owner-approved changes do not wait on it) |
 
 193 and 195 merged on Dec 25 (the level log repair; the priest's buy list).
@@ -119,6 +133,8 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] **The wager odds correction in settings** (R20261214-1827-03: cap 90%, fill haircut 8%, already on by the
       code's default): a bet setting, so it waits for his word. The other six older findings were decided Dec 20
       under the 24-hour veto (Log, Dec 19).
+- [ ] **Install and check Goblin Ledger 0.11.2 (0.11.2 keeps the last good sheet at logout and stops counting set-bonus lines as an item's healing; it carries 0.10.0 and 0.11.0; PR 186 added the quest log and the rest of the
+
 - [ ] **Install and check Goblin Ledger 0.11.3 (0.11.3 only changes the disenchant numbers for greens of item level 51 and up; it carries 0.10.0 and 0.11.0; PR 186 added the quest log and the rest of the
       character, untested in game: after one login and `/reload`, a session runs `wowgold quests` and reads
       `sheetApi`) and Goblin Scout 0.3.1 in game** (merged Dec 25 before the in-game
@@ -183,6 +199,18 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 25 (evening): the gear watch, top ten pieces for every build, level and slot (thread "Rank best gear for every class")
+- **Asked** (owner): track the best gear for every class at every level, "not only BiS ... the top 10 items any player
+  might want for that slot per level", with "our eyes on that data more than any other gear".
+- **Done**: `config/gear_watch.csv` (every tradeable piece in a top ten for 25 builds, levels 1 to 60, each random
+  suffix apart) and `gearwatch.py`, which writes those pieces every hour on house 114 (`gear/` on the data branch,
+  docs/DATA.md) and is read with `wowgold gear-watch`. Blizzard's auctions do name the random suffix
+  (`item.bonus_lists`), which the project had taken as impossible to price; the collector dropped it.
+- **Weak**: stat weights come from the open-source Forever simulator at eleven levels, not from play; healers and
+  tanks from simple fights; effects on healing and tanking pieces are not scored.
+- **Next**: after two weeks of rows, "usual price" per suffix is real and cheap pieces can be called; whether the
+  lists are ever shared with other players is the owner's to say (they are not in this repository).
 
 ### Dec 26: Gap-closing pass: gold and professions
 Owner: "keep pushing to fill gaps in your knowledge ... fill ALL GAPS". Seven readers checked what we held against

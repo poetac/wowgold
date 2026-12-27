@@ -11,6 +11,8 @@ would cost, and the tested way back. The restore is exercised end to end by `tes
 | Code, config, research decisions (`research/decisions.jsonl`), `ledger/bets.yaml`, `placed_terms.yaml`, `exits.yaml` | `main` | every clone of `main` | yes: it is ordinary git |
 | Hourly rows of the tracked items (`hourly/`, 30 days) | data branch | `archive-YYYY-MM` releases (every item, every house, 30 days) | yes: `wowgold restore` |
 | Daily rows (`daily/`, kept for good) | data branch | backup bundles; the last 30 days also from the archive releases | yes for the last 30 days; older days only from a bundle |
+| Gear watch days (`gear/daily/`) | data branch | backup bundles | no (the archives keep no random suffix) |
+| Gear watch hourly rows (`gear/hourly/`) | data branch, 30 days | none | no |
 | Order-book shape (`learn/book/`), weekly intraday profile (`learn/intraday/`) | data branch | backup bundles; the last 30 days from the archives | yes for the last 30 days |
 | Forecasts and their scores, the paper record, the odds log, the Arena (`learn/`, `arena/`) | data branch | backup bundles only | **no**: a forecast made again today would know the answer |
 | The owner's decisions: wager Place/Skip (`ledger/wager_decisions.jsonl`), the inbox (`inbox/`), bug reports | data branch | backup bundles only | **no** |

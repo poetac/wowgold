@@ -108,6 +108,9 @@ function X.ScanStats()
 	if not s.int then return end
 	s.hp = num(call(G("UnitHealthMax"), "player"))
 	s.mana = num(call(G("UnitPowerMax"), "player", 0))
+	-- While logging out the client answers 0 for every stat (0.11.0 and 0.11.1 saved five such sheets over good
+	-- ones on Dec 25, 2026). A character with no health or no Intellect is not a reading: keep the last one.
+	if s.int == 0 or not s.hp or s.hp == 0 then api("stats", "zero"); return end
 	local _, armor = call(G("UnitArmor"), "player")
 	s.armor = num(armor)
 	s.heal = num(call(G("GetSpellBonusHealing")))
