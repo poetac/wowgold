@@ -16,7 +16,7 @@ the code relies on. If something breaks, re-check the sources first.
 - Profile: characters by `first-last` lowercase name, no realm segment.
 - Not available: realm/connected-realm index, WoW Token (Forever has no token), PvP seasons.
 
-AH rules (game): faction houses take **5%**, Blackwater **15%** with 5x deposit; minimum deposit 1c since Nov 17
+AH rules (game): faction houses take **5%** (measured on his sale mails), Blackwater **15%** with 5x deposit (guide, conquestcapped: unchecked); minimum deposit 1c since Nov 17
 (US); durations 2/8/24h; buyouts only; commodities fill cheapest first and **newest first at equal price**; seller gold
 arrives after ~60 minutes. Black Market: Madam Swyndle auctions rare items; **Mister Graphed** sells Scarce materials,
 Black Lotus and Arcane Crystal at fixed prices with no limit (Bartering legacy perk: -10%).

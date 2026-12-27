@@ -1987,6 +1987,34 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Not decided here**: the class-training table at 60 (two spells counted, the trainers list four healing ranks; his
   gold goal), `gear.py`'s Holy weights (a later code PR), the settings comment on Tailoring (PR 212's list waits for him).
 
+## Dec 27, 2026: every approved finding and update applied
+- **His word** (thread "Apply all approved findings and updates", answering the coordinator's list of open items): "I
+  say yes to all the ones besides the ones I need to confirm in game, which I'll do later".
+- **Applied**: all findings of research updates 20261220-1942 and 20261227-1951 (31) and R20261214-1827-03 (the wager
+  odds setting); the Dec 27 gold repricing (gold study section 9; training at 60 10g 8s in `capital.goals.gold.budget`);
+  the unchecked labels B2 and A2 of `research/gaps-2026-12-25/PROPOSALS.md`; D's one raid list (the gold study reads
+  `config/shopping.yaml`).
+- **Not changed**: the War Chest stays paused (`warchest_go`); RECORD_RULES v3 and the weekly factory run were already
+  his since Dec 14; A3 was not on the list; the in-game checks stay his.
+- **Undo**: revert the PR; `research/decisions.jsonl` keeps the record either way.
+
+## Dec 27, 2026: the market clock (buy time, sell time, neutral) in the addon
+- **His ask**: buy consumables and gear at the low times of the day and week, sell what he gathers at the peaks, and
+  an indicator of whether he is playing in a buy time, a sell time or a neutral time.
+- **Measured** (research/studies/2026-12-27-buy-sell-clock.md): all five kinds he trades held in each of four left-out
+  weeks. Raid consumables run about 10% dearer Tuesday to Thursday evenings than Friday to Sunday middays; cloth, fish
+  and enchanting mats fetch 2 to 4% more at their best hours; gear is about 2% cheaper late at night. On his own month
+  of trades it would have been worth about 3g (1% of 466g traded): he already buys under-market listings, which beats
+  the clock. The weekday side rests on four weeks.
+- **Built**: `clock.py` rebuilds the pattern once a day from the last four weeks and re-tests it out of sample
+  (`learn/clock/114.json`, settings `market_clock`, `wowgold clock`); a kind that fails is "unknown", never a guess.
+  Addon 0.13.0 `Clock.lua`: a line at the top of the auction house panel, the minimap tooltip, `/gl clock`.
+- **Split** (Dec 27 evening, his "update everything before my next session"): the pipeline half (clock.py, the
+  `clock` field in the data file, `wowgold clock`) merged in PR 222 so the test build installed on his Mac has data to
+  show; older addons ignore the field. The addon half (Clock.lua, addon 0.13.0) waits for his in-game check (Dec 15
+  rule) in its own PR, combined in one test build with the flip removal (PR 223).
+- **Undo**: revert the PR.
+
 ### Dec 27, 2026: merchant flips and bargains removed (addon 0.13.0)
 - **Why**: owner, Dec 27: "I've never actually seen a flip that I can execute in the time that it's active. It
   usually just research the normal value by the time I see it." Measured on a month of hourly snapshots
@@ -2002,6 +2030,6 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Kept**: the hourly record `learn/flips/` (`flipwatch.record`, `flips.margin`), `state/flips.json` (its suspect list
   still tells the addon which merchant prices to ask the client for), the merchant floor on tooltips and "vendor your
   N, don't post them" for what he holds.
-- **Not tried in his client**: the removal waits for his in-game check like other addon changes.
+- **Tried in his client**: Dec 27, the 0.13.0 build with the market clock ("i reloaded - i like the changes").
 - **Undo**: revert the PR.
 

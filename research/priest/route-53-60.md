@@ -5,6 +5,7 @@ also so they don't derail my efficient questing"; he plays 3 to 9 hours a day an
 near his questing zones. The readable plan is the project document "Priest route 53 to 60: quests and dungeons in
 order"; this page keeps the checked numbers under it. Grades as in `README.md` (**T** Forever tooltip, **B** guide,
 **OWN** his records), plus **F** = ForeverDB (`foreverdb.net/quest/<id>`), recorded by players in Forever.
+Healing these dungeons (dispels, dangerous pulls and bosses, mana, drops to roll on): `dungeons-healer.md` (Dec 27).
 
 ## Dec 27: Mount Hyjal routed (`hyjal.md`; proposed, 24-hour veto)
 Hyjal is about 600,000 XP (97 Horde quests, 377,800 quest XP with his 3%, plus kills: recorded Horde players went 56.5

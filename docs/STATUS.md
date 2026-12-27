@@ -73,38 +73,13 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-- Merchant flips and bargains removed (addon 0.13.0, thread "Rethink the auction flip strategy"): on his word
-  (decision card, Dec 27); waits for his in-game check of the addon. Log, Dec 27.
+Open on the evening of Dec 27: 225 (the market clock's addon half, Clock.lua, addon 0.13.0), after his in-game check
+of the combined build ("i reloaded - i like the changes"). Merged that evening: 221 (approved findings), 222 (the
+market clock's pipeline half) and 223 (merchant flips and bargains removed, addon 0.13.0).
 
-Dec 27: the Blinding Powder fix (items a merchant refuses have no floor; DECISIONS.md, Dec 27), under the
-24-hour veto, window ends Dec 28 about 1 pm Phoenix (20:00 UTC). Before it: none open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
-
-Dec 27: the group XP rule in research/priest/leveling-xp-rules.md section 2 (docs only; 24-hour veto ends Dec 28,
-4 am Phoenix). Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
-
-- **208** (Dec 27, research only: raid thin spots, Kathris, the charm, Sonya, Onyxia fire resistance). 24-hour veto ends
-  Dec 28 about 2:30 am Phoenix; merge after that unless he says no.
-Otherwise none open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
-
-Open: **209** (Forever news catch-up, docs only; 24-hour veto ends Dec 28, 2:00 am Phoenix). Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
-
-- Dec 27 overnight: gold at 60 recheck (research text only; `research/gaps-2026-12-25/gold60-recheck-2026-12-27.md`),
-  under the 24-hour veto: merges after Dec 28 ~2 am Phoenix unless he says no.
-
-- Dec 27: one answer per fact, the consistency pass (`research/consistency-2026-12-27.md`; docs only), under the
-  24-hour veto: merges after Dec 28 about 3 am Phoenix unless he says no.
-None open on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
-
-- 210 (Dec 27): the mage's Alchemy 225 -> 275 priced (study + docs only); 24-hour window ends Dec 28, 2:30 am Phoenix.
-
-Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
-
-- PR 211, Mount Hyjal in the 56-60 route (`research/priest/hyjal.md`, route and XP-rule pages): research only, 24-hour veto
-  ends Dec 28 about 2 am Phoenix; merge then unless he says no.
-
-None open before it on Dec 27. Dec 25: every PR open before that night merged (152, 153, 158, 161, 166, 170, 176), and that
-night's own work (181 to 196). Dec 26: gear watch (202). Dec 27, on his word ("merge anything open now"): 197, 198,
-199, 200, 201, 203, 204, 205, each brought up to date with main and the full suite run on the result (log, Dec 27).
+Merged on his word (owner, Dec 27: "Merge that and anything else now"): 218 (items a merchant refuses have no merchant
+floor: the false Blinding Powder alerts), then 217, 208, 209, 212, 210, 211, 213, 214, 215 and 216, each brought up to
+date with main and the full suite run on the result. Earlier: everything open on Dec 25 and Dec 27 morning (log).
 
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
@@ -141,9 +116,7 @@ night's own work (181 to 196). Dec 26: gear watch (202). Dec 27, on his word ("m
 
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
-- [ ] **The wager odds correction in settings** (R20261214-1827-03: cap 90%, fill haircut 8%, already on by the
-      code's default): a bet setting, so it waits for his word. The other six older findings were decided Dec 20
-      under the 24-hour veto (Log, Dec 19).
+- [x] **The wager odds correction in settings** (R20261214-1827-03): applied Dec 27 on his yes (log, Dec 27).
 - [ ] **Install and check Goblin Ledger 0.12.0 and Goblin Scout 0.3.1 in game** (0.10.0 through 0.12.0 merged before
       any in-game test, on his word, Dec 25 and Dec 27): quit the game, then in his wowgold folder `git pull` and
       `bash mac/install.sh`, start the game, tick Goblin Scout again under AddOns. Checks: the 11 steps of the project's
@@ -172,12 +145,8 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       quantity goes there (or tell a session).
 - [ ] Optional: the private sync repository (docs/SYNC_REPO.md); friends' scans channel and webhooks
       (docs/FRIENDS.md); one look that no window flashes when the PC's tasks run.
-- [ ] **The prediction record's rules** (`research/studies/2026-12-15-record-grid.md`): today's v1 first speaks
-      about Feb-Mar 2028 and counts overlapping cards as separate votes; v2 about 2030. Recommended: `RECORD_RULES =
-      "v3"` (one line in `src/wowgold/predictions.py`) with the weekly card factory (`wowgold predict factory`,
-      README rule 16), which measures the coach's weekly sell-or-hold calls and first speaks about late May 2027 if it
-      starts Jan 11; the quarter-to-year cards stay graded one by one, their record NOT YET for years. A yes also
-      needs a weekly run inside Tuesday 10:00 to Wednesday 22:00 UTC (not scheduled yet).
+- [x] **The prediction record's rules**: v3 since his yes of Dec 14, with the weekly factory session scheduled
+      (Tuesdays 10:41 am Phoenix; it starts Jan 12). Listed as open until Dec 27 by mistake.
 - [ ] **A research update between Jan 1 and Jan 7** (any session: "run a research update"): the event finder reads the
       Dec 9 raids once Dec 31's data close, and the hourly tree drops the unlock's first hours after about Jan 7.
       The Dec 11 hotfix is not on the calendar yet (the shock finder proposes it): without it, that step folds into
@@ -191,9 +160,8 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
 - [ ] **Proposals from the Dec 26 gap pass that need his word** (`research/gaps-2026-12-25/PROPOSALS.md` holds the
       list with the evidence). Approved Dec 25 and applied in PR 200: the addon's disenchant rows for greens of item
       level 51 and up (A1); Auctionator's per-suffix rows on the data branch (C); class training at the healing
-      ranks only from 54 (B1: "I'll stick to healing ranks only now"). Still open: the deposit-rate wording in
-      settings (only the 8-hour rate is measured, B2), the disenchant skill-gate label (A2), gear in the game
-      through Auctionator (A3), and section D.
+      ranks only from 54 (B1: "I'll stick to healing ranks only now"). B2, A2 and D's raid list applied Dec 27 on his yes.
+      Still open: gear in the game through Auctionator (A3) and the rest of section D.
 - [ ] **One-minute checks only he can do** (each write-up in `research/gaps-2026-12-25/` ends with its list). The
       ones that move a plan: disenchant the next Earthenweave Cuffs he makes and one green of level 56+ (is there a
       skill gate at 225?); in Elderwild, Mount Hyjal, does Mez'dan offer "Threading a Solution"; the Legacy reset
@@ -216,6 +184,23 @@ hour once the addon update syncs.
   Sell flips are gone (addon 0.13.0); the hourly record stays. DECISIONS.md, Dec 27.
 - Speed-free edges named to him instead: Mooncloth, buying what he needs at cheap hours with Auctionator max prices,
   posting 8 am-4 pm, selling where dear.
+
+### Dec 27: every approved finding and update applied (owner: "I say yes to all the ones besides the ones I need to confirm in game")
+- Research updates: all 13 findings of 20261220-1942 (issue 168) and all 18 of 20261227-1951 (issue 220) accepted and
+  applied with `wowgold research apply` (decisions.jsonl): the four Dec 9 raid priors, the herb hotfix's own event type,
+  the Rapidity hotfix marker, Winter Veil runup +9%, gifts confirmed, Hardcore dated Feb 4 23:00 UTC, 26 goods tracked,
+  Pristine Leather and Scale at 0%. Both issues closed by hand with the label taken off first (the apply workflow would
+  have run a second time on main).
+- Wager odds: R20261214-1827-03 applied (`wagers.kind_odds`: cap 90%, fill haircut 8%, what the code already did).
+  The War Chest stays paused.
+- RECORD_RULES v3 and the weekly factory run were already in place (his yes of Dec 14; the scheduled "weekly factory
+  cards" session, Tuesdays 10:41 am Phoenix, inside the freeze window): the open line here was stale.
+- Gold plan (gold study section 9): Mooncloth -1.5% a day, Felcloth ~1.7g, Malleable ~96g, Tailoring 231-300 ~213g,
+  class training at 60 10g 8s (settings: 54-60 now 19g 44s).
+- Labels (PROPOSALS B2, A2): the 2 h and 24 h deposit rates and Blackwater's fee read unchecked; the addon's "no skill
+  gate" comments read unchecked (comments only, no in-game change). D: the gold study prices a raid night from
+  `config/shopping.yaml`. A3 (gear through Auctionator) was not asked and stays open.
+
 ### Dec 27: weekly research update (20261227-1951, 18 findings)
 - Data findings as the run made them, less three dropped by hand (the update file's header says why): the Dec 9 raid
   study by tag (resist_nature, hyjal_raid, enchanting_mat, pre_raid_bis), daily movers and Forever-only goods (four of

@@ -48,10 +48,10 @@ events:
     name: Hardcore ruleset launches
     short: the Hardcore launch
     type: hardcore_launch
-    start: 2027-01-20T00:00:00Z
-    window_days: 45
-    confidence: announced
-    notes: 'Blizzard: "sometime after launch", winter slot, no date (checked Nov 28). Parts of each update unlock 1-3 months in (Zierhut to IGN), so Jan-Feb fits. Separate economy (houses 112/115/118); on Normal it may pull players away at first, while dead Hardcore characters can transfer to other rulesets (PvP named; Normal not confirmed).'
+    start: '2027-02-04T23:00:00Z'
+    window_days: 0
+    confidence: confirmed
+    notes: 'Blizzard news 24319210 (Dec 2026): live Feb 4, 2027 at 3:00 pm PST (23:00 UTC). Own houses (112/115/118). Dead characters can move to any other ruleset (PvP named; faction and ruleset balance limits). Self-Found characters cannot mail, trade or use the auction house. Legacy points from other rulesets do not carry into Hardcore. On Normal it may pull players away at first.'
 
   - id: spring-2027
     name: Spring 2027 raids - a 10- and a 20-player raid (estimated four months after the Dec 9 raids)
@@ -97,7 +97,7 @@ events:
     type: winter_veil_gifts
     start: '2026-12-25T08:00:00Z'
     end: '2027-01-02T14:00:00Z'
-    confidence: estimated
+    confidence: confirmed
     source: https://www.wowhead.com/forever/guide/lotr-a-collectors-guide-to-wow-forever-34946
     notes: "New supply of four Bind on Use pets (Gaily Wrapped Present, level 20+, one per character) and six tradeable holiday recipes (Special Gift). The hour is unknown (midnight Pacific assumed). No price assumption yet: the tracked items give next year's event study its data."
   - id: lunar-festival-2027
@@ -271,11 +271,19 @@ events:
   - id: hotfix-dec17-herbs
     name: 'Hotfix: herb nodes give twice the herbs, raid herbs 1-3% bonus Black Lotus, mobs drop mana potions twice as often'
     short: the Dec 17 herb hotfix
-    type: respawn_change
+    type: herb_yield_change
     start: '2026-12-18T01:00:00Z'
     confidence: confirmed
     notes: 'Forum post 01:04 UTC Dec 18 (Dec 17 hotfixes); prices broke at the 01:32 UTC snapshot. Not scarce or zone/quest herbs. Bonus Black Lotus from Gromsblood, Golden Sansam, Dreamfoil, Mountain Silversage, Plaguebloom, Icecap, Black Lotus, Demonsage, Marefoil. Blizzard: to lower prices of raid consumables. Follows the Dec 11 recipe cut.'
     source: https://us.forums.blizzard.com/en/wow/t/wow-forever-hotfixes-december-17-2026/2403040/28
+  - id: hotfix-dec22-rapidity
+    name: 'Hotfix: Arcanum of Rapidity gives 1% haste (spells too); some consumable and item procs lose spell-power scaling'
+    short: the Dec 22 Rapidity hotfix
+    type: market_rule
+    start: '2026-12-22T00:00:00Z'
+    confidence: estimated
+    notes: 'No Blizzard note (the hotfix article ends Dec 18). Tooltip of spell 22840 confirms 1% haste. Proc list from fan sites, unchecked: Shadow Oil, Frost Oil, Dragonbreath Chili, Arcane Infused Gem, item and set procs. House 114: Libram of Rapidity 33-49s (Dec 18-20) to 7-8.5g (Dec 22-23), 3-4g (Dec 25-26). Hour estimated from the daily rows (market day Dec 21 already 1.6g).'
+    source: https://www.wowhead.com/forever/news/arcanum-of-rapidity-enchant-buffed-for-casters-in-wow-forever-hotfix-384328
 recurring:
   - id: weekly-reset
     name: Weekly reset (raid lockouts)

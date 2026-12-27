@@ -1,0 +1,72 @@
+King Gordok L62-62 hp41k d1: Sunder Armorx5; Mortal Strikex4; War Stompx2[stunned]; Berserker Chargex1;
+Prince Tortheldrin L61-61 hp44k d1: Thrashx3; Arcane Blastx2; Whirlwindx1; Counterspellx1[interrupted]; Dispel Magicx1;
+Immol'thar L61-61 hp53k d1: Eye of Immol'tharx7; Tramplex5; Infected Bitex4[Disease]; Portal of Immol'tharx4; Enragex1;
+Eye of Immol'thar L61-61 hp0k d0: Eye of Immol'tharx29;
+Gordok Reaver L58-61 hp21k d15: Sunder Armorx40; Cleavex35; Mortal Strikex28;
+Captain Kromcrush L61-61 hp40k d1: Mortal Cleavex3; Intimidating Shoutx1[fleeing]; Retaliationx1; Call Reaversx1;
+Arcane Aberration L59-60 hp13k d15: Arcane Boltx98; Mana Burnx15;
+Residual Monstrosity L59-60 hp26k d2: Arcane Boltx36; Summon Mana Burstsx2; Arcane Blastx2;
+Magister Kalendris L60-60 hp37k d1: Mind Blastx24; Dominate Mindx6[Magic/charmed]; Mind Flayx2[ensnared]; Shadowformx1;
+Illyanna Ravenoak L60-60 hp30k d1: Multi-Shotx4; Concussive Shotx4[Magic/ensnared]; Volleyx2; Immolation Trapx1;
+Tendris Warpwood L60-60 hp48k d1: Tramplex3; Grasping Vinesx2[Magic/rooted]; Uppercutx1;
+Massive Geyser L60-60 hp4k d1: Waterx5;
+Ferra L60-60 hp21k d1: Chargex9[stunned]; Maulx1;
+Cadaverous Worm L60-60 hp0k d16:
+Mana Burst L59-60 hp0k d0: Arcane Explosionx44[Magic];
+Arcane Torrent L59-60 hp30k d2: Forked Lightningx30; Lightning Cloudx2;
+Arcane Feedback L59-60 hp3k d6: Lightning Shieldx8[Magic];
+Isalien L60-60 hp43k d1: Shootx8; Netx2[rooted]; Multi-Shotx2; Starshardsx2; Regrowthx2[Magic]; Call Petx1;
+Empyrean L60-60 hp21k d1: Thrashx3; Sundering Cleavex3; Rakex3[bleeding]; Enragex1;
+Gordok Captain L59-60 hp26k d5: Fearx15[Magic/fleeing]; Shadow Shockx15; Dark Strikex10; Demoralizing Shoutx8;
+Gordok Warlock L59-60 hp21k d12: Shadow Boltx78; Immolatex74[Magic]; Banishx24[Magic/banished]; Curse of Tonguesx16[Curse];
+Cho'Rush the Observer L60-60 hp34k d1: Fireballx9; Arcane Explosionx2[Magic]; Frost Novax1[Magic/rooted]; Bloodlustx1[Magic];
+Doomguard Minion L59-60 hp5k d12: Cripplex16[Magic/ensnared]; War Stompx15[stunned]; Rain of Firex14;
+Wandering Eye of Kilrogg L60-60 hp0k d0:
+Petrified Treant L57-59 hp12k d0:
+Ironbark Protector L57-59 hp25k d8: Tramplex28; Knock Awayx12; Entangling Rootsx1[rooted];
+Eldreth Sorcerer L58-59 hp12k d2: Chain Lightningx16; Starshardsx2; Polymorphx1[Magic/polymorphed];
+Eldreth Spectre L58-59 hp12k d16: Dispel Magicx18[Magic]; Dark Offeringx7; Greater Invisibilityx1[6];
+Eldreth Phantasm L58-59 hp12k d6: Shrinkx10[Curse]; Call of the Gravex4[Curse];
+Rotting Highborne L58-59 hp5k d4:
+Mana Remnant L57-59 hp12k d25: Chain Lightningx109; Blinkx18;
+Gordok Mastiff L57-59 hp5k d21: Rendx37[bleeding]; Tendon Ripx20[ensnared];
+Guard Fengus L59-59 hp33k d1: Enragex1; Knock Awayx1; Strikex1; Shield Chargex1;
+Guard Slip'kik L59-59 hp33k d1: Strikex2; Enragex1; Knock Awayx1; Shield Bashx1[interrupted]; Shield Chargex1;
+Guard Mol'dar L59-59 hp33k d1: Enragex1; Strikex1; Shield Chargex1;
+Warpwood Guardian L57-58 hp12k d22: Regrowthx96[Magic]; Pummelx33[interrupted]; Head Crackx32;
+Warpwood Stomper L57-58 hp12k d11: War Stompx26[stunned];
+Eldreth Seether L58-58 hp12k d1: Crimson Furyx2[Magic]; Enragex1;
+Eldreth Apparition L57-58 hp12k d7: Frostboltx113[Magic/ensnared]; Frost Armorx15[Magic]; Chains of Icex14[Magic/rooted]; Cone of Coldx10[Magic];
+Eldreth Spirit L57-58 hp12k d9: Ribbon of Soulsx32; Banshee Shriekx29[Magic/silenced];
+Skeletal Highborne L57-58 hp5k d8: Sunder Armorx26;
+Alzzin the Wildshaper L58-58 hp57k d3: Witherx20[Disease]; Enervatex10[Poison]; Thornsx8[Magic]; Wild Regenerationx6[Magic]; Vicious Bitex4; Dire Wolf Formx4; Tree Formx3; Manglex2;
+Death Lash L57-58 hp24k d9:
+Eldreth Darter L58-58 hp12k d1: Mana Burnx3; Power Word: Shieldx1[Magic];
+Gordok Brute L57-58 hp20k d9: Bruising Blowx11; Uppercutx10; Backhandx9[stunned]; Enragex9;
+Gordok Mage-Lord L57-58 hp20k d8: Frostboltx55[Magic/ensnared]; Bloodlustx17[Magic]; Flamestrikex15; Polymorphx12[Magic/polymorphed]; Fire Blastx12;
+Carrion Swarmer L57-58 hp1k d10: Venom Stingx1[Poison];
+Zevrim Thornhoof L57-57 hp31k d3: Intense Painx10[Magic]; Sacrificex10;
+Hydrospawn L57-57 hp39k d3: Submersionx25[Magic]; Massive Geyserx12; Riptidex7[Magic/disarmed]; Summon Hydrolingx3;
+Lethtendris L57-57 hp31k d3: Immolatex16[Magic]; Void Boltx8; Enlargex5[Magic]; Shadow Bolt Volleyx3; Curse of Tonguesx2[Curse]; Curse of Thornsx2[Curse];
+Hydroling L57-57 hp0k d6:
+Pusillin L57-57 hp23k d3: Fireballx19; Blast Wavex5[incapacitated]; Fire Blastx3; Spirit of Runn Tumx3;
+Wildspawn Satyr L55-56 hp11k d14: Strikex24; Battle Shoutx18; Hamstringx17[ensnared]; Enragex14;
+Wildspawn Betrayer L55-56 hp11k d7: Shootx18; Knockdownx12[stunned]; Shadow Shotx8; Exploding Shotx3;
+Wildspawn Felsworn L55-56 hp11k d10: Shadow Boltx28; Shadow Word: Painx10[Magic]; Shadow Shieldx10[Magic]; Chaotic Focusx7[Magic]; Fearx2[Magic/fleeing];
+Wildspawn Shadowstalker L56-56 hp11k d19: Backstabx1;
+Wildspawn Hellcaller L56-56 hp11k d7: Fireballx28; Rain of Firex2;
+Alzzin's Minion L56-56 hp0k d60:
+Warpwood Tangler L55-56 hp11k d22: Lightning Boltx72; Entangling Rootsx62[Magic/rooted];
+Warpwood Crusher L56-56 hp22k d26: Crush Armorx85; Tramplex46;
+Fel Lash L56-56 hp22k d14: Arcane Boltx129; Arcane Explosionx35[Magic];
+Wildspawn Imp L56-56 hp5k d50: Fire Blastx80;
+Pimgib L56-56 hp11k d3: Fireballx12; Flame Buffetx6[Magic]; Blast Wavex2[incapacitated];
+Warpwood Treant L54-55 hp10k d38: Strikex85; Vicious Rendx73[bleeding]; Knockdownx69[stunned];
+Highborne Summoner L55-55 hp0k d14: Fireballx82; Fire Blastx11; Frost Novax1[Magic/rooted];
+Phase Lasher L54-55 hp21k d23: Shadow Bolt Volleyx36; Fireball Volleyx16; Slowx10[Magic/ensnared]; Ice Novax6[Magic/rooted]; Thorn Volleyx5[stunned];
+Whip Lasher L54-54 hp2k d149: Lash of Painx163;
+Deer L5-5 hp0k d2:
+Squirrel L1-1 hp0k d10:
+Rat L1-1 hp0k d98:
+Roach L1-1 hp0k d94:
+Frog L1-1 hp0k d4:

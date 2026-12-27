@@ -333,6 +333,12 @@ into `ledger/accountant/` and `ledger/accountant_days.json` (below); `rates.py` 
   distance of the lowest buyout from that item's market-day median (below 0: a cheaper hour to buy), units sold and
   newly listed per hour, snapshots; the market (`scope` = `market`, `key` = hour of week `w000`..`w167`, Monday 0)
   with the pooled deviation and units sold and listed per hour summed over the liquid items.
+- `clock/<house>.json` (derived; rebuilt once a day by the learn step, `clock.refresh`): the market clock. Per kind
+  of good (consumables, gear, cloth, fish, enchanting): its side (buy or sell), the goods read, `s` 168 scores in
+  tenths of a percent by UTC hour of the week (Monday 00:00 UTC first; hour-of-day plus day-of-week profile in Phoenix
+  time, each good's price against its own 7-day centred median, weighted by gold traded a day), `hours`/`days` the
+  two profiles, `weeks` the left-out weeks' results, `ok` whether it passed them (only those go to the addon as
+  `clock`). `wowgold clock` prints it; research/studies/2026-12-27-buy-sell-clock.md.
 - `flips/<house>/<YYYY-MM>.csv` (derived, kept for good; primary house, every item): each hourly snapshot's merchant
   flips (`snapshot.merchant_flips`, trusted merchant prices, not the suspect ones): `ts, item, name, vendor, cheapest,
   units, listings, profit`; a snapshot with none leaves one row with item 0, so the history also counts the looks.

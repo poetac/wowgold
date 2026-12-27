@@ -580,6 +580,26 @@ def cmd_training(a) -> int:
     return 0
 
 
+def cmd_clock(a) -> int:
+    """The market clock: per kind of good, its buy or sell hours and whether they held in the left-out weeks."""
+    from . import clock
+    from .config import Paths, Settings
+    from .store import Store
+    from datetime import datetime, timezone
+    p = Paths()
+    store, s = Store(p.data, p.cache), Settings.load(p)
+    now = datetime.now(timezone.utc)
+    if a.rebuild:
+        hourly = store.load_hourly(s.primary_house, days=int(s.get("market_clock.days", 28)), end=now,
+                                   columns=["n", "min", "mkt", "sold_sure", "gap_h"])
+        c = clock.build(hourly, store.load_items_meta(), now, tz_hours=int(s.get("market_clock.tz_hours", -7)),
+                        threshold=float(s.get("market_clock.threshold", 0.02)), min_gain=float(s.get("market_clock.min_gain", 0.01)))
+    else:
+        c = store.read_json(f"learn/clock/{s.primary_house}.json", None)
+    print("\n".join(clock.describe(c)))
+    return 0
+
+
 def cmd_gear_watch(a) -> int:
     """The watched gear on the auction house now, each random suffix apart (gearwatch.py)."""
     from . import gearwatch as gw
@@ -922,6 +942,10 @@ def main(argv: list[str] | None = None) -> int:
     gw.add_argument("--top", type=int, default=40)
     gw.add_argument("--house", type=int, help="default: the primary house")
     gw.set_defaults(fn=cmd_gear_watch)
+    ck = sub.add_parser("clock", help="the market clock: buy, sell or neutral hours by kind of good, and how they "
+                                       "held in the left-out weeks")
+    ck.add_argument("--rebuild", action="store_true", help="rebuild from the hourly rows instead of reading the stored one")
+    ck.set_defaults(fn=cmd_clock)
     sub.add_parser("training", help="what class training costs to 60, from the trainer's window the addon read") \
         .set_defaults(fn=cmd_training)
     gs = sub.add_parser("gear-search", help="gear and weapons listed on the auction house, by slot, type and level "

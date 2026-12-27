@@ -1,0 +1,93 @@
+Lord Victor Nefarius L63-63 hp547k d0: Chromatic Chaosx11[Magic];
+Lord Valthalak L63-63 hp321k d2: Shadow Staffx42; Shadow Wrathx30; Summon Spectral Assassinx16; Shadow Bolt Volleyx2;
+Gyth L62-62 hp69k d11: Flame Breathx27; Corrosive Acid Breathx18; Knock Awayx12; Summon Rend Blackhandx11; Freezex10[Magic/stunned];
+General Drakkisath L62-62 hp173k d12: Flamestrikex146; Cleavex71; Thunderclapx62[Magic/ensnared]; Pierce Armorx61; Conflagrationx48; Ragex42;
+Rage Talon Captain L62-62 hp41k d28: Arcing Smashx136; Mortal Strikex72; Knock Awayx42;
+Warchief Rend Blackhand L62-62 hp69k d11: Whirlwindx16; Cleavex13; Mortal Strikex10;
+The Beast L62-62 hp173k d12: Fireballx102; Berserker Chargex77; Immolatex58[Magic]; Fire Blastx57; Flamebreakx50; Terrifying Roarx35[fleeing];
+Blackhand Elite L60-61 hp33k d123: Backhandx238[stunned]; Strikex184; Head Crackx100; Suicidex22;
+Blackhand Assassin L60-61 hp33k d96: Gougex136[incapacitated]; Slice and Dicex85; Suicidex11; Backstabx9;
+Blackhand Iron Guard L60-61 hp26k d133: Shield Slamx325[stunned]; Shield Wallx58;
+Rage Talon Dragon Guard L60-61 hp40k d83: Shield Slamx187[stunned]; Sunder Armorx185; Cleavex162;
+Rage Talon Fire Tongue L60-61 hp40k d34: Flame Buffetx309[Magic]; Fire Blastx117; Fire Novax68;
+Goraluk Anvilcrack L61-61 hp17k d11: Strikex11; Backhandx9[stunned]; Head Crackx3;
+Overlord Wyrmthalak L60-60 hp48k d7: Cleavex16; Sweeping Slamx10; Demoralizing Shoutx9;
+Gizrul the Slavener L60-60 hp43k d7: Infected Bitex13[Disease]; Enragex5; Fatal Bitex1;
+Urok Doomhowl L60-60 hp34k d4: Strikex14; Rendx14[bleeding]; Intimidating Roarx6[fleeing];
+Warosh L60-60 hp5k d0: Warosh Ticklex329; Warosh's Transformx8;
+Pyroguard Emberseer L60-60 hp52k d11: Flame Buffetx19[Magic]; Fire Novax10;
+Blackhand Dreadweaver L59-60 hp19k d145: Shadow Boltx841; Veil of Shadowx137[Curse]; Curse of Thornsx69[Curse];
+Blackhand Summoner L59-60 hp19k d115: Fireballx527; Summon Blackhand Veteranx64; Summon Blackhand Dreadweaverx62; Frost Novax33[Magic/rooted];
+Blackhand Veteran L59-60 hp19k d249: Shield Bashx425[interrupted]; Shield Chargex296; Strikex284;
+Solakar Flamewreath L60-60 hp52k d6: War Stompx5[stunned];
+Blackhand Incarcerator L59-60 hp16k d77: Strikex77; Encagex43[banished];
+Chromatic Dragonspawn L59-60 hp32k d91: Cleavex166; Strikex135;
+Summoned Blackhand Dreadweaver L59-60 hp13k d7: Shadow Boltx30; Veil of Shadowx2[Curse];
+Summoned Blackhand Veteran L59-60 hp13k d7: Shield Bashx10[interrupted]; Shield Chargex8; Strikex6;
+Blackhand Dragon Handler L59-60 hp19k d55: Mend Dragonx6;
+Blackhand Thug L60-60 hp21k d2:
+Chromatic Elite Guard L59-60 hp52k d32: Knockdownx73[stunned]; Mortal Strikex57; Strikex51;
+Spectral Assassin L60-60 hp2k d0: Shade Visualx32; Defilex26; Shadow Shockx6;
+Highlord Omokk L59-59 hp33k d7: Knock Awayx12; Enragex7;
+War Master Voone L59-59 hp42k d5: Throw Axex20[stunned]; Thrashx5; Uppercutx2; Snap Kickx2[stunned];
+Bloodaxe Veteran L58-59 hp12k d64: Snap Kickx89[stunned]; Pummelx35[interrupted];
+Bloodaxe Evoker L58-59 hp12k d52: Arcane Boltx478; Blast Wavex50[incapacitated]; Flamecrackx26[stunned];
+Quartermaster Zigris L59-59 hp33k d7: Shootx59; Stun Bombx34[stunned]; Hooked Netx28[rooted]; Drink Healing Potionx5;
+Halycon L59-59 hp33k d8: Thrashx30; Rendx22[bleeding];
+Mother Smolderweb L59-59 hp33k d8: Crystallizex27[Magic/stunned]; Summon Spire Spiderlingx8; Mother's Milkx6[Poison];
+Rage Talon Dragonspawn L58-59 hp31k d191: Sunder Armorx355; Thrashx269; Strikex235; Enragex191; Fixatex146;
+Ghok Bashguud L59-59 hp12k d1:
+Rage Talon Flamescale L58-59 hp19k d71: Flamestrikex70; Fire Novax61; Fireball Volleyx47;
+Rookery Guardian L58-59 hp22k d30: Sunder Armorx22; Strikex13;
+Rookery Hatcher L58-59 hp19k d42: Disturb Rookery Eggx75; Sunder Armorx19; Strikex14;
+Jed Runewatcher L59-59 hp19k d1: Shield Bashx1[interrupted]; Shield Chargex1;
+Spirestone Battle Mage L57-58 hp20k d17: Chain Lightningx29; Bloodlustx16[Magic];
+Spirestone Warlord L57-58 hp20k d37: Empower Willx54; Enragex8;
+Spirestone Battle Lord L58-58 hp24k d4:
+Shadow Hunter Vosh'gajin L58-58 hp36k d5: Curse of Bloodx10[Curse]; Hexx7[Magic/polymorphed];
+Firebrand Legionnaire L57-58 hp12k d8: Improved Blockingx6; Shield Bashx4[interrupted]; Mark of Flamesx4[Magic];
+Firebrand Dreadweaver L57-58 hp12k d12: Curse of the Firebrandx16[Curse]; Plague Cloudx6[Disease]; Mark of Flamesx4[Magic]; Remove Cursex4;
+Firebrand Pyromancer L57-58 hp12k d12: Flame Shockx12[Magic];
+Smolderthorn Berserker L57-58 hp12k d33: Mortal Strikex36; Enragex33; Strikex33;
+Bloodaxe Raider L57-58 hp12k d40: Sunder Armorx89; Cleavex58;
+Spire Scorpid L58-58 hp5k d64:
+Bloodaxe Warmonger L57-58 hp12k d69: Uppercutx146; Enragex27;
+Bloodaxe Summoner L57-58 hp12k d23: Summonx36; Frost Novax14[Magic/rooted];
+Spire Scarab L58-58 hp5k d76:
+Spire Spider L57-58 hp12k d45: Crystallizex56[Magic/stunned]; Summon Spire Spiderlingx45;
+Chromatic Whelp L57-58 hp9k d184: Lightning Boltx505; Frostboltx463[Magic/ensnared]; Fireball Volleyx122;
+Elemental Protection Totem L29-57 hp0k d0:
+Spirestone Butcher L57-57 hp23k d3:
+Smolderthorn Headhunter L56-57 hp11k d28: Throwx103; Impalex32; Pierce Armorx17;
+Firebrand Grunt L56-57 hp11k d84: Mortal Strikex126; Enragex84; Mark of Flamesx78[Magic];
+Firebrand Darkweaver L56-57 hp11k d57: Shadow Boltx212; Shadow Bolt Volleyx98; Curse of the Firebrandx79[Curse]; Dispel Magicx38[Magic]; Mark of Flamesx28[Magic];
+Firebrand Invoker L56-57 hp11k d46: Fireballx251; Flamestrikex60; Mark of Flamesx32[Magic]; Fire Novax19;
+Smolderthorn Shadow Hunter L56-57 hp11k d19: Kickx102[interrupted]; Gougex17[incapacitated];
+Smolderthorn Witch Doctor L56-57 hp11k d17: Superior Healing Wardx26; Flame Buffet Totemx19; Elemental Protection Totemx14;
+Smolderthorn Seer L56-57 hp11k d20: Lightning Boltx147; Lightning Shieldx86[Magic]; Shrinkx31[Curse]; Healing Wavex17;
+Bloodaxe Worg L56-57 hp3k d80:
+Flame Buffet Totem L56-57 hp0k d0: Flame Buffetx38[Magic];
+Superior Healing Ward L56-57 hp0k d10:
+Rookery Whelp L56-57 hp5k d273:
+Spirestone Mystic L55-56 hp18k d19: Chain Lightningx42; Forked Lightningx37; Healing Wavex33; Rejuvenationx15[Magic];
+Spirestone Reaver L55-56 hp18k d21: Cleavex20; War Stompx16[stunned];
+Smolderthorn Mystic L55-56 hp11k d28: Chain Lightningx76; Chain Healx35;
+Smolderthorn Shadow Priest L55-56 hp11k d47: Mana Burnx68; Hexx53[Magic/polymorphed]; Dispel Magicx51[Magic];
+Scarshield Raider L55-56 hp11k d22: Hooked Netx46[rooted]; Strikex45;
+Smolderthorn Axe Thrower L55-56 hp11k d33: Throwx114; Thrashx65; Knockdownx38[stunned];
+Spire Spiderling L55-56 hp3k d430:
+Scarshield Acolyte L54-55 hp10k d27: Renewx28[Magic]; Healx27; Shadow Word: Painx20[Magic];
+Scarshield Legionnaire L54-55 hp10k d160: Cleavex260; Shield Bashx131[interrupted];
+Scarshield Spellbinder L54-55 hp10k d50: Arcane Boltx649; Resist Firex380[Magic]; Counterspellx61[interrupted]; Mana Burnx34;
+Spirestone Enforcer L54-55 hp18k d24: Strikex47;
+Spirestone Ogre Magus L54-55 hp18k d29: Arcane Boltx118; Bloodlustx56[Magic]; Slowx32[Magic/ensnared];
+Scarshield Warlock L54-55 hp10k d22: Shadow Boltx192; Scarshield Portalx39;
+Burning Imp L54-55 hp1k d46:
+Burning Felhound L54-55 hp3k d6: Mana Burnx6;
+Urok Enforcer L54-55 hp18k d18: Strikex54;
+Urok Ogre Magus L54-55 hp18k d18: Arcane Boltx122; Bloodlustx46[Magic]; Slowx32[Magic/ensnared];
+Scarshield Worg L53-54 hp4k d43:
+Scarshield Infiltrator L54-54 hp10k d0: Mind Probex2;
+Bloodaxe Worg Pup L52-53 hp4k d40:
+Black Rat L1-1 hp0k d75:
+Roach L1-1 hp0k d94:

@@ -29,13 +29,13 @@ event_types:
       raid_hunter: {runup: 0.25, lead_days: 10, peak_days: 0, persist: 0.45, decay_days: 3, sd: 0.25, confidence: 0.35}
       resist_fire: {runup: 0.3, lead_days: 14, peak_days: 0, persist: 0.2, decay_days: 2, sd: 0.35, confidence: 0.35}
       resist_frost: {runup: 0.35, lead_days: 10, peak_days: 0, persist: 0.5, decay_days: 7, sd: 0.5, confidence: 0.25}
-      resist_nature: {runup: 0.35, lead_days: 10, peak_days: 0, persist: 0.5, decay_days: 7, sd: 0.5, confidence: 0.25}
+      resist_nature: {runup: 0.52, lead_days: 10, peak_days: 0, persist: 0.5, decay_days: 7, sd: 0.5, confidence: 0.25}
       resist_shadow: {runup: 0.35, lead_days: 10, peak_days: 0, persist: 0.5, decay_days: 7, sd: 0.5, confidence: 0.25}
       resist_arcane: {runup: 0.35, lead_days: 10, peak_days: 0, persist: 0.5, decay_days: 7, sd: 0.5, confidence: 0.25}
-      hyjal_raid: {runup: 0.3, lead_days: 14, peak_days: 0, persist: 0.6, decay_days: 7, sd: 0.6, confidence: 0.2}
-      enchanting_mat: {runup: 0.2, lead_days: 6, peak_days: 0, persist: 0.6, decay_days: 7, sd: 0.15, confidence: 0.35}
+      hyjal_raid: {runup: 0.25, lead_days: 14, peak_days: 1, persist: 0.32, decay_days: 7, sd: 0.6, confidence: 0.2}
+      enchanting_mat: {runup: 0.24, lead_days: 6, peak_days: 0, persist: 0.6, decay_days: 5, sd: 0.15, confidence: 0.35}
       endgame_crafting: {runup: 0.08, lead_days: 10, peak_days: 0, persist: 0.0, decay_days: 3, sd: 0.15, confidence: 0.3}
-      pre_raid_bis: {runup: -0.2, lead_days: 10, peak_days: 3, persist: 1.0, decay_days: 7, sd: 0.2, confidence: 0.35}
+      pre_raid_bis: {runup: -0.27, lead_days: 10, peak_days: 3, persist: 1.39, decay_days: 9, sd: 0.2, confidence: 0.35}
       farm_herb: {runup: 0.42, lead_days: 10, peak_days: 0.5, persist: 0.50, decay_days: 3, sd: 0.15, confidence: 0.3}
       farm_elemental: {runup: 0.0, lead_days: 10, peak_days: -1, persist: 0.50, decay_days: 21, sd: 0.20, confidence: 0.3}
       crafted_tier_mat: {runup: 0.2, lead_days: 0, peak_days: 21, persist: 0.6, decay_days: 30, sd: 0.3, confidence: 0.3}
@@ -65,7 +65,7 @@ event_types:
       profession_leveling: {runup: -0.04, lead_days: 0, peak_days: 14, persist: 1.0, decay_days: 30, sd: 0.10, confidence: 0.2}
   holiday:
     tags:
-      holiday_winter_veil: {runup: 0.30, lead_days: 2, peak_days: 3, persist: 0.0, decay_days: 18, sd: 0.25, confidence: 0.25}
+      holiday_winter_veil: {runup: 0.09, lead_days: 2, peak_days: 3, persist: 0.0, decay_days: 18, sd: 0.25, confidence: 0.25}
       raid_consumable: {runup: 0.04, lead_days: 3, peak_days: 7, persist: 0.0, decay_days: 14, sd: 0.10, confidence: 0.2}
       winter_veil_cooking: {runup: 0.0, lead_days: 1, peak_days: 2, persist: 0.0, decay_days: 10, sd: 0.6, confidence: 0.3}
   darkmoon_faire:
@@ -88,6 +88,12 @@ event_types:
       farm_herb: {runup: 0.3, lead_days: 14, peak_days: 14, persist: 0.6, decay_days: 30, sd: 0.35, confidence: 0.2}
       farm_elemental: {runup: 0.3, lead_days: 14, peak_days: 14, persist: 0.6, decay_days: 30, sd: 0.35, confidence: 0.2}
       scarce_material: {runup: 0.3, lead_days: 14, peak_days: 14, persist: 0.6, decay_days: 30, sd: 0.4, confidence: 0.2}
+  herb_yield_change:
+    rationale: 'Forever, Dec 17, 2026 (herb nodes give twice the herbs, not scarce herbs): non-scarce herbs -43% on day 1 and -60% by day 9 with no recovery; potions and flasks followed over a week (-44%); scarce goods did not move (research/history/scripts/dec17_events.py).'
+    tags:
+      farm_herb: {runup: -0.8, lead_days: 1, peak_days: 2, persist: 0.8, decay_days: 28, sd: 0.3, confidence: 0.4}
+      potion: {runup: -0.5, lead_days: 6, peak_days: 6, persist: 0.8, decay_days: 28, sd: 0.25, confidence: 0.3}
+      flask: {runup: -0.5, lead_days: 6, peak_days: 6, persist: 0.8, decay_days: 28, sd: 0.25, confidence: 0.3}
 
 lifecycle_drift_per_week:
   early_premium: {early: 0.0, late: 0.0, switch_weeks_after_launch: 3}

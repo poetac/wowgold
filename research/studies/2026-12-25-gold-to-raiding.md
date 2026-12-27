@@ -226,6 +226,27 @@ the mid case up at 60 itself; at the low case it takes the casts of Jan 5 and Ja
   is unknown (`research/gaps-2026-12-25/farms.md`); the Dec 27 recheck plans it as five per account, all dungeons
   together, from player reports (`research/gaps-2026-12-25/gold60-recheck-2026-12-27.md`, which also reprices this plan).
 
+## 9. Repriced Dec 27 (owner's yes, Dec 27, 2026)
+The owner said yes to the repricing that the Dec 27 checks proposed (thread "Apply all approved findings and updates";
+`research/studies/2026-12-27-price-calls.md`, `research/gaps-2026-12-25/gold60-recheck-2026-12-27.md`). These numbers
+replace the Dec 25 ones above where they differ. Rerun of this script on Dec 27 20:00 UTC data:
+- **Mooncloth falls about 1.5% a day**, not 0.6% to 1.0% (this script: -1.60% to -1.46% a day; 39.99g on Dec 27). A
+  cast nets 34.84g today; the casts of Dec 28, Jan 1, Jan 5 and Jan 9 net about 33g, 31g, 29g and 27g (about 120g,
+  not 150g). `config/income60.yaml`'s middle case (0.10 a week, log) already matches the pace.
+- **Felcloth about 1.6g to 1.7g**, not 1.39g, and cheapest from midnight to 6 am Phoenix (-10% to -13%), not 9 pm to
+  midnight (-4%).
+- **Malleable Essence of Nature about 96g** on house 114 (was about 70g).
+- **Tailoring 231 to 300 about 213g** with disenchanting at Dec 27 prices (the Runecloth Belts to 253 about 11g net,
+  the rest after the first raid week); the 181g of section 7 was Dec 25's prices.
+- **Class training at 60 is 10g 8s**, not 5g 4s: Forever's level 60 trainer lists four healing ranks at Honored
+  (`research/consistency-2026-12-27.md`). `capital.goals.gold.budget`'s training line now carries it (19g 44s for 54
+  to 60).
+- **One raid shopping list**: this script now reads a raid night from `config/shopping.yaml` (`raid-week-1`, half of
+  each core and extra line), the list the coach page prices, instead of a list of its own. A raid night's core is
+  10.26g today (11.66g a week ago), with the extras 12.56g.
+The order of the plan does not change: no farming is needed to raid; Mooncloth still pays training and the first
+raid week's core, with less to spare.
+
 ## What changed (this PR)
 - `config/settings.yaml`: `tailoring230` and `dualspec40` marked done on Dec 24 (his sync and his gold log). The War
   Chest does not reopen on that: `paused_until` now names `warchest_go`, a switch that waits for his word (he held 6g).
