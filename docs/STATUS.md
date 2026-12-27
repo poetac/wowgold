@@ -105,6 +105,10 @@ night's own work (181 to 196). Dec 26: gear watch (202). Dec 27, on his word ("m
 Dec 27 (overnight research): 208-213 (their own windows), and 214, the price-calls check (study, and a wording fix to
 `wowgold profession`'s auction-crafts table; 24-hour veto, window ends Dec 28 about 4 am Phoenix).
 
+- **PR 215, player-data check (Dec 27)**: `research/player-data-2026-12-27/` (Reals below 60 very likely paid, last bosses pay
+  2-3, Shaper's Terrace 10 bosses; Wowhead drop rates confirmed by players' rolls; Hyjal/Un'Goro XP an hour stay
+  estimates, ~38k; run times at 60 not in any data). Research only; 24-hour veto ends Dec 28 ~3:45 am Phoenix.
+
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
   quarter to a year out written before and scored once. No new short-horizon trading work; the lab is closed.
