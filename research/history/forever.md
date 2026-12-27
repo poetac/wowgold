@@ -512,3 +512,24 @@ since Dec 15. The same WoW Weekly confirms Winter Veil Dec 15 to Jan 2 with pres
 Forever hotfix entry after Dec 18 was found (the forum thread's newest heading on Dec 20 was Dec 18). Blizzard said
 on Dec 16 (Kaivax; PC Gamer's report) that its thinking on consumable supply comes on the WoW Forever podcast in
 January: no date.
+
+## 2026-12-27 (weekly research): the Dec 22 Rapidity hotfix, and nothing new from Blizzard
+Around the Dec 22 weekly reset Arcanum of Rapidity (the Dire Maul libram enchant for head or legs) changed from attack
+speed +1% to haste +1%, which in Forever also counts for spells: the Forever tooltip of spell 22840 reads "1% haste"
+(read Dec 27). There is no Blizzard note: the running hotfix article still ends at Dec 18 (read Dec 27), and the news
+comes from Wowhead's Forever news (about Dec 23) and fan sites. A fan site's list for Dec 22-23 (wowhandbook.com,
+unchecked) adds that Shadow Oil, Frost Oil, Dragonbreath Chili, the Arcane Infused Gem and several item and set procs
+lost their spell-power scaling, plus dungeon mob changes in Shaper's Terrace and a Sonya Darkhallow damage cut. On
+house 114 the Libram of Rapidity went from about 40s to 7-8.5g in a day and settled at 3-4g (analogs.yaml,
+libram_of_rapidity_2026_12_22). The news catch-up of the same day (research/news/2026-12-27-forever-catchup.md, PR
+209) covers Winter Veil, the drink mana buff (datamined Dec 22), the 1.60.2 test build and the battleground queues;
+not repeated here. Players report crowded level-55-60 zones (Searing Gorge, Felwood, the Blasted Lands, Winterspring;
+Half-Baked Warcraft, Dec 26; no Blizzard reply): more players reaching 60, a demand signal for the raid goods, not
+measured.
+
+## 2026-12-27 (weekly research): what the Dec 17 herb hotfix did, nine days on (house 114)
+Herbs the hotfix named -43% against the control on day 1 and -57% by Dec 25-27; the other non-scarce herbs -64%;
+Black Lotus (bonus from raid herbs) -61% with listings nearly tripled; potions and flasks -23% on day 1 and -44% by day
+9; mana potions (drop twice as often) -58%. The scarce materials it excluded did not move. No recovery after nine days:
+Forever's yield change is a level shift, not the Classic spike-and-half-recovery (analogs.yaml events_2026_12_16_to_18;
+finding R20261227-1951-18 proposes its own event type). The Dec 16 raid nerfs: raid goods -2% to -4% over 31 hours.

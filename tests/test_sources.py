@@ -164,6 +164,45 @@ def test_trust_order_addon_then_client_tables_then_api_then_dataset(store, tmp_p
     assert M.vendor_trust({"id": 1, "sell": 5, "source": "client"}) == "addon"    # the addon's own item lookups
 
 
+def test_items_a_merchant_refuses_have_no_floor_even_when_his_client_prices_them(store, tmp_path):
+    """Dec 27: Blinding Powder reads 1s 25c in the client tables and in his client (GetItemInfo), but carries
+    ItemSparse's NO_VENDOR_VALUE flag and a merchant won't take it. A store synced before the flag was read learns
+    it from its current build once, with no false "price changed" news."""
+    head = SPARSE_HEAD.rstrip("\n") + ",Flags_1\n"
+
+    def flagged(nv: int) -> bytes:
+        return (head + f"5530,Blinding Powder,125,500,1,1,0,20,34,0,0,0,0,0,{nv}\n"
+                "5140,Flash Powder,6,25,1,1,0,20,20,0,0,0,0,0,24580\n"
+                "3371,Empty Vial,1,4,1,1,0,20,1,0,0,0,0,0,-2147459068\n").encode()
+
+    assert W.parse_itemsparse(flagged(28676))[5530]["nv"] == 1            # 0x7004: the flag
+    assert W.parse_itemsparse(flagged(24580))[5530]["nv"] == 0            # 0x6004: Flash Powder's, no flag
+    assert W.parse_itemsparse(flagged(0))[3371]["nv"] == 0                # a negative Flags_1 without the bit
+
+    fake = FakeWago()
+    fake.tables[("ItemSparse", "1.60.1.70938")] = flagged(0)
+    fake.builds = [BUILDS[2]]
+    t0 = datetime(2026, 12, 22, tzinfo=timezone.utc)
+    W.sync(store, tmp_path / "cache", now=t0, fetch=fake, pause=0)
+    st = store.read_json(W.STATE)
+    st.pop("row_format")                                                  # as a store synced before Dec 27
+    store.write_json(W.STATE, st)
+    fake.tables[("ItemSparse", "1.60.1.70938")] = flagged(28676)
+    for p in (tmp_path / "cache" / "wago").glob("ItemSparse-*"):        # (the real table always had the column)
+        p.unlink()
+    res = W.sync(store, tmp_path / "cache", now=t0 + timedelta(days=5), fetch=fake, pause=0)
+    assert res["builds_read"] == 1 and res["rows"] == 1 and res["price_changes"] == 0
+    assert W.client_items(store)[5530]["nv"] == 1 and store.read_json(W.STATE)["row_format"] == W.ROW_FORMAT
+    assert W.sync(store, tmp_path / "cache", now=t0 + timedelta(days=6), fetch=fake)["status"] == "unchanged"
+
+    store.write_json(M.VENDOR_CLIENT, {"5530": {"sell": 125, "seen": "2026-12-22T22:08:49+00:00"},
+                                       "5140": {"sell": 6, "seen": "2026-12-22T22:08:49+00:00"}})
+    meta = M.apply_client_vendor({5530: {"id": 5530, "name": "Blinding Powder", "sell": 125}}, store)
+    assert meta[5530]["sell"] == 0 and meta[5530]["sell_was"] == 125 and meta[5530]["no_vendor"]
+    assert 5530 not in M.trusted_vendor(meta) and 5530 not in M.client_priced(meta)
+    assert M.trusted_vendor(meta)[5140] == 6
+
+
 def test_wago_failures_never_write_partial_state(store, tmp_path):
     fake = FakeWago()
     fake.tables.pop(("ItemSparse", "1.60.1.70938"))
