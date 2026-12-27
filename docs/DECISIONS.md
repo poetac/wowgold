@@ -1987,6 +1987,17 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Not decided here**: the class-training table at 60 (two spells counted, the trainers list four healing ranks; his
   gold goal), `gear.py`'s Holy weights (a later code PR), the settings comment on Tailoring (PR 212's list waits for him).
 
+## Dec 27, 2026: every approved finding and update applied
+- **His word** (thread "Apply all approved findings and updates", answering the coordinator's list of open items): "I
+  say yes to all the ones besides the ones I need to confirm in game, which I'll do later".
+- **Applied**: all findings of research updates 20261220-1942 and 20261227-1951 (31) and R20261214-1827-03 (the wager
+  odds setting); the Dec 27 gold repricing (gold study section 9; training at 60 10g 8s in `capital.goals.gold.budget`);
+  the unchecked labels B2 and A2 of `research/gaps-2026-12-25/PROPOSALS.md`; D's one raid list (the gold study reads
+  `config/shopping.yaml`).
+- **Not changed**: the War Chest stays paused (`warchest_go`); RECORD_RULES v3 and the weekly factory run were already
+  his since Dec 14; A3 was not on the list; the in-game checks stay his.
+- **Undo**: revert the PR; `research/decisions.jsonl` keeps the record either way.
+
 ## Dec 27, 2026: the market clock (buy time, sell time, neutral) in the addon
 - **His ask**: buy consumables and gear at the low times of the day and week, sell what he gathers at the peaks, and
   an indicator of whether he is playing in a buy time, a sell time or a neutral time.

@@ -874,6 +874,7 @@ groups:
       - 'The Greatest Race of Hunters | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket (in Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)'
       - 'Gordok Ogre Suit | endgame_crafting | worn for the Dire Maul North tribute run (Classic); Tailoring: 2 Bolt of Runecloth, 4 Rugged Leather, 1 Ogre Tannin, 1 Rune Thread'
       - 'The Light and How to Swing It | pre_raid_bis dungeon_drop | Dire Maul class book: handed in for the class trinket (in Classic with a Pristine Black Diamond and 2 Large Brilliant Shards)'
+      - 'Libram of Rapidity | pre_raid_bis dungeon_drop raid_caster raid_healer | Dire Maul libram: Arcanum of Rapidity, 1% haste for head or legs (spells too since the Dec 22 hotfix); also 1 Pristine Black Diamond, 2 Large Brilliant Shards, 2 Blood of Heroes'
   - id: leveling_turnins
     tags: []
     items:
@@ -1232,6 +1233,25 @@ groups:
       - 'Ornate Spyglass | consumable | promoted automatically: about 21g a day traded'
       - 'Jet Black Feather | farm_leather | promoted automatically: about 24g a day traded'
       - 'Raw Sagefish | farm_fish lowlevel_mat | promoted automatically: about 21g a day traded'
+      - 'Spiced Chili Crab | food | promoted automatically: about 26g a day traded'
+      - 'Succulent Pork Ribs | food | promoted automatically: about 20g a day traded'
+      - 'Bottomless Bag | bag | promoted automatically: about 104g a day traded'
+      - 'Crawler Claw | farm_fish lowlevel_mat | promoted automatically: about 21g a day traded'
+      - 'Letter of Recommendation: Alchemy | epic | promoted automatically: about 375g a day traded'
+      - 'Letter of Recommendation: Leatherworking | epic | promoted automatically: about 269g a day traded'
+      - 'Letter of Recommendation: Blacksmithing | epic | promoted automatically: about 150g a day traded'
+      - 'Letter of Recommendation: Tailoring | epic | promoted automatically: about 125g a day traded'
+      - 'Letter of Recommendation: Enchanting | epic | promoted automatically: about 58g a day traded'
+      - 'Cat Carrier (Black Tabby) | collectible | promoted automatically: about 25g a day traded'
+      - 'Broken Blade of Heroes | | promoted automatically: about 23g a day traded'
+      - 'Steam Tonk Controller | | promoted automatically: about 22g a day traded'
+      - 'Silk Bandage | bandage | promoted automatically: about 45g a day traded'
+      - 'Lean Wolf Steak | food | promoted automatically: about 22g a day traded'
+      - 'Crocolisk Gumbo | food | promoted automatically: about 20g a day traded'
+      - 'Tough Condor Meat | farm_fish lowlevel_mat | promoted automatically: about 22g a day traded'
+      - 'Letter of Recommendation: Engineering | epic | promoted automatically: about 129g a day traded'
+      - 'Drums of Glory | epic | promoted automatically: about 107g a day traded'
+      - 'Blessed Moonwell Water | epic | promoted automatically: about 50g a day traded'
   - id: forever_new
     tags: []
     items:
@@ -1333,3 +1353,14 @@ groups:
       - Mote of Magic | enchanting_mat | Forever-only (not in Classic); found by the Forever watch at about 5g a day
       - Peace Tea | food | Forever-only (not in Classic); found by the Forever watch at about 5g a day
       - Eagle Owl | collectible | Forever-only (not in Classic); found by the Forever watch at about 5g a day
+      - Hyjal Berries | food | Forever-only (not in Classic); found by the Forever watch at about 14g a day
+      - Musical Gustjumper | collectible | Forever-only (not in Classic); found by the Forever watch at about 5g a day
+      - Wisplight Lantern | epic | Forever-only (not in Classic); found by the Forever watch at about 143g a day
+      - Dark Iron Brazier | epic | Forever-only (not in Classic); found by the Forever watch at about 100g a day
+      - Moongazer's Lens | epic | Forever-only (not in Classic); found by the Forever watch at about 84g a day
+      - Luminous Residue | enchanting_mat | Forever-only (not in Classic); found by the Forever watch at about 13g a day
+      - SAF-T Bronze Bomb | device | Forever-only (not in Classic); found by the Forever watch at about 10g a day
+      - Red Ground Squirrel Whistle | collectible | Forever-only (not in Classic); found by the Forever watch at about 9g a day
+      - How to Make Friend | | Forever-only (not in Classic); found by the Forever watch at about 6g a day
+      - Brown Ground Squirrel Whistle | collectible | Forever-only (not in Classic); found by the Forever watch at about 6g a day
+      - Rabbit Crate (Arctic) | collectible | Forever-only (not in Classic); found by the Forever watch at about 5g a day
