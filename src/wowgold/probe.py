@@ -146,6 +146,36 @@ def hardcore(client) -> dict:
     return out
 
 
+def auction_item_fields(client, ruleset: int = 2, house: int = 114, examples: int = 25) -> dict:
+    """What an auction's `item` object carries besides its id. The parser keeps the id only; a random suffix ("of the
+    Owl") would be in one of the other fields. Field names, how many listings have each, the commonest values, and a
+    few whole item objects (item facts: no seller is in the payload)."""
+    from collections import Counter
+
+    r = client.auctions(ruleset, house)
+    rows = [a for a in (r.data or {}).get("auctions", []) if isinstance(a, dict)] if r.status == 200 else []
+    fields: Counter = Counter()
+    values: dict[str, Counter] = {}
+    seen, out = set(), []
+    for a in rows:
+        it = a.get("item")
+        if not isinstance(it, dict):
+            continue
+        for k, v in it.items():
+            fields[k] += 1
+            if k == "id":
+                continue
+            for x in (v if isinstance(v, list) else [v]):
+                values.setdefault(k, Counter())[json.dumps(x, sort_keys=True)] += 1
+        shape = tuple(sorted(it))
+        if len(it) > 1 and (shape not in seen or len(out) < examples):
+            seen.add(shape)
+            out.append(it)
+    return {"status": r.status, "listings": len(rows), "auction_fields": dict(Counter(k for a in rows for k in a)),
+            "item_fields": dict(fields), "values": {k: c.most_common(60) for k, c in values.items()},
+            "distinct": {k: len(c) for k, c in values.items()}, "examples": out[:examples + 5]}
+
+
 def item_search(client) -> dict:
     st, data, _ = _status(client, "/data/wow/search/item", "static", {f"name.{client.locale}": "Peacebloom", "_pageSize": 20})
     res = (data or {}).get("results") or [] if isinstance(data, dict) else []
@@ -241,7 +271,7 @@ def to_markdown(rep: dict) -> str:
     for e in rep.get("endpoints", []):
         lines.append(f"| {e['probe']} | {e['status']} | {e['expected'] if e['expected'] is not None else '-'} | {e['seconds']} |")
     for title, key in (("Sell-price fields and item coverage", "items"), ("Item sets", "item_sets"),
-                       ("Tier-0.5-style items", "tier05"), ("Hardcore houses", "hardcore"), ("Item search", "search"),
+                       ("Tier-0.5-style items", "tier05"), ("What an auction says about its item", "auction_item"), ("Hardcore houses", "hardcore"), ("Item search", "search"),
                        ("Recipes", "recipes"), ("Profile endpoints (owner's characters)", "profile"),
                        ("Warcraft Logs", "wcl")):
         lines += ["", f"## {title}", "", "```json", json.dumps(rep.get(key), indent=1, default=str)[:6000], "```"]
@@ -268,7 +298,7 @@ def main(argv: list[str] | None = None) -> int:
     rep = {"ran": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     steps = [("endpoints", lambda: endpoint_matrix(client)), ("items", lambda: sell_price_fields(client, data)),
              ("item_sets", lambda: item_sets(client)), ("tier05", lambda: tier05_items(client)),
-             ("hardcore", lambda: hardcore(client)), ("search", lambda: item_search(client)),
+             ("auction_item", lambda: auction_item_fields(client)), ("hardcore", lambda: hardcore(client)), ("search", lambda: item_search(client)),
              ("recipes", lambda: recipes(client)), ("profile", lambda: profile(client, data)), ("wcl", warcraft_logs)]
     for key, fn in steps:
         if key in skip:
@@ -278,6 +308,8 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:
             rep[key] = {"error": exc.__class__.__name__}
     Path(a.out).write_text(json.dumps(rep, indent=1, default=str) + "\n", encoding="utf-8")
+    if "auction_item" in rep:      # small, and the job log is easier to reach than the summary
+        print("auction_item " + json.dumps(rep["auction_item"], default=str))
     md = to_markdown(rep)
     if a.summary:
         with open(a.summary, "a", encoding="utf-8") as fh:

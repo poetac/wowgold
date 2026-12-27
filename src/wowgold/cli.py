@@ -580,6 +580,33 @@ def cmd_training(a) -> int:
     return 0
 
 
+def cmd_gear_watch(a) -> int:
+    """The watched gear on the auction house now, each random suffix apart (gearwatch.py)."""
+    from . import gearwatch as gw
+    from .config import Paths, Settings
+    from .money import fmt
+    from .store import Store
+    p = Paths()
+    store = Store(p.data, p.cache)
+    names = {int(i): str(r.get("name") or "") for i, r in store.load_items_meta().items()}
+    t, ts = gw.table(store, a.house or Settings.load(p).primary_house, p.config, names)
+    if ts is None:
+        print("The gear watch has no rows yet: the collector writes them from its first snapshot after the merge.")
+        return 0
+    t = t[(t["req"] >= a.min_level) & (t["req"] <= a.max_level)]
+    if a.slot:
+        t = t[t["slot"].str.lower() == a.slot.lower()]
+    if a.name:
+        t = t[t["name"].str.contains(a.name, case=False, regex=False)]
+    if a.cheap:
+        t = t[t["days"].ge(3) & t["ratio"].le(0.7)].sort_values("ratio")
+    print(f"{len(t)} watched pieces, snapshot {ts}. usual: median of the last 14 days' median lowest price.")
+    for r in t.head(a.top).itertuples():
+        was = f"usual {fmt(int(r.usual))} ({int(r.days)} days, {r.gone_day:.1f} gone a day)" if r.usual == r.usual else "no usual price yet"
+        print(f"  {r.name}  level {r.req}  {r.slot}  {fmt(int(r.min))} x{r.n}  {was}  in {r.uses} lists, best #{r.best}")
+    return 0
+
+
 def cmd_profession(a) -> int:
     """A profession's cheapest leveling path priced from the latest snapshots (profpath.py)."""
     from .profpath import main as prof_main
@@ -850,6 +877,17 @@ def main(argv: list[str] | None = None) -> int:
     pf.add_argument("--json", help="also write the plan as JSON here")
     pf.set_defaults(fn=cmd_profession)
 
+    gw = sub.add_parser("gear-watch", help="the gear players look for (config/gear_watch.csv) on the primary house now, "
+                                           "each random suffix apart, against its usual price")
+    gw.add_argument("--slot", help="Head, Neck, Shoulder, Back, Chest, Wrist, Hands, Waist, Legs, Feet, Finger, Trinket, "
+                                   "Weapon, Ranged")
+    gw.add_argument("--name", help="text the name contains, suffix included")
+    gw.add_argument("--min-level", type=int, default=0)
+    gw.add_argument("--max-level", type=int, default=60)
+    gw.add_argument("--cheap", action="store_true", help="only pieces at 70%% or less of their usual price")
+    gw.add_argument("--top", type=int, default=40)
+    gw.add_argument("--house", type=int, help="default: the primary house")
+    gw.set_defaults(fn=cmd_gear_watch)
     sub.add_parser("training", help="what class training costs to 60, from the trainer's window the addon read") \
         .set_defaults(fn=cmd_training)
     fc = sub.add_parser("forecast", help="the forecasts' own instruments")

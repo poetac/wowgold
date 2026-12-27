@@ -38,6 +38,7 @@ class Step:
     do: str
     run: str = ""
     group: bool = False
+    lead_in: bool = False       # a talk-to step that only hands out the next quest: done when the next one is
 
 
 def load(path: Path) -> tuple[dict[str, Any], list[Step], list[str]]:
@@ -50,7 +51,8 @@ def load(path: Path) -> tuple[dict[str, Any], list[Step], list[str]]:
     for i, s in enumerate(raw.get("chain") or []):
         try:
             chain.append(Step(int(s["q"]), str(s["name"]), str(s.get("where", "")), str(s.get("do", "")),
-                              str(s.get("run") or ""), bool(s.get("group", False))))
+                              str(s.get("run") or ""), bool(s.get("group", False)),
+                              bool(s.get("lead_in", False))))
         except (KeyError, TypeError, ValueError):
             bad.append(f"chain step {i + 1} is malformed")
     if len({s.q for s in chain}) != len(chain):
@@ -109,6 +111,8 @@ def assess(plan: dict, chain: list[Step], level: int | None, reps: dict | None, 
         if r.get("faction"):
             row["rep"] = watchers(r, reps, synced)
         if rid == "onyxia" and chain:
+            # a lead-in is done once the quest it hands out is done (a turn-in logged before the step was listed)
+            done = done | {s.q for s, nx in zip(chain, chain[1:]) if s.lead_in and nx.q in done}
             left = [s for s in chain if s.q not in done]
             nxt = left[0] if left else None
             frm = int(r.get("chain_from", 55))
