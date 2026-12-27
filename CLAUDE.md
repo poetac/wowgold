@@ -72,7 +72,7 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   170g, Earthenweave Cuffs disenchanted; about 180g in all, 125g to 227g: rechecked Dec 26,
   `research/gaps-2026-12-25/tailoring.md`) after the first raid week is paid for (the gold study, section 7).
 - **The mage waits until the priest is 60**, then levels to 35 and stops: Legacy points first, Tailoring only to
-  Mooncloth (230) for a second cooldown, Alchemy kept (owner, Dec 25; the Arcanite transmute needs Alchemy 275, so Artisan: about 16.5g net from 225 to the first cast, decided at 225
+  Mooncloth (230) for a second cooldown, Alchemy kept (owner, Dec 25; the Arcanite transmute needs Alchemy 275, so Artisan: about 16g net from 225 to the first cast, decided at 225
   by the margin then, `research/studies/2026-12-27-mage-arcanite.md`). Skinning is being dropped on both characters
   (`owner.leaving`): no leather farming, no Skinning ranks.
 - **At 60**: regular raiding (deep Holy), battleground healing, arena once it is released.

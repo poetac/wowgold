@@ -29,7 +29,7 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   open to him (Cenarion Circle Honored; he is Neutral); the Hyjal Runecloth Cuffs pattern is a free quest reward.
   The mage waits until the priest is 60, levels to 35 and stops: Tailoring only to Mooncloth (her Tailoring earns
   no Legacy point: the priest earned 150 and 225), Alchemy kept (the Arcanite transmute needs Alchemy 275 and
-  Gadgetzan recipes; 225 to 275 priced Dec 27: about 16.5g net to the
+  Gadgetzan recipes; 225 to 275 priced Dec 27: about 16g net to the
   first cast, decided at 225 by the margin then, `research/studies/2026-12-27-mage-arcanite.md`), Skinning dropped (`owner.leaving`).
 - **Legacy points**: 7 earned of 65, spent on the priest as Well Rested 5 and Talented 2 (Dec 25 sync). 16 is the
   cap a character can spend, not what he has (`docs/FOREVER-SYSTEMS.md`, `research/gaps-2026-12-25/legacy.md`).
