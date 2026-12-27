@@ -217,9 +217,9 @@ def rewards(wow):
 def test_the_reward_worth_most_gold_is_named_with_what_the_others_pay(wow):
     g = rewards(wow)
     g.FIRE("QUEST_COMPLETE")
-    # the leather vest disenchants for 94s 21c (he can't wear leather in earnest); the cloth wrist for 66s 50c;
+    # the leather vest disenchants for 1g 3s (he can't wear leather in earnest); the cloth wrist for 66s 50c;
     # five Peacebloom at a merchant 25c
-    assert said(g) == ["Reward: most gold is [Leather Vest of the Monkey], ~94s 21c disenchanted; "
+    assert said(g) == ["Reward: most gold is [Leather Vest of the Monkey], ~1g 3s disenchanted; "
                        "Wrist of the Owl 66s 50c, Peacebloom 25c."]
     g.FIRE("QUEST_ITEM_UPDATE")       # once a quest
     assert said(g) == []
@@ -232,7 +232,7 @@ def test_an_upgrade_is_pointed_out_and_never_sent_to_be_sold_silently(wow):
     g = rewards(wow)
     wow.execute("QUEST = { { 103, 1 }, { 101, 1 } }")     # the hood (item level 52) beats the 50 he wears
     g.FIRE("QUEST_COMPLETE")
-    assert said(g) == ["Reward: most gold is [Hood of the Eagle], ~94s 21c disenchanted; Wrist of the Owl 66s 50c. "
+    assert said(g) == ["Reward: most gold is [Hood of the Eagle], ~1g 3s disenchanted; Wrist of the Owl 66s 50c. "
                        "But [Hood of the Eagle] (item level 52 against your 50) may be an upgrade."]
 
 

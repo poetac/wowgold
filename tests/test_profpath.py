@@ -140,8 +140,9 @@ def test_the_profession_files_are_consistent(name):
         assert tool in names                          # every rod can be made
     for r in prof.recipes:
         assert r.orange <= r.yellow <= r.green <= r.grey, r.name
-        assert r.source in {"trainer", "vendor", "favor", "drop", "auction", "unknown"}, r.name
+        assert r.source in {"trainer", "vendor", "favor", "drop", "auction", "quest", "reputation", "unknown"}, r.name
         assert r.source != "auction" or r.pattern, r.name   # a traded drop names the pattern it is priced by
+        assert r.source != "reputation" or r.requires, r.name   # a vendor behind a standing names the standing
         if r.tool:
             prof.tool_index(r.tool)                   # raises on an unknown rod
         assert r.reagents, r.name
@@ -151,9 +152,23 @@ def test_the_profession_files_are_consistent(name):
     if name == "enchanting":
         assert [s["stop"] for s in stops] == ["Sun Rock Retreat", "Uldaman"]
         assert stops[0]["window"] == (125, 150) and stops[1]["window"] == (200, 225)
+        # Dec 26 (Wowhead Forever spell 13890): the 225 pair is the Expert trainers', not a second trip to Annora
+        for n in ("Enchant Boots - Minor Speed", "Enchant Gloves - Strength"):
+            assert pp.trainer_for(prof, "horde", prof.recipe(n))["stop"] == "Sun Rock Retreat", n
+        assert pp.trainer_for(prof, "horde", prof.recipe("Runed Golden Rod"))["stop"] == "Sun Rock Retreat"
+        assert pp.trainer_for(prof, "horde", prof.recipe("Enchant Boots - Agility"))["stop"] == "Uldaman"
     else:
         assert [s["stop"] for s in stops] == ["Tarren Mill"] and stops[0]["window"] == (200, 225)
         assert len({r.name for r in prof.recipes}) == len(prof.recipes)
+        # Dec 26 (Wowhead Forever npc=4576, spell=18401/18402): no city trainer teaches a recipe from 200 up
+        for n in ("Bolt of Runecloth", "Runecloth Belt", "Cindercloth Boots"):
+            assert pp.trainer_for(prof, "horde", prof.recipe(n))["stop"] == "Tarren Mill", n
+        assert pp.trainer_for(prof, "horde", prof.recipe("Bolt of Mageweave"))["stop"] == "Undercity"
+        # the patterns he was told to buy while Neutral are behind a standing now, not plain vendor rows
+        for n in ("Swarmtender's Footpads", "Cenarion Herb Bag", "Mooncloth Reagent Bag", "Wisdom of the Timbermaw"):
+            assert prof.recipe(n).source == "reputation" and prof.recipe(n).requires, n
+        for n in ("Runecloth Bag", "Mooncloth Robe", "Admiral's Hat"):       # drops, not vendor patterns
+            assert prof.recipe(n).source == "drop", n
 
 
 @pytest.mark.parametrize("name,allowed", [("enchanting", 0), ("tailoring", 4)])
@@ -310,3 +325,58 @@ def test_a_traded_drop_pattern_costs_what_the_auction_house_lists_it_for():
     assert plan["fee_unknown"] == 0
     none = pp.build_plan(prof, _market({"Cloth": 100}), pp.Setup(start=1, target=30, level=60))
     assert none["fee_unknown"] == 1                                 # no listing today: the fee reads "not listed"
+
+
+def test_a_recipe_learned_at_a_rank_cap_belongs_to_that_ranks_trainer():
+    # Dec 26: `learn < teaches_to` sent the recipes learned at exactly the cap to the next trainer (a second trip)
+    at_cap = pp.Recipe("AtCap", 50, 60, 70, 80, "trainer", 0, None, {"Dust": 1})
+    above = pp.Recipe("Above", 51, 60, 70, 80, "trainer", 0, None, {"Dust": 1})
+    prof = _prof([at_cap, above])
+    assert pp.trainer_for(prof, "horde", at_cap)["stop"] == "Home"
+    assert pp.trainer_for(prof, "horde", above)["stop"] == "Far"
+    assert pp.trainer_for(prof, "horde", pp.Recipe("Past", 101, 110, 120, 130, "trainer", 0, None, {"Dust": 1})) is None
+
+
+def test_a_pattern_behind_a_reputation_or_a_quest_is_not_planned_unless_asked_for_or_known():
+    # Dec 26: the Silithus patterns (Cenarion Circle Honored) were planned as plain vendor buys while he was Neutral
+    recipes = [pp.Recipe("Dear", 1, 40, 45, 50, "trainer", 0, None, {"Cloth": 5}, makes="Dear"),
+               pp.Recipe("Gated", 1, 40, 45, 50, "reputation", 300, None, {"Cloth": 1}, makes="Gated", stop="Home",
+                         requires="Circle - Honored"),
+               pp.Recipe("Quested", 1, 40, 45, 50, "quest", None, None, {"Cloth": 2}, makes="Quested")]
+    prof = _prof(recipes, far=False)
+    prof.ranks = prof.ranks[:1]
+    base = _market({"Cloth": 100}, {"Dear": 1, "Gated": 1, "Quested": 1})
+    daily = _daily(base, {"Gated": [(900, 20)] * 3, "Quested": [(900, 20)] * 3})
+    hourly = pd.DataFrame([{"ts": pd.Timestamp(NOW) - pd.Timedelta(hours=h), "item": i, "min": v["min"], "qty": 500,
+                            "d25": 400} for i, v in base.latest.items() for h in (1, 2)])
+    m = pp.Market(hourly, daily, base.meta, {}, NOW)
+    plain = pp.build_plan(prof, m, pp.Setup(start=1, target=30))
+    assert {s["recipe"] for s in plain["steps"]} == {"Dear"}
+    assert plain["auction_crafts"] == [] and plain["requires"] == {} and plain["detours"] == []
+    assert "Needs a standing" not in pp.render(plain)
+    asked = pp.build_plan(prof, m, pp.Setup(start=1, target=30, sources=("trainer", "vendor", "auction", "reputation")))
+    assert {s["recipe"] for s in asked["steps"]} == {"Gated"} and asked["fee_total"] == 300
+    assert asked["requires"] == {"Gated": "Circle - Honored"}
+    assert "Needs a standing or a quest the plan can't check: Gated: Circle - Honored." in pp.render(asked)
+    assert [a["makes"] for a in asked["auction_crafts"]] == ["Gated"] and "needs Circle - Honored" in pp.render(asked)
+    quest = pp.build_plan(prof, m, pp.Setup(start=1, target=30, sources=("trainer", "quest")))
+    assert {s["recipe"] for s in quest["steps"]} == {"Quested"} and quest["fee_unknown"] == 1
+    known = pp.build_plan(prof, m, pp.Setup(start=1, target=30, known=frozenset({"Gated"})))   # he has it: no question
+    assert {s["recipe"] for s in known["steps"]} == {"Gated"} and known["requires"] == {} and known["fee_total"] == 0
+    # a standing-gated vendor off the trainer trips is not offered as a detour either
+    recipes[1].stop = "Elsewhere"
+    off = pp.build_plan(prof, m, pp.Setup(start=1, target=30, sources=("trainer", "vendor", "auction", "reputation")))
+    assert {s["recipe"] for s in off["steps"]} == {"Dear"} and off["detours"] == []
+    # ... and a plain vendor at the same stop is offered without it
+    recipes.append(pp.Recipe("Sold", 1, 40, 45, 50, "vendor", 100, None, {"Cloth": 4}, makes="Sold", stop="Elsewhere"))
+    both = pp.build_plan(_prof(recipes, far=False), m, pp.Setup(start=1, target=30))
+    assert [(d["stop"], d["offers"]) for d in both["detours"]] == [("Elsewhere", ["Sold"])]
+
+
+def test_the_requires_line_is_read_from_the_profession_file(tmp_path):
+    f = tmp_path / "t.yaml"
+    f.write_text("profession: T\ncap: 50\nranks: []\ntrainers: {}\ntools: {}\nrecipes:\n"
+                 "  - [A, 1, 2, 3, 4, reputation, 100, null, {X: 1}, {requires: Timbermaw Hold - Honored}]\n"
+                 "  - [B, 1, 2, 3, 4, trainer, 100, null, {X: 1}]\n", encoding="utf-8")
+    prof = pp.load_profession(f)
+    assert prof.recipe("A").requires == "Timbermaw Hold - Honored" and prof.recipe("B").requires is None

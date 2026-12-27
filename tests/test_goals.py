@@ -223,8 +223,8 @@ def test_rested_bar_is_measured_from_his_samples_and_called_when_questing_leaves
     assert abs(got["day_frac"] * mx - 22_000) < 1 and got["away_hours"] == 24.0
     assert got["spent"] == 4_000 and got["gained"] == 40_000 and got["play_hours"] == 2.0
     # a bar at the cap does not read as a bar that stopped growing
-    capped = [{"k": "xp", "t": t0, "lvl": 47, "xp": 0, "max": mx, "rest": 190_000},
-              {"k": "xp", "t": t0 + 86_400, "lvl": 47, "xp": 0, "max": mx, "rest": 193_650}]
+    capped = [{"k": "xp", "t": t0, "lvl": 47, "xp": 0, "max": mx, "rest": 228_000},
+              {"k": "xp", "t": t0 + 86_400, "lvl": 47, "xp": 0, "max": mx, "rest": 232_380}]
     assert xp.rested_use(capped)["day_frac"] is None
     assert xp.rested_use([]) is None
 
@@ -234,7 +234,7 @@ def test_rested_bar_is_measured_from_his_samples_and_called_when_questing_leaves
     r = lv["rested"]
     assert r["xp"] == 28_000 and r["day"] == 22_000 and r["spent"] == 4_000
     assert r["to_raid"] == 28_000 + 22_000 * lv["days_left"]
-    assert r["cap_days"] == round((1.5 * mx - 28_000) / 22_000, 1)
+    assert r["cap_days"] == round((xp.REST_CAP * mx - 28_000) / 22_000, 1)
     step = P.leveling_step(lv)
     assert "Rested: 28k XP (22% of a level), and time away adds about 22k a day" in step["detail"]
     assert "spent 4k of it in 40k XP, so start a session with a dungeon" in step["detail"]

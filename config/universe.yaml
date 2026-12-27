@@ -269,13 +269,13 @@ groups:
       - "Imbued Vial | vendor_reagent"
       - "Leaded Vial | vendor_reagent"
       - "Deeprock Salt"
-      - "Refined Deeprock Salt | cooldown_product | Salt Shaker cooldown"
+      - "Refined Deeprock Salt | cooldown_product | Salt Shaker cooldown 71 h; the Salt Shaker requires Leatherworking 250"   # client item 15846, Dec 25, 2026
   - id: metals
     tags: [farm_ore, bot_heavy]
     items:
       - "Thorium Ore | endgame_crafting raid_consumable"
       - "Thorium Bar | endgame_crafting multi_profession profession_leveling raid_consumable"
-      - "Arcanite Bar | cooldown_product crafted_tier_mat early_premium endgame_crafting | transmute cooldown"
+      - "Arcanite Bar | cooldown_product crafted_tier_mat early_premium endgame_crafting | transmute cooldown 47 h; Alchemy 275; recipe 5g, Pestlezugg, Gadgetzan; needs a Philosopher's Stone"   # Wowhead Forever spell 17187, item 12958, Dec 25, 2026
       - "Arcane Crystal | endgame_crafting scarce_material | capped by Mister Graphed at 50g"
       - "Enchanted Thorium Bar | endgame_crafting"
       - "Dark Iron Ore | endgame_crafting"

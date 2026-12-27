@@ -207,6 +207,9 @@ def test_rank_up_from_the_profession_files():
     assert cd.rank_up(cfg, "Enchanting", 200, 225, 30) is None           # Artisan needs level 35
     assert cd.rank_up(cfg, "Enchanting", 260, 300, 50) is None
     assert cd.rank_up(cfg, "Skinning", 279, 300, 46) is None             # no file: nothing said
+    # Dec 26: Josef Gregorian teaches no recipe from 200 up (teaches_to 199) and still trains Expert (ranks_to 225)
+    assert "Josef Gregorian" in cd.rank_up(cfg, "Tailoring", 126, 150, 20)["who"]
+    assert "Tarren Mill" in cd.rank_up(cfg, "Tailoring", 200, 225, 40)["who"]
     r = r_of(chars=[{"level": 46, "profs": [("Enchanting", 75, 75), ("Skinning", 279, 300)]}], _config=cfg)
     assert "coach:rank:Enchanting:Journeyman" in keys(r)
     from wowgold.favor import Crate

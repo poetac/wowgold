@@ -8,6 +8,8 @@ Layout (see docs/ARCHITECTURE.md):
   hardcore   the Hardcore watch: notices the hour the Hardcore houses open, collects them from then, analyses none
   fates     each hour's listing fates (taken, partial, pulled, lapsed, passed, stood, born), counts only
   own_hours  the owner's own listings (his logged auction ids) hour by hour, for the sales count's test G1
+  gearwatch  the gear players look for (config/gear_watch.csv) by the hour, each random suffix apart
+             (`wowgold gear-watch`; the only reader of an auction's bonus_lists)
   universe   curated + automatic item universe with demand/supply tags
   calendar   content and recurring events
   analytics  history loading, market index, bands, volatility
@@ -19,6 +21,8 @@ Layout (see docs/ARCHITECTURE.md):
   wagers     wager cards: simulated chance / upside / bad week / expected gold, trust, War Chest stakes
   crafting   recipe graph, craft-vs-buy margins, cooldown value
   profpath   `wowgold profession NAME`: the cheapest leveling path priced from the latest snapshots (rods, trips)
+  gearsearch `wowgold gear-search`: gear and weapons listed, by slot, type and level, from the daily all-items
+             file and his Auctionator scans (the pieces the tracked list does not follow)
   training   what class training costs to 60, from the trainer's window the addon read (`wowgold training`)
   luaparse   SavedVariables (Lua table) parser
   ledger     addon sync ingestion, inventory, transactions, portfolio

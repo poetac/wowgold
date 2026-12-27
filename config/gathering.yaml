@@ -63,6 +63,9 @@ bountiful_harvest:
   source: https://www.warcrafttavern.com/forever/guides/skinning/
 
 # Trainer ranks: the next rank needs this character level and skill. Forever's levels from Icy Veins' fishing guide.
+# Skill (50 / 125 / 200) and the fees are confirmed on Wowhead Forever's rank spells for five trades (3101, 3464, 11611,
+# 4037, 4038, 12656, 3104, 3811, 10662, 3100, 3538; read Dec 25-26, 2026); none shows a level line, so `level` is a
+# guide's figure (timesaver, icy-veins, wow-professions, method agree), unchecked. The gathering ranks were not read.
 ranks:
   - {name: Journeyman, cap: 150, level: 10, skill: 50}
   - {name: Expert, cap: 225, level: 20, skill: 125}

@@ -185,7 +185,8 @@ def rank_up(config_dir: Path | None, name: str, rank: int | None, cap: int | Non
             faction: str = "horde") -> dict | None:
     """The next rank of a profession he can train now: his skill has reached its `at` (Journeyman at 50, Expert at
     125, Artisan at 200) and his level its `level`, and his cap is still under its cap. From
-    config/professions/<name>.yaml (ranks and trainers); None when there is no such file or nothing to train."""
+    config/professions/<name>.yaml (ranks and trainers); None when there is no such file or nothing to train. A
+    trainer trains the ranks up to its `ranks_to` cap, or its `teaches_to` where the two are the same."""
     if config_dir is None or rank is None or cap is None:
         return None
     p = Path(config_dir) / "professions" / f"{name.lower()}.yaml"
@@ -198,7 +199,7 @@ def rank_up(config_dir: Path | None, name: str, rank: int | None, cap: int | Non
     for rk in sorted(d.get("ranks") or [], key=lambda x: x.get("cap", 0)):
         if rk.get("cap", 0) > cap and rank >= rk.get("at", 10**6) and (level or 0) >= rk.get("level", 0):
             who = next((t for t in sorted((d.get("trainers") or {}).get(faction) or [], key=lambda t: t["teaches_to"])
-                        if t["teaches_to"] >= rk["cap"]), None)
+                        if t.get("ranks_to", t["teaches_to"]) >= rk["cap"]), None)
             return {**rk, "who": (who or {}).get("who"), "stop": (who or {}).get("stop")}
     return None
 

@@ -76,8 +76,31 @@ def test_a_green_his_enchanting_can_take_is_disenchanted_with_what_each_way_pays
 
 def test_forever_has_no_skill_gate_so_a_51_55_green_disenchants_at_150(wow):
     setup(wow)
-    # 75% x3.5 Dream Dust, 20% x1.5 Lesser Eternal, 5% Small Brilliant, less 5%: 94s 21c
-    assert tip(wow, 102) == ["GL Disenchant ~94s 21c=vendor 35s"]
+    # 51-55 green at Forever's observed odds: 73% x3.6 Dream Dust, 24% x1.65 Lesser Eternal, 3% Small Brilliant,
+    # less 5%: 1g 3s 41c
+    assert tip(wow, 102) == ["GL Disenchant ~1g 3s=vendor 35s"]
+
+
+def test_greens_from_51_up_use_forevers_observed_odds(wow):
+    # Wowhead Forever disenchant lists, Dec 25-26, 2026 (n = 1,561 / 404 / 806): 3% shards, not Classic's 5%
+    setup(wow)
+    rows = wow.eval("""(function()
+        local out = {}
+        for _, r in ipairs(WowGold.Loot.GREEN) do
+            if r[1] >= 55 then
+                local s = r[1] .. ":" .. r[2]
+                for i = 3, #r do s = s .. " " .. r[i][1] .. "," .. r[i][2] .. "," .. r[i][3] end
+                out[#out + 1] = s
+            end
+        end
+        return table.concat(out, " | ")
+    end)()""")
+    assert rows == ("55:175 11176,0.73,3.6 16202,0.24,1.65 14343,0.03,1 | "
+                    "60:200 16204,0.74,1.55 16203,0.23,1.6 14344,0.03,1 | "
+                    "65:225 16204,0.74,3.5 16203,0.22,2.5 14344,0.03,1")
+    # a 56-60 green (the plate helm, item level 60): 74% x1.55 Illusion Dust, 23% x1.6 Greater Eternal,
+    # 3% Large Brilliant, less 5%: 1g 41s 86c
+    assert tip(wow, 108) == ["GL Disenchant ~1g 41s=vendor 50s"]
 
 
 def test_an_upgrade_is_never_sent_to_be_destroyed(wow):
@@ -138,10 +161,10 @@ def test_gl_loot_sums_up_the_bags_and_a_merchant_names_what_to_disenchant(wow):
     g.PRINTED = ""
     g.SlashCmdList["GOBLINLEDGER"]("loot")
     out = PLAIN(wow, g.PRINTED)
-    assert "Loot in your bags: disenchant 3 (~3g 88s), keep 1." in out, out
+    assert "Loot in your bags: disenchant 3 (~3g 97s), keep 1." in out, out
     assert "Disenchant: Wrist of the Owl, Leather Vest of the Monkey, Oaken Staff" in out and "Keep (may be upgrades): Hood of the Eagle" in out
     assert "Enchanting 150" in out
     g.PRINTED = ""
     g.FIRE("MERCHANT_SHOW")
     out = PLAIN(wow, g.PRINTED)
-    assert "Before you sell: disenchant Wrist of the Owl, Leather Vest of the Monkey, Oaken Staff (~3g 88s, a merchant pays 95s)." in out, out
+    assert "Before you sell: disenchant Wrist of the Owl, Leather Vest of the Monkey, Oaken Staff (~3g 97s, a merchant pays 95s)." in out, out

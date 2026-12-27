@@ -20,6 +20,11 @@ The model, per skill point s:
   leveling step and is not used to make a reagent: its output is priced as bought. (Dec 19: the Tailoring path made
   73 Mooncloth in a row for 249-295, which the cooldown makes take most of a year.)
 - A one-time recipe fee is charged once; a recipe whose fee costs more than it saves is dropped (greedy, re-run).
+- Sources. By default the plan uses what anyone can get: trainer recipes, vendor patterns and traded drops
+  (`auction`). A pattern that drops (`drop`), comes from a quest (`quest`), costs Merchant's Favor (`favor`), sits
+  behind a reputation (`reputation`, with the standing in `requires`) or has no known source (`unknown`) is left out
+  unless he already knows the recipe or `--sources` names the kind: the plan can't assume he has it (Dec 26: the
+  Silithus and Hyjal patterns were planned as plain vendor buys while he was Neutral).
 
 Prices: the median of the lowest listing over the last 24 hours of hourly snapshots on the primary house (falling
 back to the last full market day's `min_med`), and the 14-day change of the daily `min_med` for "buy now or later".
@@ -86,6 +91,7 @@ class Recipe:
     tool_guess: bool = False
     pattern: str | None = None
     stop: str | None = None
+    requires: str | None = None   # the standing or quest a pattern's tooltip asks for (text: the plan can't check it)
 
     @property
     def on_cooldown(self) -> bool:
@@ -140,7 +146,8 @@ def load_profession(path: Path | str) -> Profession:
         recipes.append(Recipe(str(name), int(o), int(y), int(g), int(x), str(src), None if fee is None else int(fee),
                               tool, {str(k): float(v) for k, v in (reag or {}).items()}, extra.get("makes"),
                               float(extra.get("qty", 1)), extra.get("where"), extra.get("faction"),
-                              bool(extra.get("tool_guess")), extra.get("pattern"), extra.get("stop")))
+                              bool(extra.get("tool_guess")), extra.get("pattern"), extra.get("stop"),
+                              str(extra["requires"]) if extra.get("requires") else None))
     tools = [(str(k), str(v)) for k, v in (d.get("tools") or {}).items()]
     return Profession(str(d["profession"]), int(d.get("cap", 300)), list(d.get("ranks") or []),
                       dict(d.get("trainers") or {}), tools, recipes, list(d.get("sources") or []))
@@ -344,7 +351,7 @@ def auction_crafts(prof: Profession, costs: dict[str, Price], market: Market, se
         if gain < SELLS_MIN_GAIN * cost:
             continue
         rows.append({"recipe": r.name, "makes": r.makes, "learn": r.learn, "grey": r.grey, "source": r.source,
-                     "stop": r.stop, "known": r.name in setup.known, "cost": cost, "ah": ah, "gain": gain,
+                     "stop": r.stop, "known": r.name in setup.known, "requires": r.requires, "cost": cost, "ah": ah, "gain": gain,
                      "sales": sales, "points": r.chance(max(setup.start, r.learn)) > 0})
     rows.sort(key=lambda x: -x["gain"] * x["sales"])
     return rows[:top]
@@ -366,8 +373,12 @@ class Setup:
 
 
 def trainer_for(prof: Profession, faction: str, r: Recipe) -> dict | None:
+    """The first trainer that teaches a recipe: `teaches_to` is the highest learn skill a trainer teaches, so a
+    recipe learned at a rank's cap belongs to that rank's trainer. Dec 26: with `<` Enchant Boots - Minor Speed and
+    Enchant Gloves - Strength (learned at 225) were sent to Annora in Uldaman, though the Expert trainers teach them
+    (Wowhead Forever spell 13890) and he knows Minor Speed at a cap of 225."""
     for t in sorted(prof.trainers.get(faction) or [], key=lambda t: t["teaches_to"]):
-        if r.learn < int(t["teaches_to"]):
+        if r.learn <= int(t["teaches_to"]):
             return t
     return None
 
@@ -442,8 +453,10 @@ class Search:
             return False
         if r.faction and r.faction != st.faction:
             return False
-        if r.source == "vendor" and r.stop and r.stop not in {self.home, *[f["stop"] for f in self.far]} \
-                and r.stop not in st.vendor_stops:
+        # a vendor off the trainer trips is a detour he asks for; so is a vendor behind a standing (`reputation`),
+        # which is offered only when --sources names it: the plan can't see his standing (Recipe.requires is text)
+        if r.source in ("vendor", "reputation") and r.stop \
+                and r.stop not in {self.home, *[f["stop"] for f in self.far]} and r.stop not in st.vendor_stops:
             return False
         return True
 
@@ -595,13 +608,13 @@ def fees_of(prof: Profession, market: Market, setup: Setup, used: set[str]) -> t
         if r is None or name in setup.known:
             continue
         fee = r.fee
-        if r.source == "vendor" and r.pattern:
+        if r.source in ("vendor", "reputation") and r.pattern:
             mp = market.merchant_cost(r.pattern)
             fee = int(mp) if mp else fee
         if r.source == "auction" and r.pattern:   # a traded world drop: today's listing is the fee
             _, px = market.ah_price(r.pattern)
             fee = int(px) if px else None
-        if fee is None or (r.source == "vendor" and not fee):
+        if fee is None or (r.source in ("vendor", "reputation") and not fee):
             unknown += 1
             rows.append({"recipe": name, "fee": None, "source": r.source})
             continue
@@ -793,8 +806,10 @@ def build_plan(prof: Profession, market: Market, setup: Setup, held: dict[str, i
             continue
         t2 = plan_total(prof, market, trial, r2)[0]
         used = sorted({p["recipe"] for p in r2["path"]} & {r.name for r in prof.recipes if r.stop == stop})
+        # only what the vendor sells to anyone: a pattern behind a standing at the same stop is not an offer
         detours.append({"stop": stop, "saves": total - t2 if used else 0.0, "recipes": used,
-                        "offers": sorted(r.name for r in prof.recipes if r.stop == stop and r.learn < setup.target)})
+                        "offers": sorted(r.name for r in prof.recipes if r.stop == stop and r.source == "vendor"
+                                         and r.learn < setup.target)})
     steps = steps_of(res["path"])
     by_recipe = {r.name: r for r in prof.recipes}
     # materials per step (a leg = the steps between two trainer stops). Items the plan makes and later uses (bolts,
@@ -886,6 +901,9 @@ def build_plan(prof: Profession, market: Market, setup: Setup, held: dict[str, i
         "crafts90": sum(st["crafts90"] for st in steps), "buy_total": sum(r["cost"] for r in shopping),
         "detours": detours, "data_ts": market.data_ts, "auction_crafts": auction_crafts(prof, costs, market, setup),
         "stops": _stops(prof, setup, visits, steps, by_recipe, ranks, srch),
+        # recipes on the path he does not know yet whose pattern asks for a standing or a quest
+        "requires": {st["recipe"]: by_recipe[st["recipe"]].requires for st in steps
+                     if by_recipe[st["recipe"]].requires and st["recipe"] not in setup.known},
     }
 
 
@@ -1019,6 +1037,8 @@ def render(plan: dict, title: str | None = None) -> str:
         for a in plan["auction_crafts"]:
             how = "known" if a["known"] else (a["source"] + (f", {a['stop']}" if a["source"] == "vendor" and a["stop"]
                                                                else ""))
+            if a.get("requires"):
+                how += f"; needs {a['requires']}"
             L.append(f"| {a['makes']} | {a['learn']} ({how}) | {g(a['cost'])} | {g(a['ah'])} | {g(a['gain'])} | "
                      f"{a['sales']:.0f} | {'gives points' if a['points'] else 'grey'} |")
     L.append("")
@@ -1053,6 +1073,10 @@ def render(plan: dict, title: str | None = None) -> str:
             else:
                 L.append(f"- {d['stop']}: {', '.join(d['offers'])}: saves {g(max(d['saves'], 0))}, not worth a trip.")
         L.append("")
+    needs = plan.get("requires") or {}
+    if needs:
+        L.append("Needs a standing or a quest the plan can't check: "
+                 + "; ".join(f"{k}: {v}" for k, v in needs.items()) + ".")
     if plan["fees"]:
         L.append("Recipe fees: " + "; ".join(f"{f['recipe']} {g(f['fee']) if f['fee'] is not None else 'not listed'}"
                                              for f in plan["fees"]) + ".")
