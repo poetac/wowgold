@@ -67,6 +67,8 @@ that night's own work (181 to 191).
 | PR | What | Waits on |
 |----|------|----------|
 | 205 | Route 53 to 60: the Dec 26 order (Hyjal ahead of Lower Spire and Blackmaw; research page, CLAUDE.md, DECISIONS) | 24-hour veto window, ends Dec 27 4:50 pm Phoenix |
+
+| 203 | Priest best in slot at 60, complete list (research only) | CI; 24-hour veto ends Dec 27, 10:50 am Phoenix |
 | 194 | Priest models rerun on his synced talents and sheet (research only) | CI; 24-hour veto ends Dec 26, 9:30 am Phoenix |
 | 193 | Level log repair (addon 0.11.1) and one Arcane potion on the raid list | its thread, CI |
 | 197 | Leveling XP rules measured: kill XP by level gap, dungeon share, rested and tent, dungeon quest prerequisites, zone order 53 to 56 | 24-hour veto, ends Dec 26 5:30 pm Phoenix |
