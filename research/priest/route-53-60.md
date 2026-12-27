@@ -31,7 +31,8 @@ whose rewards he wears longest.
 ## Rules found
 - **One clear of each dungeon with every quest** (the order is the section above). 53 to 60 is 1,299,000 XP
   (B, two tables agree; the game shows 167,100 for 53 to 54, OWN). Dungeon quests through Lower Blackrock Spire are
-  about 614,000 of it (F), kills inside about 265,000 (estimate from his runs), outdoor questing about 420,000.
+  about 614,000 of it (F), kills inside about 215,000 (170,000 to 260,000: an estimate on the measured dungeon kill rate,
+  `leveling-xp-rules.md` section 2; it was 265,000), outdoor questing about 420,000.
 - **Quest XP by level, measured (OWN and F, Dec 25)**: a quest pays in full while he is no more than 5 levels above
   the quest's level, then 80% at 6 above, 60% at 7 and 50% from 8 on, never less. This is not Classic's rule (which
   falls to 10%). 20 of his turn-ins fit it (full at +5, 60% at +7, 50% at +10 and +12), and so do ForeverDB's records
@@ -132,11 +133,23 @@ is a third trip.
 | Warlord's Command | Wyrmthalak's Shackles (13958) | +15 Spi, healing 20, damage 7 |
 | The Dark Crystal | Faintly Glowing Orb (279912) | +13 Sta, +8 Spi, damage and healing 11 |
 
+## Checked later on Dec 25 (`leveling-xp-rules.md`, evidence in `notes-2026-12-25-leveling/`)
+- Commander Gor'shak needs only Disharmony of Flame in both Forever databases (sourced, no recording); The Last Element
+  waits on it too. His hand-in of 3906 settles it.
+- Warlord's Command needs Blood and Thunder handed in (players' recordings). Shards of the Felvine needs A Reliquary of
+  Purity (5527) first.
+- Missing above: The Final Tablets (4788, Blackrock Spire, after The God Hakkar and The Lost Tablets of Mosh'aru 5065),
+  a second Blackmaw Pouches (96246), the Camp Mojache breadcrumb (7492).
+- The Twin Bears and Blackmaw Reclamation need Timbermaw Neutral (recordings) and he is Hostile; Reclamation also sits
+  behind a nine-quest chain from The Legashi Threat. Four Blackmaw quests (about 53,000 XP) are known open to him.
+- RestedXP does ship a Forever route to 60 (chapters on his Mac: Felwood, Un'Goro, Felwood/Winterspring, the
+  Plaguelands, Winterspring/Silithus). Mount Hyjal is a 56 to 60 questing zone with about 370,000 XP of solo quests.
+- Sunken Temple's mobs are 47 to 52: at 56 a clear's kills pay about a third less than at 53.
+
 ## Not settled
-- Does Galamav offer Commander Gor'shak after Disharmony of Flame, or only after Disharmony of Fire?
+- Does Galamav offer Commander Gor'shak after Disharmony of Flame (both databases say yes; watch his hand-in)?
 - Blood of Morphaz: all three rewards, or one?
 - The Reals cap: 165 (Method) or 250 (ConquestCapped).
-- Whether RestedXP ships a Forever route for 50 to 60 (it had none past 35 at launch, B).
 - Per-quest XP for the outdoor zones was not read; zone quest counts are one site (outof.games).
 
 Sources are linked in the project document; the tooltips and ForeverDB records were read through the built-in browser.
