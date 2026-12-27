@@ -464,3 +464,4 @@ wagers:
   # On the hourly clock, the spread of the ordinary hour-to-hour wobble: inherited (the daily clock's noise, read off the
   # forecast band) or fitted (noise_sd_hour in config/spike_model.yaml, measured on the hourly archives).
   hourly_noise: fitted       # switched on Dec 2, 2026 with sim_clock; undo: inherited
+  kind_odds: {enabled: true, cap: 0.9, fill_haircut: 0.08}

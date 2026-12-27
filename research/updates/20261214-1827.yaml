@@ -89,5 +89,6 @@ findings:
           cap: 0.9
           fill_haircut: 0.08
     type: external
-    status: pending
+    status: accepted
     id: R20261214-1827-03
+    decided_at: '2026-12-27T20:23:26.190988+00:00'
