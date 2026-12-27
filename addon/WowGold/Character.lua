@@ -59,13 +59,21 @@ function S.HealingIn(text)
 	return h and tonumber(h) or nil
 end
 
+function S.IsSetLine(text)
+	if type(text) ~= "string" then return false end
+	local t = text:lower()
+	return (t:match("^%s*%(%d+%)%s*set") or t:match("^%s*set%s*:")) and true or false
+end
+
 local function tooltipHealing(slot)
 	if not (C_TooltipInfo and C_TooltipInfo.GetInventoryItem) then return nil, false end
 	local data = call(C_TooltipInfo.GetInventoryItem, "player", slot)
 	if type(data) ~= "table" or type(data.lines) ~= "table" then return nil, true end
 	local total
 	for _, line in ipairs(data.lines) do
-		local h = type(line) == "table" and S.HealingIn(line.leftText)
+		-- A set bonus is not the item's own healing: "(3) Set: Increases healing ..." was added to each Devout piece
+		-- he wore (29 read, 11 true; Dec 25, 2026). Lit or grey, the line is skipped.
+		local h = type(line) == "table" and not S.IsSetLine(line.leftText) and S.HealingIn(line.leftText)
 		if h then total = (total or 0) + h end
 	end
 	return total, true

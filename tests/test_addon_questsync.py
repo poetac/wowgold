@@ -349,3 +349,20 @@ def test_a_character_without_the_reading_says_what_is_needed():
     assert "Quest log: not synced yet** (the client said: missing)" in text
     assert "0.11.0" in "\n".join(questlog.lines({"name": "Ada", "level": 53}, {}, now=0))
     assert questlog.find_char({"chars": {"a": {"name": "Ada", "level": 53}, "b": {"name": "Bo", "level": 20}}}, "alt")["name"] == "Bo"
+
+
+def test_a_sheet_of_zeros_at_logout_keeps_the_last_reading(wow):
+    # Dec 25, 2026: while logging out the client answered 0 for every stat, and 0.11.1 saved it over a good sheet.
+    wow.execute(QUESTS + EXTRAS)
+    g = login(wow)
+    good = char(wow)["stats"]
+    assert good["hp"] == 3100
+    wow.execute("""
+function UnitStat() return 0, 0, 0, 0 end
+function UnitHealthMax() return 0 end
+function UnitPowerMax() return 0 end
+function GetSpellBonusHealing() return 0 end
+""")
+    g.FIRE("PLAYER_LOGOUT")
+    ch = char(wow)
+    assert ch["stats"] == good and ch["sheetApi"]["stats"] == "zero"

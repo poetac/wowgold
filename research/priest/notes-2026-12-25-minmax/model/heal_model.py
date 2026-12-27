@@ -44,6 +44,42 @@ is a tooltip. The tables are in `13-sim-spell-data.md`. What changed against the
   Disciplines on Renew, Penance and Prayer of Mending but not on Shield; Renew ticks can crit; base crit 0.8% and
   59.5 Intellect per 1%; mana = 1096 + 15 x Intellect at 60 (was 1436 + 15 x Intellect); Inner Focus every 180 s;
   Dark Sacrifice 1600 + Spirit at 60 (the tooltip's 1640 is its level-68 value).
+
+THIRD PASS (gap agent regen-coeff, Dec 25, 2026), against wowsims/forever f93a490 (Dec 25) and his synced sheet.
+Grades: MEASURED = his synced data; GAME = the simulator's extracted game rows (sim/core/spelldata/spells_auto_gen.go
+line numbers); SIM = simulator code or an evidence note. Every spell row above was re-read from the store and agrees.
+What changed:
+  * Improved Renew added (talent 14908, curve 5/10/15% of Renew, spells_auto_gen.go:40489 curve row "14908"): he has
+    3/3 in his Holy group (MEASURED, talents sync Dec 25) and the model had no such talent. On Renew it multiplies with
+    Spiritual Healing and Twin Disciplines (parse_effects_table.go:706-708: two percent rows on one spell multiply).
+  * His sheet (MEASURED, ledger/inventory.json commits 96b85625, cbc92345, 468a1e2b of Dec 25; read in the Shadow
+    group, which has Mental Strength 5 and Meditation 3 like the Holy group):
+      mana = 958 + 15 x Intellect on all three readings (4,753 / 253; 4,588 / 242; 4,768 / 254): 15 a point and a
+        base of 958 at level 53 are MEASURED. 55 (997) is a straight line to the simulator's 1,096 at 60: an estimate.
+      regen not casting 39.28 / 39.28 / 40.65 mana a second at Spirit 245 / 245 / 256 = 6.25 + Spirit/8 + 2.40
+        exactly; casting 20.84 / 20.84 / 21.53 = half of the Spirit part + 2.40 exactly. So the Spirit formula, 50%
+        from Meditation 3/3 and 12 mp5 that is never paused are MEASURED. Of the 12 mp5, 2 is the Charstone Dirk
+        (GAME, db.json item 17710 stat 31); the other 10 came with a 15.00% haste reading and fits Warchief's Blessing
+        (10 mp5, 15% haste: one site, unchecked). The model uses mp5 = 2.
+      spell crit (Holy school) 16.23 / 16.02 / 16.25 at Intellect 253 / 242 / 254: slope 0.0191 a point (52.4
+        Intellect per 1%; the level-60 game value is 59.52), intercept 11.40. No Forever source explains 11.40 from
+        his talents; 10.00 of it fits Rallying Cry of the Dragonslayer (+10% crit, one site, unchecked), leaving a
+        base of 1.40. The model uses base 1.40 and 52.4 at 53 and 55 (crit 6.0% + Holy Specialization 1), and
+        prints the weights again with the whole 16% as his own (crit_extra 10).
+      bonus healing 400 / 400 / 384 against the item sum 289: the three Mystic Thick Armor Kits add 15 (GAME, enchant
+        8489), which makes 304 on gear. The last reading is 304 + 80 exactly, and spell power is 187 + 80 + 28 (a
+        damage food) in the same reading: one +80 damage-and-healing buff fits both, and fits Rallying Cry of the
+        Dragonslayer (one site, unchecked; buffs do not sync, so this is an inference). The first two readings are 16
+        higher, which is the Jewel of the Guard Captain's area bonus (GAME, db.json item 270225 areaStats). The
+        model uses heal = 304 unbuffed.
+  * Scenarios are now level 53 (his sheet), 55 (same gear, Greater Mageblood and Greater Cleric's usable) and 60.
+  * Well Fed from Sage's Tea and Wicked Smoothie lasts 15 minutes (README, T), not 30.
+  * Dark Sacrifice rank 4 at 53 is 5 x 261 = 1,305 health for 1,305 + Spirit mana (GAME, row 1277327: 258 + 1 a level).
+Not changed, now graded: Spirit regen (EV-0253, twelve characters, and MEASURED on his sheet); regen while casting =
+  Spirit regen x min(1, sum of the shares) + mp5/5 (mana.go:193-198); the five seconds start when the cost is paid,
+  which for a cast-time spell is the END of the cast (mana.go:613, 634-643; a code reading, EV-0107 records no
+  measurement); crit heals x1.5 (EV-0243, 1.501 on 54 groups); Litany 5/10% of base cost (curve row 1317006);
+  Inner Focus 180 s (row 14751).
 """
 
 # --------------------------------------------------------------------------------------------------------------
@@ -169,7 +205,7 @@ RULES = dict(
 TALENTS_NONE = dict(meditation=0.0, mental_strength=0.0, twin_disciplines=0.0, holy_spec=0.0, divine_fury=0.0,
                     improved_healing=0.0, litany=False, spiritual_guidance=0.0, spiritual_healing=0.0,
                     imp_shield=0.0, soul_warding=False, penance=False, holy_binding=False, inner_focus=False,
-                    mental_agility=0.0, pom=False)
+                    mental_agility=0.0, pom=False, improved_renew=0.0)
 # Deep Holy 16/35/0 (Method, Dec 16; the simulator's test build). Values B unless noted.
 TALENTS_HOLY = dict(TALENTS_NONE, meditation=0.50,          # T
                     mental_strength=0.10, twin_disciplines=0.05, holy_spec=5.0, divine_fury=0.5,
@@ -177,12 +213,16 @@ TALENTS_HOLY = dict(TALENTS_NONE, meditation=0.50,          # T
                     spiritual_healing=0.10,                 # B-sim curve 3 / 7 / 10%; B-measured (EV-0242, EV-0243)
                     holy_binding=True, inner_focus=True,
                     mental_agility=0.07,                    # B-sim curve 3 / 7 / 10%: 2 of 3 points ASSUMED
-                    pom=True)
+                    pom=True,
+                    improved_renew=0.15)                    # GAME curve 5 / 10 / 15%; MEASURED: he has 3/3 at 53
 # Penance / Soul Warding hybrid 21/30/0 (Method, Dec 16).
 TALENTS_HYBRID = dict(TALENTS_HOLY, imp_shield=0.20, soul_warding=True, penance=True, mental_agility=0.0,
                       mental_strength=0.10, pom=False)
 # Level 55 (46 points), ASSUMED: his talents do not sync. Meditation, Twin Disciplines; Holy to Spiritual Healing.
-TALENTS_55 = dict(TALENTS_HOLY, inner_focus=False, mental_agility=0.0, pom=True, holy_spec=1.0)  # OWN: his synced 13/32/0 (Dec 25): Mental Strength 5, Prayer of Mending, no Inner Focus yet
+# MEASURED (talents sync, Dec 25, Holy group 13/32/0 with one point unspent): Meditation 3, Mental Strength 5, Twin
+# Disciplines 5; Divine Fury 5, Holy Specialization 1, Improved Healing 3, Improved Renew 3, Inspiration 3, Litany of
+# Light 2, Spiritual Guidance 5, Spiritual Healing 3, Holy Binding, Holy Nova, Prayer of Mending, Twilight Focus 3.
+TALENTS_55 = dict(TALENTS_HOLY, inner_focus=False, mental_agility=0.0, pom=True, holy_spec=1.0, improved_renew=0.15)  # OWN: his synced 13/32/0 (Dec 25): Mental Strength 5, Prayer of Mending, no Inner Focus yet
 TALENTS_55_PENANCE = dict(TALENTS_55, penance=True)
 
 
@@ -219,7 +259,8 @@ def derive(stats, talents):
     return dict(
         hp=stats["heal"] + talents["spiritual_guidance"] * spirit,
         pool=stats["base_mana"] + RULES["mana_per_int"] * intel + stats.get("extra_mana", 0),
-        crit=(RULES["base_crit"] + intel / RULES["int_per_crit"] + talents["holy_spec"]
+        crit=(stats.get("base_crit", RULES["base_crit"]) + intel / stats.get("int_per_crit", RULES["int_per_crit"])
+              + talents["holy_spec"]
               + stats.get("crit_extra", 0)) / 100.0,
         regen_cast=spirit_regen * talents["meditation"] + stats["mp5"] / 5.0,
         regen_idle=spirit_regen + stats["mp5"] / 5.0,
@@ -242,6 +283,8 @@ def cast(spell, rank, d, talents, targets=1, overheal=0.0, crit_overheal=0.5, li
     mult = 1 + talents["spiritual_healing"]
     if kind in ("hot", "bounce"):
         mult *= 1 + talents["twin_disciplines"]            # B-sim class masks: Renew; B-measured: Prayer of Mending
+    if kind == "hot":
+        mult *= 1 + talents.get("improved_renew", 0.0)     # GAME: 14908, SPELLMOD_DOT on Renew's mask; rows multiply
     if kind == "channel":
         mult = 1 + talents["spiritual_healing"] + talents["twin_disciplines"]   # B-measured (EV-0243): added on Penance
     if kind == "shield":
@@ -402,8 +445,16 @@ def weights(stats, talents, sc, T, fn=None):
 # (spell power 283, was 325): bonus healing 400 (no Spiritual Guidance in that group, so the model adds it),
 # Intellect 242 with Mental Strength (220 before it), Spirit 245, mana 4,588 (958 + 15 x 242), spell crit 16.02%.
 # crit_extra carries the sheet's crit above what the model derives from Intellect. The sheet's 400 is 111 above
-# the sum of the item tooltips (289): unexplained; with 339 in its place the weights move by under 0.1.
-STATS_55 = dict(level=55, heal=400.0, int=220.0, spirit=245.0, mp5=2.0, crit_extra=11.15, base_mana=958.0)
+# the sum of the item tooltips (289): 15 armor kits + 16 Jewel area bonus + 80 that fits one buff (docstring).
+# THIRD PASS: see the docstring. heal = 289 (item tooltips) + 15 (three Mystic Thick Armor Kits), no consumables;
+# Intellect 220 before Mental Strength (242 on the sheet); Spirit 245 as the sheet read it (whether his Divine Spirit
+# was up is not synced); mp5 2 (Charstone Dirk); base crit 1.40 and 52.4 Intellect per 1% (MEASURED fit, see the
+# docstring: it takes a 10% crit buff out of the sheet's 16%). STATS_53_SHEETCRIT keeps all 16% as his own.
+STATS_53 = dict(level=53, heal=304.0, int=220.0, spirit=245.0, mp5=2.0, crit_extra=0.0, base_mana=958.0,
+                base_crit=1.40, int_per_crit=52.4)
+STATS_53_SHEETCRIT = dict(STATS_53, crit_extra=10.0)
+# Level 55 on the same gear: base mana 997 is an ESTIMATE (a straight line from 958 at 53 to 1,096 at 60).
+STATS_55 = dict(STATS_53, level=55, base_mana=997.0)
 SC_DUNGEON = dict(name="5-player dungeon, level 55, current gear",
                   overheal=dict(direct=0.15, hot=0.25, shield=0.10), litany_share=0.5,
                   renew_targets=1, shield_targets=1, potion=1200.0,      # Superior Mana Potion 900-1500 (T)
@@ -525,8 +576,8 @@ CONSUMABLES = [
     ("Lesser Cleric's Elixir", 8, 60, dict(heal=20)),
     ("Cleric's Elixir", 64, 60, dict(heal=30)),
     ("Greater Cleric's Elixir (55)", 27, 60, dict(heal=40)),
-    ("Sage's Tea (Well Fed)", 10, 30, dict(heal=44)),             # Well Fed length ASSUMED 30 min
-    ("Wicked Smoothie (Well Fed)", 17, 30, dict(spirit=20)),
+    ("Sage's Tea (Well Fed)", 10, 15, dict(heal=44)),             # Well Fed 15 min (README section 9, T)
+    ("Wicked Smoothie (Well Fed)", 17, 15, dict(spirit=20)),
     ("Bat Hachee (Well Fed)", 9, 30, dict(int=20)),
     ("Lesser Mana Oil, 5 charges", 14, 150, dict(mp5=10, heal=20)),
     ("Lesser Wizard Oil, 5 charges", 11, 150, dict(heal=16)),
@@ -543,7 +594,7 @@ PER_USE = [
     ("Major Mana Potion (1350-2250)", 84, 1800),
     ("Dark Rune (900-1500, costs health)", 140, 1200),
     ("Night Dragon's Breath (394-456)", 0, 425),
-    ("Dark Sacrifice r4 at 55 (1,315 health -> 1,555)", 0, 1555),
+    ("Dark Sacrifice r4 at 53 (1,305 health -> 1,550)", 0, 1550),   # GAME row 1277327; 1,315 -> 1,560 at 55
 ]
 
 
@@ -667,9 +718,51 @@ def penance_breakeven():
               f"{coefficient_share('Penance', rank, 60):.2f}")
 
 
+def requested_table():
+    """The table the README quotes: stat weights (healing power = 1) on a 5-minute fight and when mana lasts."""
+    print("\n### Stat weights for the README (healing power = 1): 5-minute fight, and when mana lasts (burst)")
+    print(f"{'case':58s} {'limit':>5s} {'Spirit':>6s} {'Int':>5s} {'mp5':>5s} {'1% crit':>7s} | burst: "
+          f"{'Spirit':>6s} {'Int':>5s} {'mp5':>5s} {'1% crit':>7s}")
+    cases = (
+        ("53 dungeon, his sheet and talents (13/32, Mending)", STATS_53, TALENTS_55, SC_DUNGEON),
+        ("53 dungeon, same, all 16% sheet crit his own", STATS_53_SHEETCRIT, TALENTS_55, SC_DUNGEON),
+        ("53 dungeon, same, no mana potion", STATS_53, TALENTS_55, dict(SC_DUNGEON, potion=0.0)),
+        ("53 dungeon, his talents without Prayer of Mending", STATS_53, dict(TALENTS_55, pom=False), SC_DUNGEON),
+        ("55 dungeon, same gear and talents", STATS_55, TALENTS_55, SC_DUNGEON),
+        ("60 raid, deep Holy with Mending (assumed pre-raid set)", STATS_60, TALENTS_HOLY, SC_RAID),
+        ("60 raid, same, Improved Renew not taken", STATS_60, dict(TALENTS_HOLY, improved_renew=0.0), SC_RAID),
+        ("60 raid, deep Holy without Mending", STATS_60, dict(TALENTS_HOLY, pom=False), SC_RAID),
+        ("60 dungeon (5 players, no rune or Dark Sacrifice)", STATS_60, TALENTS_HOLY,
+         dict(SC_DUNGEON, potion=1800.0)),
+    )
+    for label, stats, talents, sc in cases:
+        w, _ = weights(stats, talents, sc, 300)
+        r = solve(derive(stats, talents), talents, sc, 300)
+        wb, _ = weights(stats, talents, sc, 0, fn=lambda st: burst_hps(derive(st, talents), talents, sc))
+        print(f"{label:58s} {r['limited']:>5s} {w['spirit']:6.2f} {w['int']:5.2f} {w['mp5']:5.2f} "
+              f"{w['crit_extra']:7.1f} |        {wb['spirit']:6.2f} {wb['int']:5.2f} {wb['mp5']:5.2f} "
+              f"{wb['crit_extra']:7.1f}")
+    print("\n### Sage's Tea (+44 healing) against Wicked Smoothie (+20 Spirit): healing a second added")
+    for label, stats, talents, sc in cases[:1] + cases[4:6]:
+        for T in FIGHTS:
+            base = solve(derive(stats, talents), talents, sc, T)
+            tea = solve(derive(dict(stats, heal=stats["heal"] + 44), talents), talents, sc, T)["heal"]
+            smo = solve(derive(dict(stats, spirit=stats["spirit"] + 20), talents), talents, sc, T)["heal"]
+            print(f"{label[:34]:34s} {T // 60} min ({base['limited']}): tea {(tea - base['heal']) / T:+5.1f}, "
+                  f"smoothie {(smo - base['heal']) / T:+5.1f}")
+        b0 = burst_hps(derive(stats, talents), talents, sc)
+        print(f"{label[:34]:34s} burst: tea {burst_hps(derive(dict(stats, heal=stats['heal'] + 44), talents), talents, sc) - b0:+5.1f}, "
+              f"smoothie {burst_hps(derive(dict(stats, spirit=stats['spirit'] + 20), talents), talents, sc) - b0:+5.1f}")
+    print("\n### Regeneration check against his sheet (MEASURED: 39.28 not casting, 20.84 casting at Spirit 245, 12 mp5)")
+    d = derive(dict(STATS_53, mp5=12.0), TALENTS_55)
+    print(f"model at Spirit 245 with 12 mp5: {d['regen_idle']:.2f} a second not casting ({d['regen_idle'] * 5:.0f} per 5 s), "
+          f"{d['regen_cast']:.2f} casting ({d['regen_cast'] * 5:.0f} per 5 s); pool {d['pool']:.0f} (sheet 4,588)")
+
+
 def main():
     print("# heal_model.py output (WoW: Forever priest healing model, Dec 25, 2026)")
     print("\nAssumed stat totals (not synced by the addon):")
+    print(f"  (a0) level 53, his sheet:   {STATS_53}")
     print(f"  (a) level 55, current gear: {STATS_55}")
     print(f"  (b) level 60, pre-raid:     {STATS_60}")
     print("  Not modelled for want of a number: " + "; ".join(f"{k} ({v})" for k, v in NOT_MODELLED.items()))
@@ -678,9 +771,13 @@ def main():
     spell_table(STATS_60, TALENTS_HOLY, SC_RAID, "(b) Level 60 raid, deep Holy 16/35 (overheal 25% direct, 35% Renew, 15% Shield)")
     spell_table(STATS_60, TALENTS_HYBRID, SC_RAID, "(b2) Level 60, hybrid 21/30 (Penance, Soul Warding)")
 
+    requested_table()
+    spell_table(STATS_53, TALENTS_55, SC_DUNGEON, "(a0) Level 53 dungeon, his sheet and talents")
+    fight_table(STATS_53, TALENTS_55, SC_DUNGEON, "(a0) Level 53 dungeon")
+    consumable_table(STATS_53, TALENTS_55, SC_DUNGEON, "(a0) Level 53 dungeon")
     fight_table(STATS_55, TALENTS_55, SC_DUNGEON, "(a) Level 55 dungeon")
     fight_table(STATS_55, TALENTS_55_PENANCE, SC_DUNGEON, "(a2) Level 55 dungeon with Penance talented (rank 3 from 50)")
-    fight_table(STATS_55, dict(TALENTS_55, pom=True), SC_DUNGEON, "(a3) Level 55 dungeon with Prayer of Mending talented (rank 2 from 50)")
+    fight_table(STATS_55, dict(TALENTS_55, pom=False), SC_DUNGEON, "(a3) Level 55 dungeon WITHOUT Prayer of Mending")
     fight_table(STATS_60, TALENTS_HOLY, SC_RAID, "(b) Level 60 raid, deep Holy")
     fight_table(STATS_60, TALENTS_HYBRID, SC_RAID, "(b2) Level 60 raid, hybrid")
     fight_table(STATS_60, TALENTS_HOLY, dict(SC_RAID, rune=0.0, potion=0.0, dark_sacrifice=0.0, inner_focus_mana=0.0),

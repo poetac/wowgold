@@ -1827,3 +1827,30 @@ used. Greater Mana 10 -> 15; Superior Healing and Lesser Mageblood carry on to 6
   his word, and the gold thread's subject); adding Mount Hyjal's quests to the 53-60 route (the route thread's).
 - **Undo**: revert the PR; nothing here changes a number a screen computes except the raid readiness chain's count.
 
+## Dec 25, 2026 (evening): the priest's guesses replaced by checked answers
+Owner: "keep pushing to fill gaps in your knowledge ... fill ALL GAPS". Nine research passes over the simulator's game
+data, Forever's interface code, his synced data and 90 Forever tooltips. The summary is `research/priest/README.md`
+section 11; the reports are `research/priest/notes-2026-12-26-gaps/`.
+- **His sheet**: the healing of 400 was 304 of his own (289 on item lines, 15 from three armor kits), 16 from Jewel of
+  the Guard Captain's forest bonus and 80 from the world buff Rallying Cry of the Dragonslayer. Raid plans use 304
+  and about 6% crit. Both models are rerun on his own stats and his synced talents (no Wand Specialization,
+  Meditation 3/3, Dark Inspiration 3/5): Holy weights fall about 6%, cast to the kill gains 5.2% over a light wand
+  finish, Shadow consumables are worth half the earlier figures.
+- **Talents**: 51 points is the cap and he has them all at 58. Inner Focus for the free Holy point. End builds
+  16/35/0 and 17/0/34, no reset.
+- **Consumables**: Elixir of the Mongoose is the crit elixir (same aura as the Owl; game data). The kit asks for 2 and
+  the raid list swaps the Whale for it. The mage's Major Healing Potion line starts at 45 (tooltip).
+- **Suffix greens**: every suffix is known and priced from his Auctionator database; "of Healing" head and legs are
+  55 healing each for about 6.4g together.
+- **Not changed, waiting for his word (addon)**: the stats scan at logout stores zeros; the per-item healing reading
+  over-reads Devout pieces; `WowGold.lua:776` errors on system messages. `wowgold quests` now treats an all-zero
+  sheet as no reading.
+- **Not changed, another thread's call**: `gear.py` weights and `config/gear.yaml` picks (the gear-goals thread was
+  sent the findings).
+- **Undo**: revert the pull request; the Mongoose lines are in `config/consumables.yaml` and `config/shopping.yaml`.
+- **Addon 0.11.2, on his word** ("fix the bugs", Dec 25, 6:13 pm): the sheet scan keeps the last reading when the
+  client answers zeros at logout, and the per-item healing reading skips set-bonus lines (each Devout piece read 29
+  for a true 11). The third fault reported, the error at `WowGold.lua:776` on system messages, was already fixed in
+  0.9.1 on Dec 10: the twelve errors in his sync are all from Dec 10 and none is newer. Not tried in his client; it
+  joins the in-game check of 0.10.0 and 0.11.0. The armor kits' +5 is still not counted per item (its tooltip line was
+  not read); the sheet's own healing number is the one to trust.

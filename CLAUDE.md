@@ -89,7 +89,7 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   online each hour; `ledger/accountant/`, `ledger/accountant_days.json`, read by `rates.py`.
 - Auctionator's database: price history (backfill for Nov 6-27, `backfill/auctionator/`) and his posts.
 - RestedXP and Dungeon Journal: read once from his Mac into `config/measured_rates.yaml` (Dec 15), and synced live
-  by the addon since 0.9.0 (in his game since Dec 16). The repository's addon is 0.11.1 since Dec 25: his game shows
+  by the addon since 0.9.0 (in his game since Dec 16). The repository's addon is 0.11.2 since Dec 25: his game shows
   the newer version only after he runs the installer (`bash mac/install.sh` on the Mac) and reloads.
 - What he tells a session (hours he plays, routes, flight paths): `owner.*` in settings, filed as findings.
 
