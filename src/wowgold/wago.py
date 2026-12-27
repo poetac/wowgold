@@ -56,9 +56,17 @@ COOLDOWN_SPELLS = {18560: "mooncloth", 17187: "transmute: arcanite", 19566: "sal
 
 # compact row keys: n name, s sell, p buy (per vendor stack), vs vendor stack (if > 1), q quality, c class,
 # sc subclass, it inventory type, st max stack, il item level, rl required level, bd binding, set item set,
-# rs/rr required skill line and rank
-_FIELDS = ("n", "s", "p", "vs", "q", "c", "sc", "it", "st", "il", "rl", "bd", "set", "rs", "rr")
-_DEFAULTS = {"vs": 1, "it": 0, "st": 1, "rl": 0, "bd": 0, "set": 0, "rs": 0, "rr": 0}
+# rs/rr required skill line and rank, nv 1 when a merchant won't buy it at all (NO_VENDOR_VALUE, below)
+_FIELDS = ("n", "s", "p", "vs", "q", "c", "sc", "it", "st", "il", "rl", "bd", "set", "rs", "rr", "nv")
+_DEFAULTS = {"vs": 1, "it": 0, "st": 1, "rl": 0, "bd": 0, "set": 0, "rs": 0, "rr": 0, "nv": 0}
+# ItemSparse Flags_1 bit 0x1000 (ITEM_FLAG2_NO_VENDOR_VALUE): a merchant refuses the item whatever SellPrice says, and
+# the client's GetItemInfo still returns that SellPrice. Dec 27, 2026: Blinding Powder reads 1s 25c in the tables and
+# in his client, a merchant would not take the one he bought at 90c, and 17 flip alerts had claimed up to 4g on it.
+# 312 items carry the bit with a SellPrice above 0 (build 1.60.1.71619): the rogue poisons, the Creeping
+# Pain/Anguish/Torment poisons, every enchanting dust, essence and shard, Nexus Crystal, Elementium Bar.
+NO_VENDOR_VALUE = 0x1000
+# rows carry nv since ROW_FORMAT 2: a store at an older format re-reads its current build once to learn it
+ROW_FORMAT = 2
 
 Fetch = Callable[[str], bytes]
 
@@ -148,7 +156,8 @@ def parse_itemsparse(src: bytes | str | Path) -> dict[int, dict]:
                   "vs": _int(r.get("VendorStackCount"), 1) or 1, "q": _int(r.get("OverallQualityID")),
                   "it": _int(r.get("InventoryType")), "st": _int(r.get("Stackable"), 1) or 1, "il": _int(r.get("ItemLevel")),
                   "rl": _int(r.get("RequiredLevel")), "bd": _int(r.get("Bonding")), "set": _int(r.get("ItemSet")),
-                  "rs": _int(r.get("RequiredSkill")), "rr": _int(r.get("RequiredSkillRank"))}
+                  "rs": _int(r.get("RequiredSkill")), "rr": _int(r.get("RequiredSkillRank")),
+                  "nv": 1 if (_int(r.get("Flags_1")) & NO_VENDOR_VALUE) else 0}
     return out
 
 
@@ -271,12 +280,15 @@ def sync(store, cache_dir: Path | str, now: datetime | None = None, fetch: Fetch
         if age < min_interval_minutes:
             return {"status": "skipped", "build": state.get("build"), "why": "checked recently"}
     latest = latest_build(fetch)
-    if state.get("build") == latest["version"] and not force:
+    old_format = bool(state.get("build")) and int(state.get("row_format") or 1) < ROW_FORMAT
+    if state.get("build") == latest["version"] and not force and not old_format:
         state["checked"] = now.isoformat(timespec="seconds")
         _check_test_builds(fetch, state, now)
         store.write_json(STATE, state)
         return {"status": "unchanged", "build": latest["version"]}
-    if state.get("build"):
+    if state.get("build") == latest["version"]:
+        todo = [latest]       # forced, or rows of an older format: read the current build again
+    elif state.get("build"):
         todo = builds_since(fetch, after_version=state["build"]) or [latest]
     elif backfill_since:
         todo = builds_since(fetch, since_iso=backfill_since) or [latest]
@@ -328,7 +340,7 @@ def sync(store, cache_dir: Path | str, now: datetime | None = None, fetch: Fetch
         log.warning("wago cooldowns skipped: %s", exc.__class__.__name__)
     _prune(cache, keep=newest["version"])
     state = {"build": newest["version"], "created_at": newest.get("created_at"), "checked": seen_live,
-             "builds_read": [b["version"] for b in todo], "credit": CREDIT,
+             "builds_read": [b["version"] for b in todo], "credit": CREDIT, "row_format": ROW_FORMAT,
              **{k: state[k] for k in ("test_builds", "test_checked") if k in state}}
     _check_test_builds(fetch, state, now)
     store.write_json(STATE, state)
