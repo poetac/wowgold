@@ -350,7 +350,10 @@ It only listens to what the game already sent: it never searches, scans or click
 The owner's Mac sync uploads it; friends use the uploader in `friends/` (docs/FRIENDS.md). `/scout` says what it
 holds (and, from 0.3.1, what the game's addon meter reads for it), `/scout off`/`on` pauses it, `/scout bug <text>`
 reports a problem. From 0.3.1 every piece of work (a browse list, a Full Scan, the price index) runs a slice per frame
-(at most 500 rows or about 3 ms), to stay under the game's addon performance warning.
+(at most 500 rows or about 3 ms), to stay under the game's addon performance warning. 0.3.2 (Dec 28) stops writing
+the game's global `SlashCmdList` (0.3.1 ran `SlashCmdList = SlashCmdList or {}`, which tainted it, so the game blocked
+its own protected calls and blamed "WowGoldScout" in a popup); `tests/test_addon_taint.py` keeps both addons from
+assigning any game global.
 
 ## The debug report (`/gl debug`)
 Nobody can see the game from the toolkit, so `/gl debug` writes `WowGoldDB.uiReport = {at, version, lines}`: the

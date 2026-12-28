@@ -2082,3 +2082,16 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Built on PR 228's branch** so one test build (0.16.0) carries 227, 228 and this.
 - **Tried in his client**: not yet (held for his in-game check, standing decision of Dec 15).
 - **Undo**: revert the PR; the `pvp` reading is simply absent.
+
+
+## 2026-12-28: Goblin Scout stops tainting SlashCmdList (0.3.2)
+- **Why**: the owner got the game's popup "WowGoldScout has been blocked from an action only available to the Blizzard
+  UI" in the Hinterlands, and it kept turning Goblin Scout off (the popup's Disable button). Scout 0.3.1 assigned the
+  game's global (`SlashCmdList = SlashCmdList or {}`). Assigning a Blizzard global from addon code taints it even when
+  the value is the same table, and the game's own code that reads it afterwards (typed slash commands, macros) is
+  blocked and blamed on the addon. It was the only such line in either addon. This is likely also why Scout was found
+  disabled on Dec 21, when the performance warnings got the blame.
+- **What changed**: the line is gone (only the `GOBLINSCOUT` key is written); version 0.3.2; a test scans both
+  addons for any assignment to a game global.
+- **Undo**: revert the PR.
+
