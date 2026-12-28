@@ -73,7 +73,7 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-Merged Dec 28 (his word): 227 (consumables restock levels, addon 0.14.0), 228 (the kit check window, 0.15.0) and 230
+Merged Dec 28: 227 (consumables restock levels, addon 0.14.0), 228 (the kit check window, 0.15.0) and 230
 (PvP kills: Pvp.lua, `/gl pvp`, addon 0.16.0). One test build carries them all with Goblin Scout 0.3.2 (PR 232):
 addon-test/GoblinLedger-0.16.0-test-build.zip, steps in addon-test/test-0.16.0-2026-12-28.md.
 
