@@ -73,6 +73,9 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
+Open Dec 28: Goblin Scout 0.3.2, the fix for "WowGoldScout has been blocked from an action only available to the
+Blizzard UI" (it wrote the game's `SlashCmdList`). Addon code: waits for his word after he tries it in game.
+
 Open on the evening of Dec 27: 225 (the market clock's addon half, Clock.lua, addon 0.13.0), after his in-game check
 of the combined build ("i reloaded - i like the changes"). Merged that evening: 221 (approved findings), 222 (the
 market clock's pipeline half) and 223 (merchant flips and bargains removed, addon 0.13.0).

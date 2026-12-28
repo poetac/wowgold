@@ -32,7 +32,7 @@ def test_one_login_line_says_it_is_on(scout):  # noqa: F811
     g.FIRE("PLAYER_LOGIN")
     out = plain(scout)
     assert len(out) == 1
-    assert out[0] == ("Goblin Scout: on (version 0.3.1). It remembers the auction house prices you see: "
+    assert out[0] == ("Goblin Scout: on (version 0.3.2). It remembers the auction house prices you see: "
                       "0 sightings stored. /scout for more.")
 
 
@@ -101,7 +101,7 @@ def test_paused_shows_at_login_and_in_status(scout):  # noqa: F811
     g.FIRE("PLAYER_LOGIN")
     g.SlashCmdList["GOBLINSCOUT"]("")
     out = plain(scout)
-    assert out[0].startswith("Goblin Scout: installed but paused (version 0.3.1, 0 sightings stored).")
+    assert out[0].startswith("Goblin Scout: installed but paused (version 0.3.2, 0 sightings stored).")
     assert out[1] == "Goblin Scout: Paused: nothing new is recorded. /scout on records again."
 
 
@@ -112,7 +112,7 @@ def test_addon_compartment_prints_and_shows_a_tooltip(scout):  # noqa: F811
     assert plain(scout)[0].startswith("Goblin Scout: Recording.")
     g.GoblinScout_OnAddonCompartmentEnter("WowGoldScout", g.UIParent)
     tip = list(g.GameTooltip.lines.values())
-    assert tip[0] == "Goblin Scout 0.3.1" and tip[-1] == "Click: print this in chat."
+    assert tip[0] == "Goblin Scout 0.3.2" and tip[-1] == "Click: print this in chat."
     assert not any(str(t).startswith("/scout") for t in tip)
     g.GoblinScout_OnAddonCompartmentLeave()
     assert not g.GameTooltip.shown
@@ -340,7 +340,7 @@ def test_old_and_empty_saved_files(scout, old):  # noqa: F811
     scout.execute(old)
     g.GoblinScout.InitDB()
     db = g.WowGoldScoutDB
-    assert db.tips is True and db.addon == "0.3.1"
+    assert db.tips is True and db.addon == "0.3.2"
     lines = tip_lines(scout, 2589)
     if "449" in old:
         assert lines == ["Scout: lowest seen 4s 49c (60 min ago)"]

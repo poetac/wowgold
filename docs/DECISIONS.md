@@ -2041,3 +2041,15 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   drew one at 01:32 UTC Dec 28), and is never "spare" on the gold step, however much he keeps (he stocks extra in the
   bank on purpose). Goods no kit names are unchanged. Split out of the storeroom PR so it needn't wait for the addon test.
 - **Undo**: revert the PR.
+
+## 2026-12-28: Goblin Scout stops tainting SlashCmdList (0.3.2)
+- **Why**: the owner got the game's popup "WowGoldScout has been blocked from an action only available to the Blizzard
+  UI" in the Hinterlands, and it kept turning Goblin Scout off (the popup's Disable button). Scout 0.3.1 assigned the
+  game's global (`SlashCmdList = SlashCmdList or {}`). Assigning a Blizzard global from addon code taints it even when
+  the value is the same table, and the game's own code that reads it afterwards (typed slash commands, macros) is
+  blocked and blamed on the addon. It was the only such line in either addon. This is likely also why Scout was found
+  disabled on Dec 21, when the performance warnings got the blame.
+- **What changed**: the line is gone (only the `GOBLINSCOUT` key is written); version 0.3.2; a test scans both
+  addons for any assignment to a game global.
+- **Undo**: revert the PR.
+
