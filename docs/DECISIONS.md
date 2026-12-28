@@ -2095,3 +2095,13 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   addons for any assignment to a game global.
 - **Undo**: revert the PR.
 
+
+## 2026-12-28: dungeon plan from 54 to pre-raid (research/priest/dungeon-plan-preraid.md)
+- **Why**: owner, Dec 28: "i only care about healing dungeons and getting pre raid". The pre-raid gear plan (PR 236)
+  said what to wear; this says which dungeon to run for it, how many runs each piece costs and when to stop.
+- **What changed**: a new research page and its scripts (`notes-2026-12-28-dungeon-plan/`), and the route's dungeon
+  order (`route-53-60.md`, Dec 28 section): Sunken Temple once (Embrace of the Wind Serpent is a 1.93% drop, not a
+  target), Blackrock Depths' deep half repeated, Lower Spire at 57-59, Blackmaw optional, Stratholme and Scholomance
+  added at 58-60. Reals needed: 200 (Serenity Field, Blessed Band), not 375.
+- **Sources**: Forever tooltips (drop chances), EG Link players' loot and the server's quest records, wowsims/forever.
+- **Undo**: revert the PR; no code or settings change.

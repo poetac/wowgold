@@ -15,6 +15,10 @@ gear). **B** = how the fight worked in Classic, from memory or guides, **not che
 not known. Every spell named below with a dispel type is DB; every "casts" is CL. How it was built and the tables
 behind it: `notes-2026-12-27-dungeons/`.
 
+**Dec 28**: which drops to chase, how many runs each costs and when to stop running a dungeon are in
+`dungeon-plan-preraid.md`; its points win over the "Roll on" lines below where they differ (Embrace of the Wind
+Serpent is a 1.93% drop, not a target).
+
 ## Rules that hold in every dungeon
 - **He removes Magic and Disease only** (README section 2). Curse and Poison belong to a mage, druid or shaman
   (druid and shaman for poison): say so at the start of the run. Dispel Magic also strips **enemy** Magic buffs
