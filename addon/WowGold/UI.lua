@@ -560,7 +560,7 @@ local HELP = {
 	"/gl panel shows or hides the auction house panel; /gl options opens the settings; /gl list rebuilds the Auctionator list.",
 	"/gl kit lists the consumables under their min for your level, best value first; /gl kit budget 5 spends up to 5g (0: no limit).",
 	"/gl kit set 8 25 Lobster Stew: keep at least 8 on hand, and under that buy back up to 25; /gl kit reset [item] undoes it.",
-	"/gl buffs shows or hides the kit check: per spec, which consumables are running, what to take and the potion cooldown; /gl buffs holy, shadow or auto picks the lists; /gl buffs list prints them.",
+	"/gl buffs shows or hides the kit check: per spec, which consumables are running, what to take and the potion cooldown; /gl buffs holy, shadow or auto picks the lists; /gl buffs full shows every row, compact only what needs you; /gl buffs list prints them.",
 	"/gl loot sorts the gear in your bags into disenchant, auction, vendor and keep, with what each is worth.",
 	"/gl clock says whether now is a buy time, a sell time or neutral, kind by kind, and when the next good hour comes.",
 	"/gl xp says this session's XP an hour, when the next level comes and the hours left to 60; /gl train lists what your class trainer costs level by level (from the last time you opened the window); /gl town says what is worth doing before you leave town; /gl pvp counts your PvP kills.",

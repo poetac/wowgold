@@ -2104,3 +2104,13 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   hold". New kit slot `rum`, so the kit check has a Rum row. In a slot with a Need / Worth it line, a tier 3-4 stand-in
   you carry is now asked for (red) rather than offered grey.
 - **Tried in his client**: the stacking, yes (his test); the row, not yet (held for his in-game check).
+
+## Dec 28, 2026: spell buffs, the camp buff and a smaller kit check (addon 0.16.1)
+- **Asked** (owner, after Sunken Temple): "reminders for inner fire touch of weakness along with fear ward - it seems
+  like the fish bowl and campfire reminders are just about my stock not about cooldowns or buff being on? ... make the
+  ui smaller so it doesn't get in the way during dungeons".
+- **What changed**: Inner Fire, Touch of Weakness and Fear Ward rows (ranks from Forever's SpellName table, durations
+  from Wowhead Forever tooltips); the camp row reads the Fish Bowl / Cozy Fire buff before the cooldown; the window is
+  smaller and compact by default (`/gl buffs full` for every row). Same unreleased build as the rum row, so one install.
+- **Unchecked**: the Fish Bowl's buff id (1255254 assumed, name matched too); the window records the buffs it sees so
+  the next sync settles it. Held for his in-game test like every addon change.

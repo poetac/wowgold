@@ -55,6 +55,23 @@ K.KEEP = {
 	{ key = "motes", name = "Motes", item = 281371, itemName = "Elemental Attractor", spell = 1297774,
 		aura = "Magical Awareness", soon = 600 },
 }
+-- Your own spell buffs (owner, Dec 28: "reminders for inner fire touch of weakness along with fear ward"). Ranks from
+-- Forever's SpellName table (wago.tools, 1.60.1.71619); text from Wowhead Forever's tooltips: Inner Fire 10 min or 20
+-- charges; Touch of Weakness 10 min, one charge; Fear Ward 3 min on any friendly target, 3-minute cooldown, so its row
+-- also says when it is cooling (cast on the tank).
+K.SPELLS = {
+	{ key = "innerfire", name = "Inner Fire", aura = "Inner Fire", ids = { 588, 7128, 602, 1006, 10951, 10952 },
+		soon = 60, fewCharges = 5 },
+	{ key = "touch", name = "Touch", aura = "Touch of Weakness", ids = { 2652, 2943, 19249, 19251, 19252, 19253, 19254 },
+		soon = 60 },
+	{ key = "fearward", name = "Fear Ward", aura = "Fear Ward", ids = { 6346 }, cooldown = true, soon = 30,
+		group = true },
+}
+K.SPELL_CLASS = "priest"
+-- The camp's buffs: the Fish Bowl's (Forever's SpellName has three "Fish Bowl" ids; 1255254 is the 100-yard effect)
+-- and the campfire's "Cozy Fire" (1232234, +8 Spirit). Matched by name too; the auras the window sees are kept in
+-- WowGoldDB.kitAuras (name -> id, out of combat), so a sync shows the real ids.
+K.CAMP_AURAS = { ids = { 1255254, 1229745, 1307245, 1232234 }, names = { ["Fish Bowl"] = true, ["Cozy Fire"] = true } }
 K.ORDER = { "potion", "food", "elixir-heal", "elixir-mp5", "elixir-spell", "elixir-shadow", "elixir-int",
 	"elixir-health", "rum", "elixir-crit", "oil", "camp", "elixir-armor" }
 K.SOON = { food = 120, rum = 120 }  -- seconds left at which a buff reads "running out" (food and rum last 15 min)
@@ -233,7 +250,9 @@ function K.ReadAuras()
 		if type(a) ~= "table" then break end
 		local id, name, exp = a.spellId, a.name, a.expirationTime
 		if secret(id) or secret(name) or secret(exp) then out.ok = false; break end
-		local e = { id = num(id), n = type(name) == "string" and name or nil, exp = num(exp) or 0 }
+		local count = a.applications or a.charges
+		local e = { id = num(id), n = type(name) == "string" and name or nil, exp = num(exp) or 0,
+			count = not secret(count) and num(count) or nil }
 		if e.id then out.byId[e.id] = e end
 		if e.n and not out.byName[e.n] then out.byName[e.n] = e end
 	end
@@ -295,6 +314,15 @@ function K.Read()
 	local st = { at = now }
 	local auras = K.ReadAuras()
 	if auras.ok then st.auras = auras else st.auras = prev and prev.auras or auras; st.stale = true end
+	if auras.ok and type(WowGoldDB) == "table" then
+		-- the buffs seen, name -> spell id (capped): the sync shows the camp's real buff ids
+		if type(WowGoldDB.kitAuras) ~= "table" then WowGoldDB.kitAuras = {} end
+		local seen, n = WowGoldDB.kitAuras, 0
+		for _ in pairs(seen) do n = n + 1 end
+		for name, e in pairs(auras.byName) do
+			if seen[name] == nil and n < 80 and e.id then seen[name] = e.id; n = n + 1 end
+		end
+	end
 	local oil, ok = K.ReadOil(now)
 	if ok then st.oil = oil else st.oil = prev and prev.oil; st.stale = true end
 	if st.oil and st.oil.enchant and K.pendingOil and now - K.pendingOil.at < 30 then
@@ -387,11 +415,19 @@ function K.Rows()
 			local key = false
 			for _, l in ipairs(s.lines) do if (l.t or 2) <= 2 and not l.o then key = true end end
 			local r = { slot = slot, name = K.NAMES[slot], line = carry and carry.line or want, have = carry and carry.n or 0 }
-			if slot == "potion" or slot == "camp" then
+			local camp = slot == "camp" and K.CampBuff(st, now)
+			if camp then
+				-- the Fish Bowl's buff is on you: its minutes, whatever the cooldown says
+				r.state, r.left = camp.left <= K.SOON_DEFAULT and "low" or "up", camp.left
+				r.text = camp.what .. (camp.left < math.huge and (" " .. mmss(camp.left)) or "")
+			elseif slot == "potion" or slot == "camp" then
 				local left = sharedLeft(slot, s, now)
 				if left and left > 0 then
 					r.state, r.left = "wait", left
-					r.text = mmss(left)
+					r.text = (slot == "camp" and "cd " or "") .. mmss(left)
+				elseif carry and slot == "camp" then
+					r.state = "take"   -- no camp buff and the camp is off cooldown: place one
+					r.text = carry.line.n .. " (" .. carry.n .. ")"
 				elseif carry then
 					r.state = "ready"
 					r.text = carry.line.n .. " (" .. carry.n .. ")"
@@ -447,17 +483,102 @@ function K.Rows()
 			table.insert(out.rows, math.min(3, #out.rows + 1), r)
 		end
 	end
+	-- your own spell buffs, after the potion, food and motes
+	local at = math.min(#out.rows + 1, 3 + (out.rows[3] and out.rows[3].keep and 1 or 0))
+	for _, sp in ipairs(class() == K.SPELL_CLASS and K.SPELLS or {}) do
+		local r = K.SpellRow(sp, st, now)
+		if r and #out.rows < K.ROW_CAP then
+			table.insert(out.rows, at, r)
+			at = at + 1
+		end
+	end
+	-- compact (the default; owner, Dec 28: "make the ui smaller so it doesn't get in the way during dungeons"): only
+	-- what needs you, and the potion; /gl buffs full shows every row
+	if not WG.UI().kitFull then
+		local keep = {}
+		for _, r in ipairs(out.rows) do
+			if r.state ~= "up" or r.slot == "potion" then table.insert(keep, r) end
+		end
+		out.hidden = #out.rows - #keep
+		out.rows = keep
+	end
 	return out
+end
+
+-- Do you know the spell (any rank)? A client without the call: yes, for a priest.
+local function knows(ids)
+	local SB = g("C_SpellBook")
+	local fn = SB and SB.IsSpellKnown or g("IsPlayerSpell") or g("IsSpellKnown")
+	if not fn then return true end
+	for _, id in ipairs(ids) do
+		local ok, v = pcall(fn, id)
+		if ok and v and not secret(v) then return true end
+	end
+	return false
+end
+K.Knows = knows
+
+-- A spell's cooldown left (seconds), nil when hidden or unknown.
+local function spellCooldown(sp, now)
+	local CS = g("C_Spell")
+	local info = CS and CS.GetSpellCooldown and call(CS.GetSpellCooldown, sp.ids[1])
+	if type(info) == "table" then
+		local start, dur = info.startTime, info.duration
+		if secret(start) or secret(dur) then return nil end
+		start, dur = num(start), num(dur)
+		if not (start and dur) or start <= 0 or dur <= 1.5 then return 0 end
+		return math.max(0, start + dur - now)
+	end
+	local start, dur = call(g("GetSpellCooldown"), sp.ids[1])
+	if secret(start) or secret(dur) or not (num(start) and num(dur)) then return nil end
+	if start <= 0 or dur <= 1.5 then return 0 end
+	return math.max(0, start + dur - now)
+end
+
+function K.SpellRow(sp, st, now)
+	if not knows(sp.ids) then return nil end
+	local a = st.auras.byName[sp.aura]
+	for _, id in ipairs(sp.ids) do a = a or st.auras.byId[id] end
+	local r = { slot = sp.key, name = sp.name, spell = sp }
+	if a then
+		local left = a.exp > 0 and a.exp - now or math.huge
+		local few = sp.fewCharges and a.count and a.count > 0 and a.count <= sp.fewCharges
+		r.state, r.left = (left <= (sp.soon or K.SOON_DEFAULT) or few) and "low" or "up", left
+		r.text = (left < math.huge and mmss(left) or "on") .. (a.count and a.count > 1 and (" · " .. a.count) or "")
+	elseif sp.group and not (call(g("IsInGroup")) or call(g("IsInRaid"))) then
+		return nil   -- Fear Ward is for the tank: only in a group, unless it is on you
+	elseif sp.cooldown then
+		local left = spellCooldown(sp, now)
+		if left and left > 0 then
+			r.state, r.left, r.text = "wait", left, "cd " .. mmss(left)
+		else
+			r.state, r.text = "cast", "ready"
+		end
+	else
+		r.state, r.text = "take", "cast"
+	end
+	return r
+end
+
+-- The camp buff on you, if any: { left, what }.
+function K.CampBuff(st, now)
+	local a
+	for _, id in ipairs(K.CAMP_AURAS.ids) do a = a or st.auras.byId[id] end
+	for name in pairs(K.CAMP_AURAS.names) do a = a or st.auras.byName[name] end
+	if not a then return nil end
+	return { left = a.exp > 0 and a.exp - now or math.huge, what = a.n or "Fish Bowl" }
 end
 
 -- One chat line: what to take now (the rows that say "take"), and the potion's word.
 function K.Summary()
 	local d = K.Rows()
 	if #d.rows == 0 then return nil end
-	local take, low, potion = {}, {}, nil
+	local take, low, cast, potion = {}, {}, {}, nil
 	for _, r in ipairs(d.rows) do
 		if r.slot == "potion" then
 			potion = r.state == "wait" and ("potion " .. r.text) or (r.state == "ready" and "potion ready") or nil
+		elseif r.spell then
+			if r.state == "take" or r.state == "low" then table.insert(cast, r.name) end
 		elseif r.state == "take" then
 			table.insert(take, r.text)
 		elseif r.state == "low" then
@@ -465,6 +586,7 @@ function K.Summary()
 		end
 	end
 	local parts = {}
+	if #cast > 0 then table.insert(parts, "cast " .. table.concat(cast, ", ")) end
 	if #take > 0 then table.insert(parts, table.concat(take, ", ")) end
 	if #low > 0 then table.insert(parts, "low: " .. table.concat(low, ", ")) end
 	if potion then table.insert(parts, potion) end
@@ -485,8 +607,8 @@ function K.ChatLines()
 end
 
 -------------------------------------------------------------------------------- the window
-local COLORS = { could = LIGHT.GRAY, ready = LIGHT.GREEN, up = LIGHT.GREEN, low = LIGHT.YELLOW, take = RED, wait = LIGHT.GRAY, buy = LIGHT.GRAY, eating = LIGHT.YELLOW }
-local ROW_H, WIDTH = 18, 300
+local COLORS = { cast = LIGHT.YELLOW, could = LIGHT.GRAY, ready = LIGHT.GREEN, up = LIGHT.GREEN, low = LIGHT.YELLOW, take = RED, wait = LIGHT.GRAY, buy = LIGHT.GRAY, eating = LIGHT.YELLOW }
+local ROW_H, WIDTH = 14, 190   -- small, out of the way in dungeons (owner, Dec 28)
 
 local function specLabel(d)
 	local s = d.spec and (d.spec:sub(1, 1):upper() .. d.spec:sub(2)) or "All"
@@ -496,7 +618,7 @@ end
 function K.Frame()
 	if K.frame then return K.frame end
 	local f = W.Frame("Frame", "GoblinLedgerKitCheck", UIParent, "BackdropTemplate")
-	W.Backdrop(f, 0.8)
+	W.Backdrop(f, 0.55)
 	f:SetFrameStrata("MEDIUM")
 	f:SetClampedToScreen(true)
 	f:SetMovable(true)
@@ -509,16 +631,16 @@ function K.Frame()
 	end))
 	W.RestorePosition(f, "kitcheck", { "TOPLEFT", "TOPLEFT", 24, -220 }, WIDTH, 40)
 	f.title = W.Text(f, "GameFontNormalSmall", "LEFT")
-	f.title:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -7)
+	f.title:SetPoint("TOPLEFT", f, "TOPLEFT", 6, -5)
 	-- the spec word is a button: a click goes auto -> holy -> shadow -> auto
 	f.spec = CreateFrame("Button", nil, f)
-	f.spec:SetSize(110, 14)
-	f.spec:SetPoint("TOPRIGHT", f, "TOPRIGHT", -24, -5)
+	f.spec:SetSize(90, 12)
+	f.spec:SetPoint("TOPRIGHT", f, "TOPRIGHT", -18, -4)
 	f.spec.text = W.Text(f.spec, "GameFontHighlightSmall", "RIGHT")
 	f.spec.text:SetAllPoints()
 	f.spec:SetScript("OnClick", WG.Guard("kit check spec", function() K.CycleSpec() end))
 	f.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-	f.close:SetSize(20, 20)
+	f.close:SetSize(16, 16)
 	f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
 	f.close:SetScript("OnClick", WG.Guard("kit check close", function()
 		K.SetShown(false)
@@ -527,14 +649,14 @@ function K.Frame()
 	f.rows = {}
 	for i = 1, K.ROW_CAP do
 		local r = CreateFrame("Frame", nil, f)
-		r:SetSize(WIDTH - 16, ROW_H)
-		r:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -22 - (i - 1) * ROW_H)
+		r:SetSize(WIDTH - 12, ROW_H)
+		r:SetPoint("TOPLEFT", f, "TOPLEFT", 6, -17 - (i - 1) * ROW_H)
 		r:EnableMouse(true)
 		r.icon = r:CreateTexture(nil, "ARTWORK")
-		r.icon:SetSize(16, 16)
+		r.icon:SetSize(12, 12)
 		r.icon:SetPoint("LEFT", r, "LEFT", 0, 0)
 		r.text = W.Text(r, "GameFontHighlightSmall", "LEFT")
-		r.text:SetPoint("LEFT", r.icon, "RIGHT", 5, 0)
+		r.text:SetPoint("LEFT", r.icon, "RIGHT", 4, 0)
 		r.text:SetPoint("RIGHT", r, "RIGHT", 0, 0)
 		r:SetScript("OnEnter", WG.Guard("kit check tip", function(self) K.Tip(self) end))
 		r:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -548,6 +670,13 @@ function K.Frame()
 	return f
 end
 
+function K.SpellIcon(sp)
+	local CS = g("C_Spell")
+	local icon = CS and CS.GetSpellTexture and call(CS.GetSpellTexture, sp.ids[1])
+	if icon == nil then icon = call(g("GetSpellTexture"), sp.ids[1]) end
+	return not secret(icon) and icon or nil
+end
+
 function K.Tip(row)
 	local r = row.data
 	if not (r and GameTooltip) then return end
@@ -555,6 +684,8 @@ function K.Tip(row)
 	if r.keep then
 		GameTooltip:AddLine(r.keep.itemName, 1, 1, 1)
 		GameTooltip:AddLine("In bags: " .. inBags(r.keep.item), 0.7, 0.7, 0.7)
+	elseif r.spell then
+		GameTooltip:AddLine(r.spell.aura, 1, 1, 1)
 	elseif r.line then
 		GameTooltip:AddLine(r.line.n, 1, 1, 1)
 		GameTooltip:AddLine("In bags: " .. inBags(r.line.i), 0.7, 0.7, 0.7)
@@ -566,7 +697,7 @@ function K.Draw()
 	local f = K.frame
 	if not (f and f:IsShown()) then return end
 	local d = K.Rows()
-	f.title:SetText(W.Color(LIGHT.YELLOW, "Kit check"))
+	f.title:SetText(W.Color(LIGHT.YELLOW, "Kit"))
 	f.spec.text:SetText(W.Color(LIGHT.GRAY, specLabel(d)))
 	local n = 0
 	for i, row in ipairs(f.rows) do
@@ -574,23 +705,21 @@ function K.Draw()
 		row.data = r
 		if r then
 			n = i
-			row.icon:SetTexture(r.icon or W.QUESTION)
+			row.icon:SetTexture(r.icon or (r.spell and K.SpellIcon(r.spell)) or W.QUESTION)
 			row.text:SetText(W.Color(LIGHT.GRAY, r.name .. ": ") .. W.Color(COLORS[r.state] or LIGHT.WHITE, r.text))
 			row:Show()
 		else
 			row:Hide()
 		end
 	end
-	local h = 28 + n * ROW_H
+	local h = 22 + n * ROW_H
 	if n == 0 then
-		f.note:SetText("Nothing for this spec.")
-		h = h + 14
-	elseif d.stale then
-		f.note:SetText("")
+		f.note:SetText(d.hidden and d.hidden > 0 and "all up" or "nothing for this spec")
+		h = h + 12
 	else
 		f.note:SetText("")
 	end
-	f.note:SetPoint("TOPLEFT", f, "TOPLEFT", 8, -24 - n * ROW_H)
+	f.note:SetPoint("TOPLEFT", f, "TOPLEFT", 6, -18 - n * ROW_H)
 	f:SetHeight(h)
 end
 
@@ -657,6 +786,13 @@ function K.Command(rest)
 		end
 		return
 	end
+	if rest == "full" or rest == "compact" then
+		WG.UI().kitFull = rest == "full" or nil
+		K.dirty = true
+		if K.frame and K.frame:IsShown() then K.Tick() end
+		WG:Print(rest == "full" and "kit check: every row." or "kit check: only what needs you, and the potion.")
+		return
+	end
 	if rest == "list" then
 		K.dirty = true
 		for _, l in ipairs(K.ChatLines()) do WG:Print(l) end
@@ -667,7 +803,7 @@ function K.Command(rest)
 		WG:Print(K.SetSpec(rest))
 		return
 	end
-	WG:Print("/gl buffs shows or hides the kit check; /gl buffs holy, shadow or auto picks the lists; /gl buffs list prints them.")
+	WG:Print("/gl buffs shows or hides the kit check; /gl buffs holy, shadow or auto picks the lists; /gl buffs full or compact; /gl buffs list prints them.")
 end
 
 -------------------------------------------------------------------------------- events
