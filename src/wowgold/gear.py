@@ -10,11 +10,13 @@ the healing enchants. `assess()` reads it against his synced level and Enchantin
 - enchants: the reagents of each healing enchant priced on the last full day, and whether his rank reaches it.
 
 Items are ranked by a score in healing-power equivalents, not by healing alone (Andrew, Dec 21: "based on real math
-not just hearsay"): healing + Spirit, Intellect and mp5 times their weights. WEIGHTS holds two profiles from the
-"Holy priest item math" doc of Dec 21, 2026 (Forever's Meditation keeps 50% of regen while casting, Spiritual Guidance
-adds 25% of Spirit as healing; Greater Heal rank 1 as the reference heal): `dungeon` when mana is not the limit,
-`raid` when it is (a 5-minute boss). Below RAID_FROM the dungeon profile ranks; from it on, the raid one, since what
-he gets from 55 is what he raids in. Stamina and crit are left out (no healing; crit is on few pieces here).
+not just hearsay"): healing + Spirit, Intellect and mp5 times their weights. One set, judged on boss fights (Andrew,
+Dec 28: "i don't want to be swapping gear between 'this is good for bosses' and 'this is good for trash'. i just want
+the best overall gear (which will be the one based on boss fights)"): WEIGHTS holds one profile, a 5-minute boss at 60
+from the healing model on his own stats and talents (research/priest/README.md section 11; checked against the
+published Forever lists in research/priest/preraid-path.md). The Dec 21-25 "dungeon" profile (Spirit 0.25,
+Intellect 0.14: mana lasts) is gone: even a 45-second all-out pull empties his pool, and it ranked pure-healing greens
+over the Spirit pieces that keep him healing. Stamina and crit are left out (no healing; crit is on few pieces here).
 
 Nothing here buys, posts or sends anything: the page only reads. A name with no price (never listed, or not in the
 item table) says so instead of a number.
@@ -38,13 +40,11 @@ SLOTS = ["head", "neck", "shoulder", "back", "chest", "wrist", "hands", "waist",
 GETS = {"ah", "drop", "quest", "vendor", "craft"}
 SOON_MAX = 8           # at most this many "soon" items on the page, the biggest score first
 C = 10_000
-RAID_FROM = 55         # from this level the raid weights rank the picks
-WEIGHTS = {            # healing-power equivalents per point (doc "Holy priest item math", Dec 21, 2026)
-    # Dec 25 (research/priest/README.md section 9, the healing model on the Forever simulator's spell data): with
-    # Prayer of Mending on cooldown a 5-minute fight weighs Spirit 1.34, Intellect 0.84, mp5 2.70; when mana lasts,
-    # Spirit 0.25 and Intellect 0.14. The Dec 21 raid weights (2.0 / 1.6 / 5.7) held only without Mending.
-    "dungeon": {"spi": 0.25, "int": 0.14, "mp5": 0.0},
-    "raid": {"spi": 1.34, "int": 0.84, "mp5": 2.7},
+WEIGHTS = {            # healing-power equivalents per point of gear stat (Mental Strength included)
+    # Dec 25-26 (research/priest/README.md section 11, heal_model.py on his unbuffed stats): a 5-minute boss at 60 with
+    # Prayer of Mending and his Improved Renew 3/3 weighs Spirit 1.06, Intellect 0.63, mp5 2.00 (1% crit 4.2). The
+    # Dec 21 weights (2.0 / 1.6 / 5.7) held only without Mending; Dec 25's 1.34 / 0.84 / 2.70 without Improved Renew.
+    "boss": {"spi": 1.06, "int": 0.63, "mp5": 2.0},
 }
 
 
@@ -101,11 +101,11 @@ def load(path: Path) -> tuple[list[Item], list[Enchant], list[str]]:
 
 
 def profile(level: int | None) -> str:
-    """The weights that rank picks at this level: `raid` from RAID_FROM on, else `dungeon`."""
-    return "raid" if level is not None and level >= RAID_FROM else "dungeon"
+    """The weights that rank picks: one set at every level, judged on boss fights (Andrew, Dec 28)."""
+    return "boss"
 
 
-def score(it: Item, prof: str = "raid") -> float:
+def score(it: Item, prof: str = "boss") -> float:
     """The item in healing-power equivalents under a WEIGHTS profile."""
     w = WEIGHTS[prof]
     return it.healing + w["spi"] * it.spi + w["int"] * it.int_ + w["mp5"] * it.mp5
@@ -148,7 +148,7 @@ def assess(items: list[Item], enchants: list[Enchant], level: int | None, rank: 
             tag = "cheap" if p <= CHEAP * u else "dear" if p >= DEAR * u else None
         r["buy"].append({"item": it, "price": p, "usual": u, "tag": tag})
     soon = [i for i in items if level < i.use_at <= level + LOOKAHEAD]
-    soon.sort(key=lambda i: (-score(i, "raid"), i.use_at))
+    soon.sort(key=lambda i: (-score(i, "boss"), i.use_at))
     r["soon_more"] = max(0, len(soon) - SOON_MAX)
     for it in sorted(soon[:SOON_MAX], key=lambda i: (i.use_at, -i.healing)):
         r["soon"].append({"item": it, "price": price(it.item) if it.get == "ah" else None})
@@ -175,7 +175,7 @@ def lines(r: dict[str, Any]) -> list[str]:
     out = []
     buy = r["buy"]
     if buy:
-        how = ("raid weights: mana runs out" if r.get("profile") == "raid" else "dungeon weights: mana lasts")
+        how = "boss-fight weights: one set, no swaps"
         out.append(f"- **Auction house, wearable at {r['level']}** (best per slot by score, {how}; "
                    "check the tooltip before buying):")
         priced = [b for b in buy if b["price"] is not None]
@@ -183,7 +183,7 @@ def lines(r: dict[str, Any]) -> list[str]:
             it = b["item"]
             usual = f", usual {_g(b['usual'])}" if b["usual"] is not None and b["price"] is not None else ""
             tag = {"cheap": " **cheap today**", "dear": " dear today: wait"}.get(b["tag"] or "", "")
-            sc = score(it, r.get("profile") or "raid")
+            sc = score(it, r.get("profile") or "boss")
             worth = f", score {sc:.0f}" if sc != it.healing else ""
             out.append(f"  - {it.slot}: {it.item}, {stats(it)}{worth} (use at {it.use_at}): "
                        f"{_g(b['price'])}{usual}{tag}")
@@ -198,7 +198,7 @@ def lines(r: dict[str, Any]) -> list[str]:
             cost = f", {_g(s['price'])}" if it.get == "ah" else ""
             ex = f", {it.extra}" if it.extra else ""
             st = stats(it) if (it.int_ or it.spi or it.mp5) else f"+{it.healing}"
-            sc = score(it, "raid")
+            sc = score(it, "boss")
             worth = f", raid score {sc:.0f}" if sc != it.healing else ""
             out.append(f"  - {it.use_at}: {it.item} ({it.slot}, {st}{worth}{ex}): {it.get}, {it.where}{cost}")
         if r.get("soon_more"):

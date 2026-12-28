@@ -73,6 +73,9 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
+Open Dec 28 (24-hour veto, window ends Dec 29 about 3 am Phoenix): pre-raid healing path, one set judged on boss fights
+(`research/priest/preraid-path.md`; `gear.py` ranks with one boss-fight weighting, the "mana lasts" dungeon profile is
+retired).
 Open Dec 28: 227 (consumables restock like a storeroom: a min on hand and a restock level, `/gl kit set`, addon
 0.14.0), waiting for his in-game check of the test build (addon-test/GoblinLedger-0.14.0-test-build.zip).
 Merged Dec 28 on his ask: 226 (no market sell alerts for the consumables on his kits).
