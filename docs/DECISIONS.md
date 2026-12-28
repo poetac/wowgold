@@ -2041,3 +2041,19 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   drew one at 01:32 UTC Dec 28), and is never "spare" on the gold step, however much he keeps (he stocks extra in the
   bank on purpose). Goods no kit names are unchanged. Split out of the storeroom PR so it needn't wait for the addon test.
 - **Undo**: revert the PR.
+## Dec 27, 2026: consumables restock like a storeroom (min and restock levels, addon 0.14.0)
+- **Owner, Dec 27 (5:34 pm Phoenix)**: "update the 'refill now' to be more of a min qty on hand and a restock value
+  similar to how a storeroom manages inventory otherwise every time i use a consume i get an alert to buy more - im
+  happy to stock a bunch extra in the bank to make this easier to manage".
+- **What changed**: each kit line has `min` (the least on hand, bags + bank + mail) and `qty` (the restock level). A
+  line asks for nothing while he holds the min; under it, it asks for enough to get back to `qty`. The town line,
+  `/gl kit`, the Restock button and the Auctionator list follow. `/gl kit set <min> <restock> <item>` sets his own
+  numbers per character (saved in the character record, so they sync back); `/gl kit reset` undoes. The town line and
+  `/gl kit` add the market clock's word on consumables when something is under its min.
+- **Starting numbers**: from his use (AH buys minus holdings over Accountant hours, Dec 14-27; inventory Dec 26-28):
+  min about one long day or one dungeon, restock about three. Dear elixirs restock to a few only (small purse).
+  Without a `min` a line uses half its qty.
+- **Bank**: the bank snapshot is rescanned whenever the bank window is open, so deposits count at once; between visits
+  it is the last seen.
+- **Tried in his client**: not yet (held for his in-game check, standing decision of Dec 15).
+- **Undo**: revert the PR; old data files without `m` fall back to half of `q`.

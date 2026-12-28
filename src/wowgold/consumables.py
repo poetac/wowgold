@@ -31,6 +31,12 @@ MAX_LEVEL = 60
 # A kit's lines are kept in tier order (the file's order within a tier), so the panel, the Restock button and the
 # Auctionator list work down from tier 1. Tier 4 is optional: shown apart, never counted as missing or restocked.
 TIERS = {1: "Need", 2: "Worth it", 3: "Nice to have", 4: "Probably don't need"}
+
+
+def default_min(qty: int | None) -> int | None:
+    """Where a line has no `min`: half its restock level, rounded up (a storeroom's reorder point; owner, Dec 27: "a
+    min qty on hand and a restock value similar to how a storeroom manages inventory")."""
+    return None if not qty else (qty + 1) // 2
 CLASSES = {"warrior", "paladin", "hunter", "rogue", "priest", "shaman", "mage", "warlock", "druid"}
 
 
@@ -45,8 +51,9 @@ def _tier(v: Any) -> int | None:
 
 
 def load(path: Path | str, shopping_path: Path | str | None = None) -> list[dict]:
-    """The kits of config/consumables.yaml, cleaned: [{id, name, cls, per, note, lines: [{name, qty, lo, hi,
-    optional, tier, note}]}], each kit's lines in tier order (stable). A kit or line that configcheck.consumables_errors reports is left out; a missing file is no
+    """The kits of config/consumables.yaml, cleaned: [{id, name, cls, per, note, lines: [{name, qty, min, lo, hi,
+    optional, tier, note}]}] (`qty` is the restock level, `min` the least to keep on hand: a line asks to be bought
+    only under its min, then back up to its qty), each kit's lines in tier order (stable). A kit or line that configcheck.consumables_errors reports is left out; a missing file is no
     kits. A kit with `list` takes that shopping list's lines with a quantity (`shopping_path`, by default beside this
     file), each from the kit's own `from`."""
     path = Path(path)
@@ -79,6 +86,10 @@ def load(path: Path | str, shopping_path: Path | str | None = None) -> list[dict
             qty = ln.get("qty")
             if qty is not None and (isinstance(qty, bool) or not isinstance(qty, int) or qty < 1):
                 continue
+            mn = ln.get("min")
+            if mn is not None and (isinstance(mn, bool) or not isinstance(mn, int) or mn < 1 or not qty or mn > qty):
+                continue
+            mn = mn if mn is not None else default_min(qty)
             lo = _level(ln.get("from")) or lo0 or 1
             hi = _level(ln.get("to")) or hi0 or MAX_LEVEL
             if ln.get("from") is not None and _level(ln["from"]) is None or ln.get("to") is not None and _level(ln["to"]) is None:
@@ -94,7 +105,7 @@ def load(path: Path | str, shopping_path: Path | str | None = None) -> list[dict
                 continue
             optional = bool(ln.get("optional")) or qty is None or tier == 4
             tier = tier or (4 if optional else 2)
-            lines.append({"name": ln["item"].strip(), "qty": qty, "lo": lo, "hi": hi, "optional": optional or tier == 4,
+            lines.append({"name": ln["item"].strip(), "qty": qty, "min": mn, "lo": lo, "hi": hi, "optional": optional or tier == 4,
                           "tier": tier, "note": str(ln.get("note") or "").strip()})
         lines.sort(key=lambda x: x["tier"])
         if not lines:
@@ -173,7 +184,7 @@ def build(kits: list[dict], view: pd.DataFrame | None, meta: dict[int, dict] | N
 
 def addon(built: dict | None) -> list[dict]:
     """The kits for WowGold_Data.lua (`cons`), short keys: {k id, n name, c class, p per, w note, l: [{i item, n name,
-    q qty, a from, b to, o optional, t tier, w note, u usual}]}. Only lines with an item. Today's price is the file's own
+    q qty (restock to), m min (the least on hand), a from, b to, o optional, t tier, w note, u usual}]}. Only lines with an item. Today's price is the file's own
     `prices`; `u` caps what the addon's Auctionator list pays (25% over, the raid list's spike rule)."""
     out = []
     for kit in (built or {}).get("kits") or []:
@@ -184,6 +195,7 @@ def addon(built: dict | None) -> list[dict]:
             e = {"i": int(ln["item"]), "n": ln["name"][:60], "a": ln["lo"], "b": ln["hi"], "w": ln["note"][:120]}
             if ln.get("qty"):
                 e["q"] = int(ln["qty"])
+                e["m"] = int(ln.get("min") or default_min(ln["qty"]))
             if ln.get("optional"):
                 e["o"] = 1
             if ln.get("tier"):

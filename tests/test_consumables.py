@@ -88,7 +88,7 @@ def test_build_prices_lines_and_the_addon_gets_only_resolved_items(tmp_path):
     names = [ln["n"] for ln in cons[0]["l"]]
     assert "Nowhere Potion" not in names
     first = cons[0]["l"][0]
-    assert first == {"i": 1, "n": "Sage Tea", "a": 45, "b": 60, "w": "Your drink", "q": 10, "t": 2, "u": 29}
+    assert first == {"i": 1, "n": "Sage Tea", "a": 45, "b": 60, "w": "Your drink", "q": 10, "m": 5, "t": 2, "u": 29}
     smart = next(ln for ln in cons[0]["l"] if ln["n"] == "Smart Elixir")
     assert "q" not in smart and smart["o"] == 1 and smart["t"] == 4
     # into the data file: `cons` next to the plan
@@ -125,7 +125,10 @@ def test_the_repository_kits_pass_the_check_and_follow_the_levels():
     assert "Cleric's Elixir" in at[49] and all("Lesser Cleric's Elixir" not in at[lvl] for lvl in at)
     # the strongest potion he can drink is the line; the weaker one stays only as "drink what you hold" (tier 4)
     lv53 = {ln["name"]: ln for ln in consumables.at_level(kits["leveling"], 53)}
-    assert lv53["Major Mana Potion"]["qty"] == 10 and lv53["Major Healing Potion"]["qty"] == 5
+    assert lv53["Major Mana Potion"]["qty"] == 6 and lv53["Major Healing Potion"]["qty"] == 5
+    # a min on every restocked line, at or under its restock level (owner, Dec 27: a storeroom's min and restock)
+    assert (lv53["Lobster Stew"]["min"], lv53["Lobster Stew"]["qty"]) == (8, 25)
+    assert all(1 <= ln["min"] <= ln["qty"] for k in kits.values() for ln in k["lines"] if ln["qty"])
     assert lv53["Superior Mana Potion"]["optional"] and lv53["Superior Healing Potion"]["optional"]
     assert "Greater Mageblood Elixir" in at[55] and "Greater Cleric's Elixir" in at[55]
     assert "Sweetpaw Jam" in at[55] and "Bat Hachee" not in at[55] and "Wicked Smoothie" not in at[55]
@@ -206,7 +209,7 @@ def test_the_auction_house_panel_shows_the_kit_for_your_level_against_your_bags(
     assert "Greater Mana Potion | buy 6 · 5s each | 4/10 | [Search]" in _panel(wow)
     # the tooltip says what the kit wants
     lines = _list(wow.eval("WowGold.TooltipLines(9001)"))
-    assert any(ln[0].strip() == "Consumables" and ln[1] == "carry 10, you have 4" for ln in lines), lines
+    assert any(ln[0].strip() == "Consumables" and ln[1] == "keep 5-10, you have 4" for ln in lines), lines
 
 
 def test_the_kit_swaps_lines_at_a_new_level_and_a_mage_sees_none(wow):  # noqa: F811
@@ -218,7 +221,7 @@ def test_the_kit_swaps_lines_at_a_new_level_and_a_mage_sees_none(wow):  # noqa: 
     assert any(r.startswith("Greater Mageblood Elixir | buy 5 · 1g 45s each | 0/5") for r in rows), rows
     assert not any(r.startswith("Greater Mana Potion") for r in rows)
     g.SlashCmdList["GOBLINLEDGER"]("kit")
-    assert "Consumables to buy for level 55, from need to nice to have" in g.PRINTED and "Greater Mageblood Elixir x5" in g.PRINTED
+    assert "Consumables under their min for level 55, from need to nice to have" in g.PRINTED and "Greater Mageblood Elixir x5" in g.PRINTED
     wow.execute('function UnitClass() return "Mage", "MAGE" end; WowGold.AHPanel:Refresh()')
     rows = _panel(wow)
     assert "## Mage kit | 1 short" in rows and not any("Dungeon" in r for r in rows)
@@ -338,3 +341,82 @@ def test_every_good_a_kit_names_is_his_own_stock_for_the_market_alerts(tmp_path)
     # the repository's kits name the Wizard Oil that drew a "you hold 3: list some now" spike alert on Dec 28
     real = consumables.own_items(consumables.load(REPO / "config" / "consumables.yaml"), {20750: {"name": "Wizard Oil"}})
     assert real == {20750}
+# --------------------------------------------------------------------------- min and restock levels (owner, Dec 27)
+STORE = KIT_DATA.replace('{ i = 6359, n = "Sage\'s Tea", q = 10,', '{ i = 6359, n = "Sage\'s Tea", q = 20, m = 8,')
+
+
+def test_a_line_asks_for_nothing_until_it_drops_under_its_min_then_back_to_the_restock_level(wow):  # noqa: F811
+    g = wow.globals()
+    assert "q = 20, m = 8" in STORE
+    wow.execute(CLIENT_PRICES + AH + STORE)
+    login(wow)
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    tea = next(r for r in _panel(wow) if r.startswith("Item 6359"))           # 12 in the bags: over the min of 8
+    assert "min 8" in tea and "buy" not in tea and tea.endswith("12/20"), tea
+    assert "Sage's Tea" not in str(_list(wow.eval('AUC.lists["Goblin Ledger consumables"]')))
+    # his own numbers: keep 15, so 12 is under it and the line asks for 8 (back to 20)
+    g.SlashCmdList["GOBLINLEDGER"]("kit set 15 20 sage's tea")
+    assert "Sage's Tea: keep at least 15 on hand; under that, buy back up to 20." in PLAIN(wow, g.PRINTED)
+    tea = next(r for r in _panel(wow) if r.startswith("Item 6359"))
+    assert "buy 8" in tea and "| 12/20 |" in tea, tea
+    assert wow.eval("WowGold.Char().kit[6359].m") == 15               # kept in the character's record (synced)
+    # the bank counts as on hand: 5 more there and the line is stocked again
+    wow.execute("WowGold.Char().bank = { at = T, items = { [6359] = 5 } }; WowGold.AHPanel:Refresh()")
+    tea = next(r for r in _panel(wow) if r.startswith("Item 6359"))
+    assert "buy" not in tea and tea.endswith("17/20"), tea
+    # by link too, and reset puts the file's numbers back
+    g.SlashCmdList["GOBLINLEDGER"]("kit set 18 30 |cffffffff|Hitem:6359::|h[Sage's Tea]|h|r")
+    tea = next(r for r in _panel(wow) if r.startswith("Item 6359"))
+    assert "buy 13" in tea and "| 17/30 |" in tea, tea
+    g.SlashCmdList["GOBLINLEDGER"]("kit reset Sage's Tea")
+    assert "back to the list's numbers, keep 8, restock to 20" in PLAIN(wow, g.PRINTED)
+    assert wow.eval("WowGold.Char().kit[6359]") is None
+    # nonsense is refused and says how
+    g.SlashCmdList["GOBLINLEDGER"]("kit set 9 3 Sage's Tea")
+    assert "restock level at least the min" in PLAIN(wow, g.PRINTED)
+    g.SlashCmdList["GOBLINLEDGER"]("kit set 2 4 Nothing Here")
+    assert "No line on your kits for Nothing Here" in PLAIN(wow, g.PRINTED)
+
+
+def test_the_town_line_only_speaks_for_lines_under_their_min(wow):  # noqa: F811
+    data = STORE.replace('w = "Everyday", u = 480 }', 'w = "Everyday", u = 480, m = 3 }')
+    wow.execute(CLIENT_PRICES + AH + data)
+    login(wow)
+    wow.execute("WowGold.Char().bags.items[9001] = 4")                        # 4 Greater Mana, min 3: stocked
+    assert wow.eval("WowGold.Town.Line()") is None or "restock" not in wow.eval("WowGold.Town.Line()")
+    wow.execute("WowGold.Char().bags.items[9001] = 2")                        # under the min: back to 10
+    line = PLAIN(wow, wow.eval("WowGold.Town.Line()"))
+    assert "restock 1 consumable under its min (~" in line, line
+    assert wow.eval("WowGold.Consumables.Missing()[1].q") == 8
+
+
+def test_min_is_half_the_restock_level_by_default_and_checked(tmp_path):
+    kits = _kits(tmp_path)
+    tea = next(ln for ln in kits[0]["lines"] if ln["name"] == "Sage Tea")
+    assert (tea["qty"], tea["min"]) == (10, 5)
+    assert consumables.default_min(5) == 3 and consumables.default_min(1) == 1 and consumables.default_min(None) is None
+    raw = {"kits": [{"name": "K", "lines": [{"item": "A", "qty": 5, "min": 6}, {"item": "B", "min": 2},
+                                            {"item": "C", "qty": 5, "min": 0}, {"item": "D", "qty": 5, "min": 2}]}]}
+    errs = configcheck.consumables_errors(raw)
+    assert any("A: min (6) needs a qty at or above it" in e for e in errs), errs
+    assert any("B: min (2) needs a qty" in e for e in errs) and any("C: min must be" in e for e in errs)
+    assert not any(": D:" in e for e in errs)
+    (tmp_path / "c.yaml").write_text("kits:\n  - name: K\n    lines:\n      - {item: A, qty: 5, min: 6}\n"
+                                     "      - {item: D, qty: 6, min: 2}\n", encoding="utf-8")
+    lines = consumables.load(tmp_path / "c.yaml")[0]["lines"]
+    assert [(ln["name"], ln["min"]) for ln in lines] == [("D", 2)]
+
+
+def test_the_restock_line_carries_the_market_clocks_word_on_consumables(wow):  # noqa: F811
+    data = STORE.replace('w = "Everyday", u = 480 }', 'w = "Everyday", u = 480, m = 3 }').rstrip()
+    wow.execute(CLIENT_PRICES + AH + data)
+    login(wow)
+    wow.execute("""WowGoldData.clock = { t = 20, k = { { k = "consumables", n = "Consumables", side = "buy", s = {} } } }
+      for i = 1, 168 do WowGoldData.clock.k[1].s[i] = 0 end
+      local cell = WowGold.Clock.Cell(time())
+      WowGoldData.clock.k[1].s[cell + 1] = -60""")
+    assert "buy time now" in PLAIN(wow, wow.eval("WowGold.Town.Line()"))
+    wow.execute("""local cell = WowGold.Clock.Cell(time())
+      WowGoldData.clock.k[1].s[cell + 1] = 80; WowGoldData.clock.k[1].s[((cell + 5) % 168) + 1] = -40""")
+    line = PLAIN(wow, wow.eval("WowGold.Town.Line()"))
+    assert "wait if you can (8% dear); cheaper from" in line, line
