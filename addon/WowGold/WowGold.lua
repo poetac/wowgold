@@ -1715,6 +1715,7 @@ do
 		scout = rows({ id = S, t = S, s = S, c = list(S) }),
 		arena = rec({ season = N, murloc = N, why = S, top = rows({ n = S, d = S, f = N, r = N }),
 			glad = rows({ id = S, n = S, d = S }) }),
+		clock = rec({ t = N, asof = S, k = rows({ k = S, n = S, side = S, g = N, s = list(N) }), u = list(S) }),
 		done = map({ any = { S, B } }),
 		doneUids = map(B),
 	})

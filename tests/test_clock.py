@@ -4,12 +4,17 @@
 from __future__ import annotations
 
 import json
+import sys
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
 import numpy as np
 import pandas as pd
 
 from wowgold import clock, site
+
+sys.path.insert(0, str(Path(__file__).parent))
+from test_addon import AH, CLIENT_PRICES, _list, login, wow  # noqa: E402,F401
 
 
 META = {i: {"name": f"Potion {i}", "class": "Consumable", "subclass": "Potions"} for i in range(1, 7)}
@@ -110,3 +115,67 @@ def test_the_data_file_carries_the_clock():
     assert payload["clock"]["k"][0]["k"] == "consumables" and len(payload["clock"]["k"][0]["s"]) == 168
     none = site.addon_data(START, START, pd.DataFrame(), pd.DataFrame(), {}, [], [], pd.DataFrame(), {})
     assert '"clock"' not in none
+
+
+# ---------------------------------------------------------------------------------------------------- the addon
+# The mock's clock: T = 1764300000 is Friday 03:20 UTC, cell 4*24+3 = 99 (Lua index 100).
+def _data(now_score: int, unknown: str = "Fish and meat") -> str:
+    pot = [0] * 168
+    pot[99] = now_score
+    pot[99 + 34] = -45            # Saturday 13:00 UTC: the next cheap hour
+    cloth = [0] * 168
+    cloth[99] = 30                # a sell kind dear now
+    lua = lambda xs: "{" + ",".join(str(x) for x in xs) + "}"  # noqa: E731
+    return f"""
+  WowGoldData = {{ dataAsOf = T, generated = T - 60, plan = {{}}, prices = {{}},
+    clock = {{ t = 20, asof = "2026-12-27T20:00Z", u = {{ "{unknown}" }}, k = {{
+      {{ k = "consumables", n = "Consumables", side = "buy", g = 50, s = {lua(pot)} }},
+      {{ k = "cloth", n = "Cloth and Mooncloth", side = "sell", g = 27, s = {lua(cloth)} }} }} }} }}
+"""
+
+
+def test_the_clock_says_buy_and_sell_time_and_names_the_unknown(wow):  # noqa: F811
+    g = wow.globals()
+    wow.execute(CLIENT_PRICES + AH + _data(-50))
+    login(wow)
+    assert wow.eval("WowGold.Clock.Cell(T)") == 99
+    head = wow.eval("PLAIN((WowGold.Clock.Headline()))")
+    assert head == "Buy and sell time: buy consumables; sell cloth and mooncloth", head
+    g.SlashCmdList["GOBLINLEDGER"]("clock")
+    out = wow.eval("PLAIN(PRINTED)")
+    assert "Market clock: Buy and sell time" in out
+    assert "Consumables: buy now, about 5% under its week" in out
+    assert "Cloth and Mooncloth: sell now, about 3% over its week" in out
+    assert "Unknown (the pattern did not hold): Fish and meat" in out
+    # the auction house panel opens with it
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    rows = _list(wow.eval("PANEL()"))
+    assert any(r.startswith("Buy and sell time") for r in rows), rows
+
+
+def test_a_dear_hour_says_wait_and_when_it_gets_cheaper(wow):  # noqa: F811
+    wow.execute(CLIENT_PRICES + AH + _data(60))
+    login(wow)
+    lines = [wow.eval(f"PLAIN(({_lua_line(i)}))") for i in (1, 2)]
+    want = "Consumables: wait if you can (6% dear); cheaper from " + wow.eval("WowGold.Clock.HourText(T - T % 3600 + 34 * 3600)")
+    assert lines[0] == want, lines
+    assert wow.eval("PLAIN((WowGold.Clock.Headline()))") == "Sell time: cloth and mooncloth"
+    # the minimap coin's tooltip carries it
+    wow.execute("GameTooltip.lines = {}; WowGold.SummaryTooltip(GameTooltip)")
+    tip = json.dumps(_list(wow.eval("GameTooltip.lines")))
+    assert "Market clock" in tip and "Sell time" in tip
+
+
+def _lua_line(i: int) -> str:
+    return f"WowGold.Clock.Lines()[{i}]"
+
+
+def test_no_clock_in_the_data_file_is_quiet(wow):  # noqa: F811
+    wow.execute(CLIENT_PRICES + AH + "WowGoldData = { dataAsOf = T, generated = T, plan = {}, prices = {} }")
+    login(wow)
+    assert wow.eval("WowGold.Clock.Headline()") is None
+    g = wow.globals()
+    g.FIRE("AUCTION_HOUSE_SHOW")
+    assert not any("time" in r.lower() and "neutral" in r.lower() for r in _list(wow.eval("PANEL()")))
+    g.SlashCmdList["GOBLINLEDGER"]("clock")
+    assert "no pattern yet" in wow.eval("PLAIN(PRINTED)")
