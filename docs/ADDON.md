@@ -32,6 +32,7 @@ character sheet), `Traits.lua`, `QuestSync.lua` and `Extras.lua` (the quest log 
 | `/gl ah` | also open the whole ledger at the auction house (off by default) |
 | `/gl options` | the settings page |
 | `/gl list` | rebuild Auctionator's "Goblin Ledger buys" shopping list |
+| `/gl buffs` | shows or hides the kit check; `/gl buffs holy`, `shadow` or `auto` picks the spec's lists; `/gl buffs list` prints the rows (0.15.0) |
 | `/gl kit` | the consumables under their min for your level, from need to nice to have, in chat (at the auction house it also rebuilds their Auctionator list); `/gl kit budget 5` sets the restock budget in gold (0: no limit); `/gl kit set 8 25 <item>` keeps at least 8 and restocks to 25; `/gl kit reset [item]` (0.14.0) |
 | `/gl minimap` | show or hide the minimap coin |
 | `/gl scale 1.1`, `/gl reset` | window scale (0.6-1.5); put the windows back |
@@ -152,6 +153,26 @@ character, kept in its saved record so the sync carries them back; `/gl kit rese
 every line) goes back to the file's. A row shows "have/restock" with "min 8" under it, and hovering it says both. When
 something is under its min, the town line and `/gl kit` add the market clock's word on consumables: "buy time now",
 or "wait if you can (12% dear); cheaper from Sat 1 pm". A restock needed before tonight's dungeon is still worth buying.
+
+**Kit check (0.15.0; owner, Dec 27: "use our app UI to remind me which consumes to take on which cooldown (sepearae
+for holy vs shadow)").** A small window (`KitCheck.lua`; drag it anywhere, `/gl buffs` shows or hides it, the setting
+"Kit check window") lists, for the spec you are in, one row a slot: the potion, food, each kind of elixir, the weapon
+oil and the camp. A slot is the kit line's `slot` in `config/consumables.yaml`; the spec is its `spec` (left out: every
+spec), compared with the talent tree holding the most points in the active talent group, so switching talents switches
+the lists (`/gl buffs holy`, `shadow` or `auto`, or a click on the spec word, sets it by hand). A row is green while a
+buff of its slot is up, whichever line gave it, with its minutes left; yellow in its last minutes (food 2, elixirs and
+oils 5) with the next one to take; red "drink Cleric's Elixir (2)" when it is down and you carry one; grey "none in
+your bags" for a Need / Worth it line you carry none of. Every potion shares one 2-minute cooldown, so the potion row
+is one timer ("ready in 1:30, then Major Mana Potion") naming your spec's potion first (Holy: Major Mana; Shadow: Major
+Healing); every camp feature shares one hour, so the camp row is that timer. The oil you apply is learned from its cast
+(account-wide, `WowGoldDB.kitOils`), so the row names it and says when the other spec's oil is on. Entering a dungeon
+or raid prints one line with what to take (the nudges setting). In combat the client may hide buffs and cooldowns from
+addons: the window keeps counting down what it read before the pull, says so, and reads again when the fight ends; a
+potion drunk in combat is timed from its cast. Display only: it never uses an item (rule 3). Since Dec 28 (owner: "less dialog in kit check - just the basic info no need to explain stuff") each row is the
+slot, then the item and its count or the minutes left, with colour carrying the rest; tooltips say only the item and
+how many are in your bags. A **Motes** row (owner, Dec 28: "keep magical awareness up to gather motes") shows while
+you carry the Elemental Attractor (281371): Magical Awareness (1297774, 2 hours) with its minutes left, red when it is
+down.
 
 **Buying wagers (0.7.0, Dec 14; the real-wager scoreboard found 13 of 15 real trades bought without Place and 5 that
 paid 3g 14s over their cards' limits).** A tall **Wager** button sits above Restock while today's War Chest buys hold a

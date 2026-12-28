@@ -75,6 +75,9 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
 ## Open pull requests (keep this list true)
 Open Dec 28: 227 (consumables restock like a storeroom: a min on hand and a restock level, `/gl kit set`, addon
 0.14.0), waiting for his in-game check of the test build (addon-test/GoblinLedger-0.14.0-test-build.zip).
+Open Dec 28: 228 (the kit check window: consumables running and due by spec, the shared potion cooldown, addon 0.15.0),
+built on 227's branch, so one test build (addon-test/GoblinLedger-0.15.0-test-build.zip) tries both; merge 227 first.
+
 Merged Dec 28 on his ask: 226 (no market sell alerts for the consumables on his kits).
 Open on the evening of Dec 27: 225 (the market clock's addon half, Clock.lua, addon 0.13.0), after his in-game check
 of the combined build ("i reloaded - i like the changes"). Merged that evening: 221 (approved findings), 222 (the

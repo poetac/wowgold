@@ -2057,3 +2057,18 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   it is the last seen.
 - **Tried in his client**: not yet (held for his in-game check, standing decision of Dec 15).
 - **Undo**: revert the PR; old data files without `m` fall back to half of `q`.
+
+## Dec 28, 2026: the kit check, consumables by spec and cooldown (addon 0.15.0)
+- **Owner, Dec 27 (8:30 pm Phoenix)**: "i want to build in consumable tracking into our app so that going forward i can
+  use our app UI to remind me which consumes to take on which cooldown (sepearae for holy vs shadow)", right after
+  learning that every potion shares one 2-minute cooldown.
+- **What changed**: kit lines may carry `slot` (food, oil, camp, potion, elixir-<kind>) and `spec` (holy, shadow, ...);
+  the priest's leveling kit is tagged. Goblin Ledger's new kit check window shows one row a slot for the spec in the
+  active talent group: running (minutes left), running out, take one now, or the shared potion / camp timer. One buff
+  of a slot counts at a time (the stacking rules of research/priest/notes-2026-12-25-minmax/16, section 4.1).
+- **Read only**: buffs, the weapon's oil, item cooldowns and bags; it never uses an item. In combat it keeps the last
+  reading (the client hides buff numbers from addons there, notes 11, section 1.4).
+- **Built on PR 227's branch** so one test build carries both; 227 merges first.
+- **Tried in his client**: not yet (held for his in-game check, standing decision of Dec 15).
+- **Undo**: revert the PR; a data file without `s` / `sp` shows no window.
+
