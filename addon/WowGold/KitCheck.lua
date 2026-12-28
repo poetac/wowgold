@@ -33,6 +33,19 @@ K.NAMES = {
 	["elixir-crit"] = "Crit", ["elixir-spell"] = "Spell dmg", ["elixir-shadow"] = "Shadow dmg",
 	["elixir-armor"] = "Armor", ["elixir-health"] = "Health",
 }
+-- Elixirs off the kits that fill a slot all the same (one elixir of a group counts: a second replaces the first), so
+-- the row turns green when one of these is up and never asks for the kit's elixir on top. Owner, Dec 28: "i cant use
+-- elixir of sage and greater intellect at the same time" (Elixir of the Sages is in the Intellect group: notes
+-- 2026-12-25-minmax/16, 4.2). Ids from the item table (static/items.jsonl).
+K.ALSO = {
+	["elixir-int"] = { { i = 13447, n = "Elixir of the Sages" }, { i = 250354, n = "Elixir of Intellect" } },
+	["elixir-crit"] = { { i = 250337, n = "Elixir of the Owl" }, { i = 250338, n = "Elixir of Sages" },
+		{ i = 250348, n = "Elixir of the Whale" }, { i = 250351, n = "Elixir of the Grizzly" } },
+	["elixir-heal"] = { { i = 250331, n = "Lesser Cleric's Elixir" } },
+	["elixir-mp5"] = { { i = 20007, n = "Mageblood Elixir" } },
+	["elixir-spell"] = { { i = 9155, n = "Arcane Elixir" } },
+}
+
 -- Buffs from a reusable item, kept up while you carry it (not kit lines: nothing to buy). Owner, Dec 28: "i also want
 -- to ensure i keep magical awareness up to gather motes". Elemental Attractor (281371, from the quest Unstable Magic,
 -- Mulgore, level 48) casts Magical Awareness (1297774): 2 hours, 30 s cooldown; only under it do casters and powerful
@@ -326,10 +339,12 @@ local function running(slot, s, st, now)
 		for _, l in ipairs(s.all) do if l.i == item then name = l.n end end
 		return { left = o.exp - now, what = name or "an oil", charges = o.charges, item = item }
 	end
-	for _, l in ipairs(s.all) do
-		local sp = itemSpell(l.i)
-		local a = sp and ((sp.id and st.auras.byId[sp.id]) or (sp.n and st.auras.byName[sp.n]))
-		if a then return { left = a.exp > 0 and a.exp - now or math.huge, what = l.n, line = l } end
+	for _, list in ipairs({ s.all, K.ALSO[slot] or {} }) do
+		for _, l in ipairs(list) do
+			local sp = itemSpell(l.i)
+			local a = sp and ((sp.id and st.auras.byId[sp.id]) or (sp.n and st.auras.byName[sp.n]))
+			if a then return { left = a.exp > 0 and a.exp - now or math.huge, what = l.n, line = l } end
+		end
 	end
 	return nil
 end

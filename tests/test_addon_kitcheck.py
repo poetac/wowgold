@@ -261,3 +261,13 @@ def test_magical_awareness_is_kept_up_while_you_carry_the_attractor(wow):
     d = wow.eval("WowGold.KitCheck.Rows()")
     m = next(x for x in _list(d.rows) if x["slot"] == "motes")
     assert m["state"] == "low" and g.PLAIN(m["text"]) == "Magical Awareness 8:20"
+
+
+def test_an_off_kit_elixir_of_the_same_group_fills_the_row(wow):
+    """Elixir of the Sages is an Intellect elixir: with it up, Greater Intellect is not asked for on top (he found
+    they don't stack, Dec 28)."""
+    setup(wow)
+    wow.execute("COUNT[109] = 13")
+    assert rows(wow)[1]["elixir-int"] == ("take", "Elixir of Greater Intellect (13)")
+    wow.execute('AURAS = { { name = "Sages", spellId = 113447, expirationTime = NOW + 3000 } }')
+    assert rows(wow)[1]["elixir-int"] == ("up", "Elixir of the Sages 50 min")
