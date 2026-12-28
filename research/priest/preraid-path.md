@@ -21,10 +21,11 @@ four Forever stat pages (section 2), our healing model on his own stats (section
 - Both bad calls came from one rule we used last night, "judge dungeon gear on healing first, mana lasts". That rule
   was wrong: even a 45-second all-out pull empties his 4,400 mana (section 3), so Spirit and Intellect count in every
   hard fight. The rule is retired; `gear.py` now ranks with one boss-fight weighting at every level.
-- **Gold: 8g 41s, keep 4g 68s for the 56 trainer, so about 3g 70s is free.** The one sure buy is **one Obsidian Band
-  of the Elder (about 1.54g, 8 listed at 09:15 UTC) in place of Bloodmaster's Ring**: +0.7% on a 5-minute boss,
-  +0.8% on a 2-minute one. A second one in place of Band of Crimson Light adds only +0.45% / +0.9%: optional. Then
-  save: the real upgrades on his route are free drops and quest rewards (section 4).
+- **Gold: 8g 41s, keep 4g 68s for the 56 trainer, so about 3g 70s is free. Best use: keep it.** An Obsidian Band of
+  the Elder (about 1.54g) in place of Bloodmaster's Ring is +0.7% on a 5-minute boss, but two free Blackrock Depths
+  quest rings beat it on his first BRD trip: Lagrave's Seal (The Last Element: 8 healing, 7 Int, 7 Spirit; 19.8 points
+  against the band's 17.7 and Bloodmaster's 12.8) and Eye of Orgrimmar (The Princess Saved?: 22.4). Buy the band only if
+  BRD is days away. (Corrected Dec 28 10:15 UTC, from the dungeon plan thread.)
 
 ## 2. What the published lists agree on
 
@@ -89,7 +90,7 @@ Intellect count everywhere. The raid row is the one set (`gear.py` profile `boss
 | Councillor's Pants of Healing + kit for Earthenweave Leggings + kit | -0.14% | -0.58% |
 | Mystical Headwrap of Healing for Bad Hat | -2.59% | -1.98% |
 | One Obsidian Band of the Elder for Bloodmaster's Ring | +0.80% | +0.71% |
-| Embrace of the Wind Serpent (ST) for Earthenweave Vest | +2.03% | +1.77% |
+| Embrace of the Wind Serpent (ST, a 1.93% drop: do not plan on it) for Earthenweave Vest | +2.03% | +1.77% |
 | Mantle of Lost Hope (BRD) for Earthenweave Mantle | +1.18% | +0.35% |
 | Senior Designer's Pantaloons (BRD) for Earthenweave Leggings | +1.14% | +0.76% |
 | Quel'dorai Channeling Rod (DM East) for Dirk + Tankard | +1.28% | +1.28% |
@@ -106,14 +107,14 @@ Herald alone is a loss (52.7 against 39.9 + the share of the +18); Herald and Wh
 | Neck | Glowing Eye of Mordresh | (Dragon's Eye, ST, is level) | Animated Chain Necklace (Strat, Ramstein) | Cainwyn 161g: no |
 | Shoulder | Earthenweave Mantle | Mantle of Lost Hope (BRD, Lord Roccor) | Lost Hope or Mantle of the Scarlet Crusade | Mooncloth Shoulders 210g: +7, no |
 | Back | Elegant Cloak of Healing | keep | Archivist Cape of Healing (Strat) or Drape of Recovery (75 Reals) | Hide of the Wild 172g: +8, no |
-| Chest | Earthenweave Vest | Embrace of the Wind Serpent (ST, Avatar of Hakkar: his "The God Hakkar" quest) | Robes of the Exalted (Strat, Rivendare) | Truefaith: his own Tailoring 295, pattern 9% from Dathrohan, 8 Mooncloth |
+| Chest | Earthenweave Vest | keep (Embrace of the Wind Serpent in ST is a 1.93% drop, about 52 runs: a bonus, not a plan) | Robes of the Exalted (Strat, Baron Rivendare, 14.1%, about 7 runs, level 58) | Truefaith: his own Tailoring 295, pattern 9% from Dathrohan, 8 Mooncloth |
 | Wrist | Devout Bracers | keep (set) | Wyrmthalak's Shackles (LBRS quest Warlord's Command) | - |
 | Hands | Devout Gloves | keep until Whipvine too | Hands of the Exalted Herald (BRD, Moira) | - |
 | Waist | Devout Belt | keep until Herald too | Whipvine Cord (DM East, Alzzin), or Penitent's Cinch (100 Reals) | - |
 | Legs | Earthenweave Leggings + kit | Senior Designer's Pantaloons (BRD, Fineous) | Padre's Trousers (DM West, Illyanna) | - |
 | Feet | Elegant Boots of Healing | keep | Ogreseer Tower Boots (LBRS, rare) or Boots of the Full Moon (DM North) | - |
-| Ring 1 | Band of Crimson Light | Emperor's Seal of Healing (BRD) / Ring of Nature's Cycles (Hyjal) | Fordring's Seal (In Dreams, 58) | - |
-| Ring 2 | Bloodmaster's Ring | **Obsidian Band of the Elder now (~1.5g)** | Blessed Band of Light (75 Reals) | - |
+| Ring 1 | Band of Crimson Light | Emperor's Seal of Healing (BRD) / Ring of Nature's Cycles (Hyjal) / Eye of Orgrimmar | Fordring's Seal (In Dreams, 58) | - |
+| Ring 2 | Bloodmaster's Ring | Lagrave's Seal and Eye of Orgrimmar (BRD quests The Last Element, The Princess Saved?) | Blessed Band of Light (75 Reals) | - |
 | Trinkets | Jewel of the Guard Captain, Theka's Last Breath | Burst of Knowledge, Second Wind (BRD) | Royal Seal of Eldre'Thalas (priest quest, DM, 57), Serenity Field (125 Reals) | - |
 | Weapons | Charstone Dirk + Lapidis Tankard | Lorespinner (his Lethtendris's Web quest, DM East); Quel'dorai Rod if it drops there | Gift of the Elven Magi (Strat) + Penelope's Rose (Scholo quest, 56) | Brightwood 198g: loses to Gift + Rose |
 | Wand | Glowstar Rod of the Elder | Wand of Eternal Light (BRD vault) | same | Torch of Light 305g: no |
