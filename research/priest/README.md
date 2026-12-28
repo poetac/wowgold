@@ -523,6 +523,48 @@ checks this line first.
 6. Enchanting window, Necklace - Healing Power: how many Large Radiant Shards?
 7. A crafted Pauldrons of Conviction on the auction house: the number after "Unique-Equipped: Artisan's Tier".
 8. Class trainer: the price to reset talents.
-9. Legacy pane: is "Adaptability" there, and what does it cost?
+9. Answered Dec 28: "Adaptability" is not in the live Legacy trees (Wowhead calculator data, build 1.60.1.71346, lists
+   every node: 9 per tree, 2 of them locked "To be added in a future update"). No free respec; see section 13.
 10. Answered Dec 27: Blood of Morphaz gives all three (`research/consistency-2026-12-27.md`).
 11. Search the auction house for "of Healing" and hover one piece: does it read healing only, as the table says?
+
+## 13. Talents and Legacy perks at 54, and the order to 60 (Dec 28; owner: "help optimizing my talent and legacy trees")
+
+**His points (M, sync Dec 28 08:25 UTC, level 54, 47 points a group: Talented 2 starts points at level 8).**
+- Holy group 14/33/0: the Dec 26 build plus Inner Focus and **Holy Reach 1** (the level 54 point). Holy Reach only
+  widens Holy Nova (Prayer of Healing is already 40 yd, section 12): near zero, not worth a paid reset.
+- Shadow group 14/0/33: the Dec 26 build plus **Blackout 2** (2% stun a rank, unmodelled, under 0.5%): the same.
+- Points left: one a level at 55-58 (cap 51 at 58; 59 and 60 give none).
+
+**Order from here (no reset; section 12's model puts every choice here within 2%).**
+| Level | Holy group | Shadow group |
+|---|---|---|
+| 55 | Mental Agility 1 | Mental Agility 1 |
+| 56 | Mental Agility 2 | Mental Agility 2 |
+| 57 | Holy Specialization 2 | Mental Agility 3 |
+| 58 | Holy Specialization 3 -> **16/35/0** | Dark Inspiration 4 -> **17/0/34** |
+
+**Legacy perks (T: Wowhead's Legacy calculator data `nether.wowhead.com/forever/data/legacy-calculator?dv=4`, build
+1.60.1.71346, read Dec 28; spending cap 16 a character).** Adventure: Well Rested 5, Thrill of Adventure 5, Talented
+5 (needs 5), High Alert 2 (needs 5; not in battlegrounds), Field Guide 3 (needs 5; camp cooldown -25% a rank), Field
+Medicine 2 (needs 5), Frequent Flier 1 (needs 10: flights -50% gold, +20% speed). Resourcefulness: Gourmand 3, The
+Quick and the Dead 2, Reinforce 5, Permanence 2 (needs 5), Diplomat 5 (needs 5), For Great Honor 5 (needs 5: honor
++10%), Reagent Economy 1 (needs 10). Professions: as in `research/gaps-2026-12-25/legacy.md` section 4. Two locked
+nodes a tree. **No Adaptability (free respec) node.**
+
+- Now to 60: keep Well Rested 5 + Talented 2. His rested pool was 1.4k of 173.9k at the Dec 28 sync (M): he spends
+  it all, so the fill rate counts. Logging out in an inn or city fills 4 times faster than in the field
+  (`leveling-xp-rules.md`), about 12% of a level for 16 h offline with Well Rested 5. Thrill of Adventure does
+  nothing in dungeons and his measured rest time is 0%: no reason to swap.
+- At 60: one reset (price U: a guide says 10g at the class trainer). Then Resourcefulness for a raiding healer, in
+  this order: Quick and the Dead 2, Gourmand 3, Permanence 2, Reinforce 3, Reagent Economy 1, then Diplomat or For
+  Great Honor by whether reputations or PvP rank matter more then. Frequent Flier needs 10 Adventure points first:
+  not worth it for a 60.
+- Glas spends the same account points separately: when she levels (after the priest is 60), Thrill of Adventure 5
+  first (solo mage drinking), then Well Rested.
+
+**When to chase points: not as a goal of its own.** Points already on the plan: Master Priest (60), the three raids
+(regular raiding), Enchanting 300 and Tailoring 300 (planned after the first raid week), Master Spelunker (dungeons
+at 60), Mage 25 and Alchemy 150 / 225 / 300 on Glas's path, Field of Honor weeks and rank 3 with battleground play.
+That is 7 + 13 or more, past the cap of 16, without a detour. The one cheap detour is Novice Spelunker (VanCleef and
+Mutanus): best done by Glas at 20-24 in groups, where those runs are also her leveling.
