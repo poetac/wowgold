@@ -54,7 +54,7 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 - **No new addon buttons or in-game features merge until they have been tried in the real client.** Code that only
   reads saved data or the repository is not held by this. Open addon PRs wait for his in-game test. (One exception,
   his word for the night of Dec 25 only: the addon PRs open that night, 152, 158, 161 and 170, merged untested, so
-  addon 0.10.0 (0.12.0 since Dec 27, merged untested on his word too) and Goblin Scout 0.3.1 still need their first in-game check.)
+  addon 0.10.0 (0.16.0 since Dec 28, merged untested on his word too; 0.13.0 he checked) and Goblin Scout 0.3.2 still need their first in-game check.)
 - **War Chest paused until `goal done warchest_go`**, his word (rule 2; the Tailoring switch was done Dec 24).
 - **24-hour veto (owner's tap, Dec 18)**: a session applies the findings a research update recommends, and merges its
   own fixes, 24 hours after telling him, unless he says no. Not covered: anything touching the addon's in-game code,
@@ -89,8 +89,8 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   online each hour; `ledger/accountant/`, `ledger/accountant_days.json`, read by `rates.py`.
 - Auctionator's database: price history (backfill for Nov 6-27, `backfill/auctionator/`) and his posts.
 - RestedXP and Dungeon Journal: read once from his Mac into `config/measured_rates.yaml` (Dec 15), and synced live
-  by the addon since 0.9.0 (in his game since Dec 16). The repository's addon is 0.12.0 since Dec 27, and his game runs it
-  (his Dec 26 evening sync); a newer one shows only after he runs the installer (`bash mac/install.sh`) and reloads.
+  by the addon since 0.9.0 (in his game since Dec 16). The repository's addon is 0.16.0 since Dec 28 (Goblin Scout 0.3.2);
+  his game ran 0.13.0 on Dec 27; a newer one shows only after he runs the installer (`bash mac/install.sh`) and reloads.
 - What he tells a session (hours he plays, routes, flight paths): `owner.*` in settings, filed as findings.
 
 ## Scheduled work (what runs without anyone)
