@@ -26,11 +26,21 @@ local K = {}
 WG.KitCheck = K
 
 -- Slot -> what the row is called. ORDER is the row order: the timer first, then what lasts the fight, then the rest.
+-- Short on purpose (owner, Dec 28: "less dialog in kit check - just the basic info no need to explain stuff").
 K.NAMES = {
-	potion = "Potion", food = "Food", oil = "Weapon oil", camp = "Camp",
-	["elixir-heal"] = "Healing elixir", ["elixir-mp5"] = "Mana regen elixir", ["elixir-int"] = "Intellect elixir",
-	["elixir-crit"] = "Crit elixir", ["elixir-spell"] = "Spell damage elixir", ["elixir-shadow"] = "Shadow elixir",
-	["elixir-armor"] = "Armor elixir", ["elixir-health"] = "Health elixir",
+	potion = "Potion", food = "Food", oil = "Oil", camp = "Camp",
+	["elixir-heal"] = "Healing", ["elixir-mp5"] = "Mp5", ["elixir-int"] = "Intellect",
+	["elixir-crit"] = "Crit", ["elixir-spell"] = "Spell dmg", ["elixir-shadow"] = "Shadow dmg",
+	["elixir-armor"] = "Armor", ["elixir-health"] = "Health",
+}
+-- Buffs from a reusable item, kept up while you carry it (not kit lines: nothing to buy). Owner, Dec 28: "i also want
+-- to ensure i keep magical awareness up to gather motes". Elemental Attractor (281371, from the quest Unstable Magic,
+-- Mulgore, level 48) casts Magical Awareness (1297774): 2 hours, 30 s cooldown; only under it do casters and powerful
+-- enemies drop Motes of Unstable Magic (Earthen Ring reputation). Ids from Forever's client data (wago.tools
+-- ItemSparse 1.60.1.71619) and Wowhead Forever's tooltips, Dec 28.
+K.KEEP = {
+	{ key = "motes", name = "Motes", item = 281371, itemName = "Elemental Attractor", spell = 1297774,
+		aura = "Magical Awareness", soon = 600 },
 }
 K.ORDER = { "potion", "food", "elixir-heal", "elixir-mp5", "elixir-spell", "elixir-shadow", "elixir-int",
 	"elixir-crit", "oil", "camp", "elixir-armor", "elixir-health" }
@@ -363,44 +373,37 @@ function K.Rows()
 				local left = sharedLeft(slot, s, now)
 				if left and left > 0 then
 					r.state, r.left = "wait", left
-					r.text = (slot == "potion" and "ready in " or "next in ") .. mmss(left)
-						.. (carry and (", then " .. carry.line.n) or "")
-					if slot == "camp" then r.text = "+8% stats running; " .. r.text end
+					r.text = mmss(left)
 				elseif carry then
 					r.state = "ready"
-					r.text = slot == "camp" and ("ready: light a fire, then " .. carry.line.n .. " (" .. carry.n .. "); sit 1 min")
-						or ("ready: " .. carry.line.n .. " (" .. carry.n .. ")")
-					if left == nil and slot == "potion" and st.stale then r.text = r.text .. ", if it isn't cooling" end
+					r.text = carry.line.n .. " (" .. carry.n .. ")"
 				elseif want then
-					r.state, r.text = "buy", "none in your bags: " .. want.n
+					r.state, r.text = "buy", want.n .. " (0)"
 				end
 			else
 				local run = running(slot, s, st, now)
 				if run and run.eating then
-					r.state, r.text = "eating", "eating..."
+					r.state, r.text = "eating", "eating"
 				elseif run and run.left > 0 then
 					local soon = K.SOON[slot] or K.SOON_DEFAULT
 					r.state = run.left <= soon and "low" or "up"
 					r.left = run.left
 					r.text = run.what .. (run.left < math.huge and (" " .. mmss(run.left)) or "")
-						.. (run.charges and run.charges > 0 and (", " .. run.charges .. " charges") or "")
-					if r.state == "low" and carry then r.text = r.text .. "; next: " .. carry.line.n end
 					-- the other spec's oil (or food) on: say what this spec wants
 					if (slot == "oil" or slot == "food") and run.item and want and run.item ~= want.i
 						and carry and carry.line.i ~= run.item and carry.line.sp then
 						r.state = "take"
-						r.text = run.what .. " on; " .. (spec or "this spec") .. " wants " .. carry.line.n
+						r.text = "swap to " .. carry.line.n
 					end
 				elseif carry and (carry.line.t or 2) >= 3 then
 					-- Nice to have / probably don't need: offered, never pressed (elites, hard pulls)
 					r.state = "could"
-					r.text = "optional: " .. carry.line.n .. " (" .. carry.n .. ")"
+					r.text = carry.line.n .. " (" .. carry.n .. ")"
 				elseif carry then
 					r.state = "take"
-					local verb = slot == "food" and "eat " or (slot == "oil" and "apply " or "drink ")
-					r.text = verb .. carry.line.n .. " (" .. carry.n .. ")"
+					r.text = carry.line.n .. " (" .. carry.n .. ")"
 				elseif key and want then
-					r.state, r.text = "buy", "none in your bags: " .. want.n
+					r.state, r.text = "buy", want.n .. " (0)"
 				end
 			end
 			if r.state and (r.state ~= "buy" or key) then
@@ -408,6 +411,21 @@ function K.Rows()
 				table.insert(out.rows, r)
 			end
 			if #out.rows >= K.ROW_CAP then break end
+		end
+	end
+	-- the item buffs you keep up (Magical Awareness), third from the top
+	for _, k in ipairs(K.KEEP) do
+		if inBags(k.item) > 0 and #out.rows < K.ROW_CAP then
+			local a = st.auras.byId[k.spell] or st.auras.byName[k.aura]
+			local r = { slot = k.key, name = k.name, keep = k, icon = W.ItemIcon(k.item) }
+			if a then
+				local left = a.exp > 0 and a.exp - now or math.huge
+				r.state, r.left = left <= k.soon and "low" or "up", left
+				r.text = k.aura .. (left < math.huge and (" " .. mmss(left)) or "")
+			else
+				r.state, r.text = "take", k.itemName
+			end
+			table.insert(out.rows, math.min(3, #out.rows + 1), r)
 		end
 	end
 	return out
@@ -429,7 +447,7 @@ function K.Summary()
 	end
 	local parts = {}
 	if #take > 0 then table.insert(parts, table.concat(take, ", ")) end
-	if #low > 0 then table.insert(parts, "running out: " .. table.concat(low, ", ")) end
+	if #low > 0 then table.insert(parts, "low: " .. table.concat(low, ", ")) end
 	if potion then table.insert(parts, potion) end
 	if #parts == 0 then return nil end
 	return "Kit check" .. (d.spec and (" (" .. d.spec:sub(1, 1):upper() .. d.spec:sub(2) .. ")") or "") .. ": "
@@ -439,11 +457,11 @@ end
 function K.ChatLines()
 	local d = K.Rows()
 	if #d.rows == 0 then
-		return { "Kit check: no consumable on your kits has a slot at your level (config/consumables.yaml `slot`)." }
+		return { "Kit check: nothing for this spec." }
 	end
-	local out = { string.format("Kit check for %s%s:", d.spec or "every spec", d.chosen and " (set by hand; /gl buffs auto)" or "") }
+	local out = { string.format("Kit check (%s%s):", d.spec or "all", d.chosen and ", set" or "") }
 	for _, r in ipairs(d.rows) do table.insert(out, "  " .. r.name .. ": " .. W.Plain(r.text)) end
-	if d.stale then table.insert(out, "  (in combat the game hides buffs from addons: these are from before the pull)") end
+	if d.stale then table.insert(out, "  (combat: as of the pull)") end
 	return out
 end
 
@@ -452,8 +470,8 @@ local COLORS = { could = LIGHT.GRAY, ready = LIGHT.GREEN, up = LIGHT.GREEN, low 
 local ROW_H, WIDTH = 18, 300
 
 local function specLabel(d)
-	if not d.spec then return "every spec" end
-	return d.spec:sub(1, 1):upper() .. d.spec:sub(2) .. (d.chosen and " (set)" or "")
+	local s = d.spec and (d.spec:sub(1, 1):upper() .. d.spec:sub(2)) or "All"
+	return s .. (d.chosen and "*" or "") .. (d.stale and " · combat" or "")
 end
 
 function K.Frame()
@@ -515,20 +533,13 @@ function K.Tip(row)
 	local r = row.data
 	if not (r and GameTooltip) then return end
 	GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-	GameTooltip:AddLine(r.name, 1, 0.82, 0)
-	if r.line then
-		GameTooltip:AddLine(r.line.n .. (r.line.t and WG.Consumables.TIERS[r.line.t] and (" · " .. WG.Consumables.TIERS[r.line.t]) or ""), 1, 1, 1)
-		if r.line.w and r.line.w ~= "" then GameTooltip:AddLine(r.line.w, 0.8, 0.8, 0.8, true) end
-		GameTooltip:AddLine("In your bags: " .. inBags(r.line.i), 0.7, 0.7, 0.7)
+	if r.keep then
+		GameTooltip:AddLine(r.keep.itemName, 1, 1, 1)
+		GameTooltip:AddLine("In bags: " .. inBags(r.keep.item), 0.7, 0.7, 0.7)
+	elseif r.line then
+		GameTooltip:AddLine(r.line.n, 1, 1, 1)
+		GameTooltip:AddLine("In bags: " .. inBags(r.line.i), 0.7, 0.7, 0.7)
 	end
-	if r.slot == "potion" then
-		GameTooltip:AddLine("Every potion shares one 2-minute cooldown: a Free Action or a healing potion blocks a mana potion.", 0.7, 0.7, 0.7, true)
-	elseif r.slot == "camp" then
-		GameTooltip:AddLine("Every camp feature shares one 1-hour cooldown. The Fish Bowl needs a campfire nearby.", 0.7, 0.7, 0.7, true)
-	elseif r.slot:sub(1, 7) == "elixir-" then
-		GameTooltip:AddLine("One elixir of a kind counts: a second one replaces the first.", 0.7, 0.7, 0.7, true)
-	end
-	GameTooltip:AddLine("Display only: use the item from your bags or bars.", 0.5, 0.5, 0.5, true)
 	GameTooltip:Show()
 end
 
@@ -553,11 +564,10 @@ function K.Draw()
 	end
 	local h = 28 + n * ROW_H
 	if n == 0 then
-		f.note:SetText("Nothing on your kits for this spec and level.")
+		f.note:SetText("Nothing for this spec.")
 		h = h + 14
 	elseif d.stale then
-		f.note:SetText("In combat: buffs as of the pull.")
-		h = h + 14
+		f.note:SetText("")
 	else
 		f.note:SetText("")
 	end

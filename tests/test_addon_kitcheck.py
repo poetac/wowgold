@@ -78,17 +78,17 @@ def test_holy_lists_holy_lines_and_says_what_to_take(wow):
     setup(wow)
     spec, r = rows(wow)
     assert spec == "holy"
-    assert r["food"] == ("take", "eat Sage's Tea (9)")                    # the Holy food, not Lobster Stew
-    assert r["elixir-heal"] == ("take", "drink Cleric's Elixir (2)")
-    assert r["elixir-mp5"] == ("take", "drink Lesser Mageblood Elixir (4)")  # 54: the Lesser line, not the Greater
-    assert r["oil"] == ("take", "apply Lesser Mana Oil (1)")
-    assert r["potion"] == ("ready", "ready: Major Mana Potion (5)")         # Holy's potion first
+    assert r["food"] == ("take", "Sage's Tea (9)")                    # the Holy food, not Lobster Stew
+    assert r["elixir-heal"] == ("take", "Cleric's Elixir (2)")
+    assert r["elixir-mp5"] == ("take", "Lesser Mageblood Elixir (4)")  # 54: the Lesser line, not the Greater
+    assert r["oil"] == ("take", "Lesser Mana Oil (1)")
+    assert r["potion"] == ("ready", "Major Mana Potion (5)")         # Holy's potion first
     assert r["camp"][0] == "ready" and "Fish Bowl (6)" in r["camp"][1]
-    assert r["elixir-int"] == ("buy", "none in your bags: Elixir of Greater Intellect")  # tier 2, none carried
+    assert r["elixir-int"] == ("buy", "Elixir of Greater Intellect (0)")  # tier 2, none carried
     assert "elixir-shadow" not in r                                        # Shadow's line
     assert "elixir-crit" not in r                                          # tier 3, none carried: not nagged
     wow.execute("COUNT[112] = 2")
-    assert rows(wow)[1]["elixir-crit"] == ("could", "optional: Elixir of the Mongoose (2)")   # carried: offered
+    assert rows(wow)[1]["elixir-crit"] == ("could", "Elixir of the Mongoose (2)")   # carried: offered
 
 
 def test_switching_talent_group_switches_to_the_shadow_lists(wow):
@@ -96,9 +96,9 @@ def test_switching_talent_group_switches_to_the_shadow_lists(wow):
     wow.globals().GROUP = 2
     spec, r = rows(wow)
     assert spec == "shadow"
-    assert r["food"] == ("take", "eat Lobster Stew (20)")
-    assert r["oil"] == ("could", "optional: Wizard Oil (1)")              # tier 3 for Shadow
-    assert r["potion"] == ("ready", "ready: Major Healing Potion (3)")
+    assert r["food"] == ("take", "Lobster Stew (20)")
+    assert r["oil"] == ("could", "Wizard Oil (1)")              # tier 3 for Shadow
+    assert r["potion"] == ("ready", "Major Healing Potion (3)")
     assert "elixir-heal" not in r and "elixir-mp5" not in r
     # by hand: /gl buffs holy wins over the talents until /gl buffs auto
     wow.execute('WowGold.Slash("buffs holy")')
@@ -118,8 +118,8 @@ def test_running_buffs_count_down_and_warn_near_the_end(wow):
     _, r = rows(wow)
     assert r["food"] == ("up", "Well Fed 10 min")
     assert r["elixir-mp5"] == ("up", "Lesser Mageblood Elixir 50 min")
-    assert r["elixir-heal"] == ("low", "Cleric's Elixir 3:20; next: Cleric's Elixir")
-    assert r["oil"] == ("up", "an oil 25 min, 3 charges")
+    assert r["elixir-heal"] == ("low", "Cleric's Elixir 3:20")
+    assert r["oil"] == ("up", "an oil 25 min")
     # a buff from another line of the same slot fills it (a Greater Mageblood drunk at 54)
     wow.execute("AURAS[2].spellId = 100107")
     assert rows(wow)[1]["elixir-mp5"] == ("up", "Greater Mageblood Elixir 50 min")
@@ -128,24 +128,24 @@ def test_running_buffs_count_down_and_warn_near_the_end(wow):
     wow.execute("WowGold.KitCheck.dirty = false")
     d = wow.eval("WowGold.KitCheck.Rows()")
     food = next(x for x in _list(d.rows) if x["slot"] == "food")
-    assert food["state"] == "low" and g.PLAIN(food["text"]) == "Well Fed 0:10; next: Sage's Tea"
+    assert food["state"] == "low" and g.PLAIN(food["text"]) == "Well Fed 0:10"
 
 
 def test_one_potion_cooldown_for_every_potion(wow):
     g = setup(wow)
     # a healing potion drunk 30 s ago: the mana potion waits too
     wow.execute("CDS = { [101] = { NOW - 30, 120 } }")
-    assert rows(wow)[1]["potion"] == ("wait", "ready in 1:30, then Major Mana Potion")
+    assert rows(wow)[1]["potion"] == ("wait", "1:30")
     # seen from the cast alone (cooldowns hidden): still 2 minutes
     wow.execute("CDS = {}")
     g.FIRE("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 100110)
     g.NOW = 5000 + 20
-    assert rows(wow)[1]["potion"] == ("wait", "ready in 1:40, then Major Mana Potion")
+    assert rows(wow)[1]["potion"] == ("wait", "1:40")
     g.NOW = 5000 + 121
     assert rows(wow)[1]["potion"][0] == "ready"
     # the camp's hour
     wow.execute("CDS = { [104] = { NOW - 600, 3600 } }")
-    assert rows(wow)[1]["camp"] == ("wait", "+8% stats running; next in 50 min, then Fish Bowl")
+    assert rows(wow)[1]["camp"] == ("wait", "50 min")
 
 
 def test_an_oil_is_learned_from_its_cast_and_the_other_specs_oil_is_called_out(wow):
@@ -153,10 +153,10 @@ def test_an_oil_is_learned_from_its_cast_and_the_other_specs_oil_is_called_out(w
     g.GROUP = 2   # Shadow applies a Wizard Oil: the next enchant on the weapon is the Wizard Oil
     g.FIRE("UNIT_SPELLCAST_SUCCEEDED", "player", "guid", 100111)
     wow.execute("WEAPON = { { hasEnchant = true, timeLeft = 1700 * 1000, charges = 5, enchantID = 2627 } }")
-    assert rows(wow)[1]["oil"] == ("up", "Wizard Oil 28 min, 5 charges")
+    assert rows(wow)[1]["oil"] == ("up", "Wizard Oil 28 min")
     assert wow.eval("WowGoldDB.kitOils[2627]") == 111
     g.GROUP = 1   # back to Holy with the Wizard Oil still on
-    assert rows(wow)[1]["oil"] == ("take", "Wizard Oil on; holy wants Lesser Mana Oil")
+    assert rows(wow)[1]["oil"] == ("take", "swap to Lesser Mana Oil")
 
 
 def test_in_combat_hidden_buffs_keep_the_last_reading(wow):
@@ -172,7 +172,7 @@ def test_in_combat_hidden_buffs_keep_the_last_reading(wow):
     assert r["food"] == ("up", "Well Fed 10 min")
     assert wow.eval("WowGold.KitCheck.state.stale") is True
     lines = [g.PLAIN(x) for x in _list(wow.eval("WowGold.KitCheck.ChatLines()"))]
-    assert lines[-1].startswith("  (in combat the game hides buffs")
+    assert lines[-1] == "  (combat: as of the pull)"
 
 
 def test_the_window_shows_at_login_draws_rows_and_hides_on_its_switch(wow):
@@ -182,7 +182,7 @@ def test_the_window_shows_at_login_draws_rows_and_hides_on_its_switch(wow):
     assert f.shown
     rs = wow.eval("GoblinLedgerKitCheck.rows")   # frames point back at their parents: read them one by one
     shown = [g.PLAIN(rs[i].text.text_value) for i in range(1, 13) if rs[i].shown]
-    assert shown[0] == "Potion: ready: Major Mana Potion (5)" and "Food: eat Sage's Tea (9)" in shown
+    assert shown[0] == "Potion: Major Mana Potion (5)" and "Food: Sage's Tea (9)" in shown
     wow.execute('WowGold.Options.Set("kitCheck", false)')
     assert not f.shown
     wow.execute('WowGold.Slash("buffs")')
@@ -201,7 +201,7 @@ def test_a_mage_without_slots_sees_no_window_and_entering_a_dungeon_says_what_is
     g.INSTANCE = True
     g.FIRE("PLAYER_ENTERING_WORLD", False, False)
     said = g.PLAIN(g.PRINTED)
-    assert "Kit check (Holy): eat Sage's Tea (9), drink Cleric's Elixir (2)" in said and "potion ready" in said
+    assert "Kit check (Holy): Sage's Tea (9), Cleric's Elixir (2)" in said and "potion ready" in said
     wow.execute('function UnitClass() return "Mage", "MAGE" end')
     assert [r for r in _list(wow.eval("WowGold.KitCheck.Rows().rows")) if r["slot"] != "potion"] == []
 
@@ -235,7 +235,7 @@ def test_an_older_data_file_without_slots_uses_the_addons_copy_and_the_copy_matc
     g = setup(wow)
     wow.execute("for _, k in ipairs(WowGoldData.cons) do for _, l in ipairs(k.l) do l.s, l.sp = nil, nil end end")
     spec, r = rows(wow)
-    assert r["food"] == ("take", "eat Sage's Tea (9)") and r["potion"][1] == "ready: Major Mana Potion (5)"
+    assert r["food"] == ("take", "Sage's Tea (9)") and r["potion"][1] == "Major Mana Potion (5)"
     assert g.PLAIN(g.PRINTED) == ""
     src = (ADDON / "KitCheck.lua").read_text(encoding="utf-8")
     block = src[src.index("K.FALLBACK = {"):src.index("}\n\nlocal LIGHT")]
@@ -243,3 +243,21 @@ def test_an_older_data_file_without_slots_uses_the_addons_copy_and_the_copy_matc
     kits = consumables.load(ADDON.parents[1] / "config" / "consumables.yaml")
     want = {ln["name"]: (ln["slot"], ln["spec"]) for k in kits for ln in k["lines"] if ln["slot"]}
     assert copy == want
+
+
+def test_magical_awareness_is_kept_up_while_you_carry_the_attractor(wow):
+    g = setup(wow)
+    _, r = rows(wow)
+    assert "motes" not in r                                              # no Elemental Attractor: no row
+    wow.execute("COUNT[281371] = 1")
+    _, r = rows(wow)
+    assert r["motes"] == ("take", "Elemental Attractor")
+    order = [x["slot"] for x in _list(wow.eval("WowGold.KitCheck.Rows().rows"))]
+    assert order[:3] == ["potion", "food", "motes"]
+    wow.execute('AURAS = { { name = "Magical Awareness", spellId = 1297774, expirationTime = NOW + 6000 } }')
+    assert rows(wow)[1]["motes"] == ("up", "Magical Awareness 1 h 40 min")
+    g.NOW = 5000 + 5500
+    wow.execute("WowGold.KitCheck.dirty = false")
+    d = wow.eval("WowGold.KitCheck.Rows()")
+    m = next(x for x in _list(d.rows) if x["slot"] == "motes")
+    assert m["state"] == "low" and g.PLAIN(m["text"]) == "Magical Awareness 8:20"

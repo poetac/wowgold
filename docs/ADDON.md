@@ -168,7 +168,11 @@ Healing); every camp feature shares one hour, so the camp row is that timer. The
 (account-wide, `WowGoldDB.kitOils`), so the row names it and says when the other spec's oil is on. Entering a dungeon
 or raid prints one line with what to take (the nudges setting). In combat the client may hide buffs and cooldowns from
 addons: the window keeps counting down what it read before the pull, says so, and reads again when the fight ends; a
-potion drunk in combat is timed from its cast. Display only: it never uses an item (rule 3).
+potion drunk in combat is timed from its cast. Display only: it never uses an item (rule 3). Since Dec 28 (owner: "less dialog in kit check - just the basic info no need to explain stuff") each row is the
+slot, then the item and its count or the minutes left, with colour carrying the rest; tooltips say only the item and
+how many are in your bags. A **Motes** row (owner, Dec 28: "keep magical awareness up to gather motes") shows while
+you carry the Elemental Attractor (281371): Magical Awareness (1297774, 2 hours) with its minutes left, red when it is
+down.
 
 **Buying wagers (0.7.0, Dec 14; the real-wager scoreboard found 13 of 15 real trades bought without Place and 5 that
 paid 3g 14s over their cards' limits).** A tall **Wager** button sits above Restock while today's War Chest buys hold a
