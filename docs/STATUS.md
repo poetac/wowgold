@@ -87,6 +87,10 @@ Merged Dec 28 on his ask: 226 (no market sell alerts for the consumables on his 
 Open Dec 28: Goblin Scout 0.3.2, the fix for "WowGoldScout has been blocked from an action only available to the
 Blizzard UI" (it wrote the game's `SlashCmdList`). Addon code: waits for his word after he tries it in game.
 
+Opened Dec 28 (thread "Optimize talents and Legacy points"): talents and Legacy perks at 54 and the order to 60
+(docs only: `research/priest/README.md` section 13, one `docs/FOREVER-SYSTEMS.md` row). 24-hour veto ends Dec 29,
+2:00 am Phoenix; merge then if he has not said no.
+
 Open on the evening of Dec 27: 225 (the market clock's addon half, Clock.lua, addon 0.13.0), after his in-game check
 of the combined build ("i reloaded - i like the changes"). Merged that evening: 221 (approved findings), 222 (the
 market clock's pipeline half) and 223 (merchant flips and bargains removed, addon 0.13.0).
