@@ -73,6 +73,8 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
+Opened Dec 28 ~2 am Phoenix: Blood Shard buffs for raids (research/priest/README.md section 7b, docs only); 24-hour
+veto window ends Dec 29 ~2 am Phoenix, then it merges unless he says no.
 Open on the evening of Dec 27: 225 (the market clock's addon half, Clock.lua, addon 0.13.0), after his in-game check
 of the combined build ("i reloaded - i like the changes"). Merged that evening: 221 (approved findings), 222 (the
 market clock's pipeline half) and 223 (merchant flips and bargains removed, addon 0.13.0).
