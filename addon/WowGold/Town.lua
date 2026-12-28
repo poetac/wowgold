@@ -53,7 +53,9 @@ function N.Parts()
 			local n, cost = #plan.lines, plan.total
 			if plan.budget and plan.fit < n then n, cost = plan.fit, plan.cost end
 			if n > 0 then
-				table.insert(parts, string.format("restock %s (~%s; /gl kit)", plural(n, "consumable"), fmt(cost)))
+				local hint = C.ClockHint and C.ClockHint()
+				table.insert(parts, string.format("restock %s under %s min (~%s%s; /gl kit)", plural(n, "consumable"),
+					n == 1 and "its" or "their", fmt(cost), hint and (", " .. hint) or ""))
 			end
 		end
 	end

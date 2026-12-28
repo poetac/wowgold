@@ -2041,6 +2041,48 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   drew one at 01:32 UTC Dec 28), and is never "spare" on the gold step, however much he keeps (he stocks extra in the
   bank on purpose). Goods no kit names are unchanged. Split out of the storeroom PR so it needn't wait for the addon test.
 - **Undo**: revert the PR.
+## Dec 27, 2026: consumables restock like a storeroom (min and restock levels, addon 0.14.0)
+- **Owner, Dec 27 (5:34 pm Phoenix)**: "update the 'refill now' to be more of a min qty on hand and a restock value
+  similar to how a storeroom manages inventory otherwise every time i use a consume i get an alert to buy more - im
+  happy to stock a bunch extra in the bank to make this easier to manage".
+- **What changed**: each kit line has `min` (the least on hand, bags + bank + mail) and `qty` (the restock level). A
+  line asks for nothing while he holds the min; under it, it asks for enough to get back to `qty`. The town line,
+  `/gl kit`, the Restock button and the Auctionator list follow. `/gl kit set <min> <restock> <item>` sets his own
+  numbers per character (saved in the character record, so they sync back); `/gl kit reset` undoes. The town line and
+  `/gl kit` add the market clock's word on consumables when something is under its min.
+- **Starting numbers**: from his use (AH buys minus holdings over Accountant hours, Dec 14-27; inventory Dec 26-28):
+  min about one long day or one dungeon, restock about three. Dear elixirs restock to a few only (small purse).
+  Without a `min` a line uses half its qty.
+- **Bank**: the bank snapshot is rescanned whenever the bank window is open, so deposits count at once; between visits
+  it is the last seen.
+- **Tried in his client**: not yet (held for his in-game check, standing decision of Dec 15).
+- **Undo**: revert the PR; old data files without `m` fall back to half of `q`.
+
+## Dec 28, 2026: the kit check, consumables by spec and cooldown (addon 0.15.0)
+- **Owner, Dec 27 (8:30 pm Phoenix)**: "i want to build in consumable tracking into our app so that going forward i can
+  use our app UI to remind me which consumes to take on which cooldown (sepearae for holy vs shadow)", right after
+  learning that every potion shares one 2-minute cooldown.
+- **What changed**: kit lines may carry `slot` (food, oil, camp, potion, elixir-<kind>) and `spec` (holy, shadow, ...);
+  the priest's leveling kit is tagged. Goblin Ledger's new kit check window shows one row a slot for the spec in the
+  active talent group: running (minutes left), running out, take one now, or the shared potion / camp timer. One buff
+  of a slot counts at a time (the stacking rules of research/priest/notes-2026-12-25-minmax/16, section 4.1).
+- **Read only**: buffs, the weapon's oil, item cooldowns and bags; it never uses an item. In combat it keeps the last
+  reading (the client hides buff numbers from addons there, notes 11, section 1.4).
+- **Built on PR 227's branch** so one test build carries both; 227 merges first.
+- **Tried in his client**: not yet (held for his in-game check, standing decision of Dec 15).
+- **Undo**: revert the PR; a data file without `s` / `sp` shows no window.
+
+## Dec 28, 2026: PvP kills tracked (addon 0.16.0)
+- **Owner, Dec 28 (1:34 am Phoenix)**: "i want to track pvp kills", after asking whether we could see them (we could
+  not: the sync carried only his Honor Points).
+- **What changed**: `Pvp.lua` records the client's kill counters (today, yesterday, in all, highest rank), Forever's PvP
+  rank (renown track 2800) and Honor Points, a day list, and his own killing blows on players (class, race, zone; no
+  names, CLAUDE.md). `/gl pvp` prints it; `wowgold quests` reads it back.
+- **Read only**: questions to the client and the `PARTY_KILL` event's payload; nothing is requested or clicked.
+- **Built on PR 228's branch** so one test build (0.16.0) carries 227, 228 and this.
+- **Tried in his client**: not yet (held for his in-game check, standing decision of Dec 15).
+- **Undo**: revert the PR; the `pvp` reading is simply absent.
+
 
 ## 2026-12-28: Goblin Scout stops tainting SlashCmdList (0.3.2)
 - **Why**: the owner got the game's popup "WowGoldScout has been blocked from an action only available to the Blizzard

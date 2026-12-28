@@ -73,6 +73,17 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
+Open Dec 28: 227 (consumables restock like a storeroom: a min on hand and a restock level, `/gl kit set`, addon
+0.14.0), waiting for his in-game check of the test build (addon-test/GoblinLedger-0.14.0-test-build.zip).
+Open Dec 28: 228 (the kit check window: consumables running and due by spec, the shared potion cooldown, addon 0.15.0),
+built on 227's branch, so one test build (addon-test/GoblinLedger-0.15.0-test-build.zip) tries both; merge 227 first.
+Open Dec 28: 230, the PvP kill tracker (Pvp.lua, `/gl pvp`, addon 0.16.0), built on 228's branch (with its kit check
+changes of Dec 28 night), so the one test build addon-test/GoblinLedger-0.16.0-test-build.zip carries 227, 228 and it;
+merge 227, then 228, then this one.
+
+
+Merged Dec 28 on his ask: 226 (no market sell alerts for the consumables on his kits).
+
 Open Dec 28: Goblin Scout 0.3.2, the fix for "WowGoldScout has been blocked from an action only available to the
 Blizzard UI" (it wrote the game's `SlashCmdList`). Addon code: waits for his word after he tries it in game.
 

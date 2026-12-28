@@ -161,8 +161,8 @@ def shopping_errors(raw: Any, goals: set[str] | None = None) -> list[str]:
 def consumables_errors(raw: Any, lists: set[str] | None = None) -> list[str]:
     """config/consumables.yaml: a kit needs a name and lines (or a shopping list's id in `list`, which must be one of
     `lists` where shopping.yaml could be read); `class` a class's English name; a line an item name, a whole quantity
-    of 1 or more where it has one, levels from 1 to 60 with `from` not above `to`, and a tier from 1 (need) to 4 (probably
-    don't need) where it has one. consumables.load leaves out
+    of 1 or more where it has one, a `min` from 1 up to its qty where it has one, levels from 1 to 60 with `from` not above `to`, and a tier from 1 (need) to 4 (probably
+    don't need) where it has one, a `slot` and a `spec` from consumables.SLOTS and SPECS where it has them. consumables.load leaves out
     what is reported here."""
     if raw is None:
         return []
@@ -174,7 +174,7 @@ def consumables_errors(raw: Any, lists: set[str] | None = None) -> list[str]:
         return []
     if not isinstance(kits, list):
         return [f"{where}: kits must be a list"]
-    from .consumables import CLASSES, MAX_LEVEL, TIERS
+    from .consumables import CLASSES, MAX_LEVEL, SLOTS, SPECS, TIERS
     from .shopping import slug
     from .universe import norm
 
@@ -214,6 +214,11 @@ def consumables_errors(raw: Any, lists: set[str] | None = None) -> list[str]:
             qty = ln.get("qty")
             if qty is not None and (isinstance(qty, bool) or not isinstance(qty, int) or qty < 1):
                 out.append(f"{what}: qty must be a whole number of 1 or more, not {qty!r} (leave it out for 'as needed')")
+            mn = ln.get("min")
+            if mn is not None and (isinstance(mn, bool) or not isinstance(mn, int) or mn < 1):
+                out.append(f"{what}: min must be a whole number of 1 or more, not {mn!r}")
+            elif mn is not None and not (isinstance(qty, int) and not isinstance(qty, bool) and mn <= qty):
+                out.append(f"{what}: min ({mn}) needs a qty at or above it (qty is what a restock buys back up to)")
             bad = False
             for key in ("from", "to"):
                 if not level(ln.get(key)):
@@ -226,6 +231,10 @@ def consumables_errors(raw: Any, lists: set[str] | None = None) -> list[str]:
             tier = ln.get("tier")
             if tier is not None and (isinstance(tier, bool) or tier not in TIERS):
                 out.append(f"{what}: tier must be one of {', '.join(f'{k} ({v})' for k, v in TIERS.items())}, not {tier!r}")
+            for key, allowed in (("slot", SLOTS), ("spec", SPECS)):
+                v = ln.get(key)
+                if v is not None and str(v).strip().lower() not in allowed:
+                    out.append(f"{what}: {key} must be one of {', '.join(sorted(allowed))}, not {v!r}")
             key = (norm(ln["item"]), lo, hi)
             if key in names:
                 out.append(f"{what}: listed twice for the same levels")
