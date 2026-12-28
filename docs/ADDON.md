@@ -32,7 +32,7 @@ character sheet), `Traits.lua`, `QuestSync.lua` and `Extras.lua` (the quest log 
 | `/gl ah` | also open the whole ledger at the auction house (off by default) |
 | `/gl options` | the settings page |
 | `/gl list` | rebuild Auctionator's "Goblin Ledger buys" shopping list |
-| `/gl kit` | the consumables you're short of for your level, from need to nice to have, in chat (at the auction house it also rebuilds their Auctionator list); `/gl kit budget 5` sets the restock budget in gold (0: no limit) |
+| `/gl kit` | the consumables under their min for your level, from need to nice to have, in chat (at the auction house it also rebuilds their Auctionator list); `/gl kit budget 5` sets the restock budget in gold (0: no limit); `/gl kit set 8 25 <item>` keeps at least 8 and restocks to 25; `/gl kit reset [item]` (0.14.0) |
 | `/gl minimap` | show or hide the minimap coin |
 | `/gl scale 1.1`, `/gl reset` | window scale (0.6-1.5); put the windows back |
 | `/gl xp` | this session's XP an hour, when the next level comes at that pace, rested XP, the hours left to 60 (0.10.0) |
@@ -127,7 +127,7 @@ opened (it waits there). A line ends and its upgrade starts at a level (Lesser M
 55), so the list follows you as you level; at 60 the raid list joins as its own kit. Auctionator's **"Goblin Ledger
 consumables"** list is rebuilt on every visit with what is missing (optional lines left out; an item in two kits
 counts once, the larger shortfall), each capped 25% over its usual price; **Search all** looks those up too. The item
-tooltip adds "Consumables: carry 10, you have 4". Each line says its rank (owner, Dec 18: "always rank by value from
+tooltip adds "Consumables: keep 5-10, you have 4". Each line says its rank (owner, Dec 18: "always rank by value from
 need this to probably dont need this"): **Need**, **Worth it**, **Nice to have** or **Probably don't need** (the
 file's `tier`; the last is optional), and `/gl kit` prefixes each line with it. The mage alt has its own kit.
 
@@ -140,6 +140,18 @@ the auction house closes. The consumables section opens with a **budget** row ("
 fit, 4g 10s · 2 wait", -1g / +1g; `/gl kit budget 5`; 0 or past the total is no limit): the lines that fit, in order,
 stop at the first that doesn't, like working down the page and stopping when you've spent enough. The Auctionator list
 and Search all take only what fits; the button's tooltip shows the whole run with each line's cost.
+
+**Min and restock levels (0.14.0; owner, Dec 27: "a min qty on hand and a restock value similar to how a storeroom
+manages inventory otherwise every time i use a consume i get an alert to buy more").** Each line has a **min** (the
+least to keep on hand: bags, bank and mail together, so spare stock can sit in the bank) and a **restock level** (the
+file's `qty`). A line asks for nothing while you hold the min or more; under it, it asks for enough to get back to the
+restock level, and only those lines reach the Restock button, the Auctionator list, `/gl kit` and the town line. The
+file sets `min` per line (`config/consumables.yaml`, from his measured use; left out, half the restock level).
+`/gl kit set 8 25 Lobster Stew` (a shift-clicked link works too) sets your own two numbers for that line on this
+character, kept in its saved record so the sync carries them back; `/gl kit reset Lobster Stew` (or `reset` alone, for
+every line) goes back to the file's. A row shows "have/restock" with "min 8" under it, and hovering it says both. When
+something is under its min, the town line and `/gl kit` add the market clock's word on consumables: "buy time now",
+or "wait if you can (12% dear); cheaper from Sat 1 pm". A restock needed before tonight's dungeon is still worth buying.
 
 **Buying wagers (0.7.0, Dec 14; the real-wager scoreboard found 13 of 15 real trades bought without Place and 5 that
 paid 3g 14s over their cards' limits).** A tall **Wager** button sits above Restock while today's War Chest buys hold a

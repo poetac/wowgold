@@ -161,7 +161,7 @@ def shopping_errors(raw: Any, goals: set[str] | None = None) -> list[str]:
 def consumables_errors(raw: Any, lists: set[str] | None = None) -> list[str]:
     """config/consumables.yaml: a kit needs a name and lines (or a shopping list's id in `list`, which must be one of
     `lists` where shopping.yaml could be read); `class` a class's English name; a line an item name, a whole quantity
-    of 1 or more where it has one, levels from 1 to 60 with `from` not above `to`, and a tier from 1 (need) to 4 (probably
+    of 1 or more where it has one, a `min` from 1 up to its qty where it has one, levels from 1 to 60 with `from` not above `to`, and a tier from 1 (need) to 4 (probably
     don't need) where it has one. consumables.load leaves out
     what is reported here."""
     if raw is None:
@@ -214,6 +214,11 @@ def consumables_errors(raw: Any, lists: set[str] | None = None) -> list[str]:
             qty = ln.get("qty")
             if qty is not None and (isinstance(qty, bool) or not isinstance(qty, int) or qty < 1):
                 out.append(f"{what}: qty must be a whole number of 1 or more, not {qty!r} (leave it out for 'as needed')")
+            mn = ln.get("min")
+            if mn is not None and (isinstance(mn, bool) or not isinstance(mn, int) or mn < 1):
+                out.append(f"{what}: min must be a whole number of 1 or more, not {mn!r}")
+            elif mn is not None and not (isinstance(qty, int) and not isinstance(qty, bool) and mn <= qty):
+                out.append(f"{what}: min ({mn}) needs a qty at or above it (qty is what a restock buys back up to)")
             bad = False
             for key in ("from", "to"):
                 if not level(ln.get(key)):
