@@ -56,6 +56,7 @@ SLOTS = {
     "elixir-health": "health elixir",
     "elixir-spell": "spell damage elixir",
     "elixir-shadow": "Shadow damage elixir",
+    "rum": "rum (its own group: stacks with food, elixirs and Fortitude)",
 }
 # The talent trees a line can be for (`spec`, left out: every spec). The addon compares it with the tree holding the
 # most points in the active talent group.
