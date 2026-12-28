@@ -327,3 +327,14 @@ def test_the_budget_buttons_step_a_gold_and_past_the_total_mean_no_limit(wow):  
     wow.execute("""for _, r in ipairs(WowGold.AHPanel.list:Visible()) do
       if r.data.actions and r.data.actions[2] and r.data.actions[2].label == "+1g" then r.data.actions[2].run() end end""")
     assert wow.eval("WowGold.UI().kitBudget") is None                 # past the total: no limit
+
+
+def test_every_good_a_kit_names_is_his_own_stock_for_the_market_alerts(tmp_path):
+    # owner, Dec 27: "i dont want market alerts to sell consumables im holding for my own use"
+    kits = _kits(tmp_path)
+    own = consumables.own_items(kits, {**META, 7: {"name": "Mana Potion"}, 8: {"name": "Unrelated Ore"}})
+    assert own == {1, 2, 3, 4, 5, 7}       # every level, optional lines, the raid kit; both ids named Mana Potion
+    assert consumables.own_items([], META) == set() and consumables.own_items(kits, None) == set()
+    # the repository's kits name the Wizard Oil that drew a "you hold 3: list some now" spike alert on Dec 28
+    real = consumables.own_items(consumables.load(REPO / "config" / "consumables.yaml"), {20750: {"name": "Wizard Oil"}})
+    assert real == {20750}

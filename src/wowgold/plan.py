@@ -1637,50 +1637,30 @@ def budget_line(b: dict | None) -> str | None:
 
 
 def spare_supplies(kept: list[dict] | None, consumables: dict | None, cut_floor: int = 2000) -> dict | None:
-    """The supplies he holds beyond what his kits ask him to carry (Dec 19: 43g of goods in bags and bank against 2g
-    59s of gold, 9 Frost Protection Potions and 12 Lesser Mana Oil left from wagers among them, and the plan called
-    every one "you can use it at your level"). `kept` is the plan's kept list (its values are already net of the cut);
-    a row a shopping list holds (`listed`) is needed and never spare. For a supply the kits name, spare is what he
-    holds over the kits' quantities at the levels of the classes he plays; a supply no kit names is all spare. A
-    purchase the plan could not read (`bought`) counts only where a kit names the item. Food and water a vendor sells
-    and tools are never spare. {value (copper), lines: [{item, name, qty, value}] by value}, rows under `cut_floor`
-    copper left out; None when nothing is."""
+    """The supplies he holds that no kit names (Dec 19: 43g of goods in bags and bank against 2g 59s of gold, 9 Frost
+    Protection Potions and 12 Lesser Mana Oil left from wagers among them, and the plan called every one "you can use
+    it at your level"). `kept` is the plan's kept list (its values are already net of the cut); a row a shopping list
+    holds (`listed`) is needed and never spare. A supply any kit names, at any level, is his own stock and never spare,
+    however much of it he holds (owner, Dec 27: "i dont want market alerts to sell consumables im holding for my own
+    use"; he keeps extra in the bank on purpose, a min and a restock level per line). A purchase the plan could not
+    read (`bought`) is not counted. Food and water a vendor sells and tools are never spare. {value (copper), lines:
+    [{item, name, qty, value}] by value}, rows under `cut_floor` copper left out; None when nothing is."""
     built = consumables or {}
-    levels = {str(k): int(v) for k, v in (built.get("levels") or {}).items() if v is not None}
-    need: dict[int, int] = {}
-    named: set[int] = set()
-    for kit in built.get("kits") or []:
-        cls = kit.get("cls")
-        lvl = levels.get(str(cls)) if cls else built.get("level")
-        for ln in kit.get("lines") or []:
-            if ln.get("item") is None:
-                continue
-            named.add(int(ln["item"]))
-            if lvl is not None and int(ln.get("lo") or 1) <= int(lvl) <= int(ln.get("hi") or 60):
-                need[int(ln["item"])] = need.get(int(ln["item"]), 0) + int(ln.get("qty") or 0)
+    named = {int(ln["item"]) for kit in built.get("kits") or [] for ln in kit.get("lines") or [] if ln.get("item") is not None}
     if not named:
         return None                      # no kits this run: nothing says what he should carry
     held: dict[int, dict] = {}
     for row in kept or []:
         why = str(row.get("why") or "")
         item, qty = row.get("item"), int(row.get("qty") or 0)
-        if item is None or qty <= 0 or row.get("listed") or why.startswith(("a tool", "a vendor sells")):
+        if item is None or qty <= 0 or int(item) in named or row.get("listed") or row.get("bought"):
             continue
-        if row.get("bought") and int(item) not in named:
-            continue
-        if not (row.get("bought") or why.startswith("you can use it")):
+        if why.startswith(("a tool", "a vendor sells")) or not why.startswith("you can use it"):
             continue
         h = held.setdefault(int(item), {"item": int(item), "name": row.get("name"), "qty": 0, "value": 0})
         h["qty"] += qty
         h["value"] += int(row.get("value") or 0)
-    lines = []
-    for item, h in held.items():
-        over = h["qty"] - need.get(item, 0)
-        if over <= 0 or not h["value"]:
-            continue
-        value = int(round(h["value"] * over / h["qty"]))
-        if value >= cut_floor:
-            lines.append({"item": item, "name": h["name"], "qty": int(over), "value": value})
+    lines = [{**h, "qty": int(h["qty"]), "value": int(h["value"])} for h in held.values() if h["value"] >= cut_floor]
     if not lines:
         return None
     lines.sort(key=lambda x: -x["value"])

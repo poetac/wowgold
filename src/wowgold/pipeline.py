@@ -545,6 +545,10 @@ def analyze(ctx: Context) -> None:
             # after he had listed both)
             h = h[h["container"] != "auctions"]
             held = h.groupby("item")["qty"].sum().to_dict()
+            # the consumables on his kits are his own stock, never stock to sell (owner, Dec 27: "i dont want market
+            # alerts to sell consumables im holding for my own use"): no "you hold N: list some now" for them
+            own = consumables.own_items(consumables.load(ctx.paths.config / "consumables.yaml"), ctx.meta)
+            held = {i: q for i, q in held.items() if int(i) not in own}
         idx_change = None
         if not ctx.view.empty and "chg_24h" in ctx.view:
             liquid = ctx.view[(ctx.view["sold_day_lo"].fillna(0) >= 20)]

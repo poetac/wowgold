@@ -2033,3 +2033,11 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Tried in his client**: Dec 27, the 0.13.0 build with the market clock ("i reloaded - i like the changes").
 - **Undo**: revert the PR.
 
+
+## Dec 27, 2026: no sell alerts for the consumables he keeps for himself
+- **Owner, Dec 27 (6:35 pm Phoenix)**: "i dont want market alerts to sell consumables im holding for my own use".
+- **What changed**: every good any kit in `config/consumables.yaml` names (any level, optional lines too) is left out
+  of the holdings the market alerts read (spike, supply drop and surge: no "you hold N: list some now"; Wizard Oil
+  drew one at 01:32 UTC Dec 28), and is never "spare" on the gold step, however much he keeps (he stocks extra in the
+  bank on purpose). Goods no kit names are unchanged. Split out of the storeroom PR so it needn't wait for the addon test.
+- **Undo**: revert the PR.
