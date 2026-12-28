@@ -13,6 +13,7 @@ local DEFAULTS = {
 	tooltip = true,        -- Goblin Ledger's line on item tooltips
 	lootHint = true,       -- disenchant, auction or vendor on gear tooltips, and at a merchant (Loot.lua)
 	rewardHint = true,     -- which quest reward is worth the most gold, and which may be an upgrade (Rewards.lua)
+	kitCheck = true,       -- the kit check window: consumables running and due, by spec (KitCheck.lua)
 	nudges = true,         -- the town check on arriving in a rest area and the level-up lines (Town.lua, Pace.lua)
 	scale = 1,
 }
@@ -52,6 +53,7 @@ local CHECKS = {
 	{ "tooltip", "Goblin Ledger line on item tooltips", "The market price we track and, when it matters, a wager or the merchant floor." },
 	{ "lootHint", "Disenchant, auction or vendor on gear", "Green+ gear: which pays most and what each is worth; at a merchant, what to disenchant." },
 	{ "rewardHint", "Quest reward pick", "At a quest with a choice of rewards: which is worth the most gold and which may be an upgrade." },
+	{ "kitCheck", "Kit check window", "For your spec (Holy or Shadow): which consumables are running, which to take, and the shared potion cooldown. /gl buffs." },
 	{ "nudges", "Town check and level-up lines", "Arriving in town: what to restock, train, repair or disenchant. On a level up: what is left to 60." },
 	{ "minimap", "Coin button by the minimap", "Click: the ledger. Right-click: these settings. Drag it round the edge." },
 }
@@ -61,6 +63,7 @@ local function apply(key)
 	if key == "ahPanel" and WG.AHPanel and WG.atAH then
 		if WG.UI().ahPanel then WG.AHPanel:Show() else WG.AHPanel:Hide() end
 	end
+	if (key == "kitCheck" or key == "scale") and WG.KitCheck then WG.KitCheck.Apply() end
 	if key == "scale" then
 		if WG.QuestLog then WG.QuestLog:ApplyScale() end
 		if WG.AHPanel then WG.AHPanel:ApplyScale() end

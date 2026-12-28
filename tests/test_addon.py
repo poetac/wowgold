@@ -1923,7 +1923,7 @@ def test_settings_page_registers_and_its_switches_work(wow):
     cat = wow.eval("SETTINGS_ADDON")
     assert cat is not None and cat.name == "Goblin Ledger" and wow.eval("SETTINGS_ADDON.frame == GoblinLedgerOptions")
     checks = wow.eval("GoblinLedgerOptions.checks")
-    assert sorted(checks.keys()) == sorted(["ahPanel", "ledgerAtAH", "login", "tooltip", "lootHint", "rewardHint", "nudges", "minimap"])
+    assert sorted(checks.keys()) == sorted(["ahPanel", "ledgerAtAH", "login", "tooltip", "lootHint", "rewardHint", "kitCheck", "nudges", "minimap"])
     assert checks.ahPanel.checked and not checks.ledgerAtAH.checked
     wow.execute("local c = GoblinLedgerOptions.checks.tooltip; c.checked = false; c.scripts.OnClick(c)")
     assert wow.eval("WowGoldDB.ui.tooltip") is False
@@ -2024,7 +2024,7 @@ def test_debug_report_describes_every_screen_for_the_sync(wow):
     g.SlashCmdList["GOBLINLEDGER"]("debug")
     rep = _to_py(wow.eval("WowGoldDB.uiReport"))
     lines = rep["lines"]
-    assert lines[0] == "Goblin Ledger 0.14.0 on client 1.60.1 (build 70399, interface 16001)"
+    assert lines[0] == "Goblin Ledger 0.16.0 on client 1.60.1 (build 70399, interface 16001)"
     assert any(l.startswith("templates used: ") and "ButtonFrameTemplate" not in l for l in lines)  # the ledger isn't open yet
     for section in ("== login summary", "== quests: ", "== wagers: ", "== bags: ", "== arena: ", "== scout: ", "== auction house panel"):
         assert any(l.startswith(section) for l in lines), section

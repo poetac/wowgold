@@ -33,7 +33,7 @@ from before then show the old numbers.
 | Meditation: 50% of mana regeneration while casting. Spirit Tap: +100% Spirit for 15 s after a kill that gives XP, and 50% regeneration while casting for that time; a target dying under Vampiric Embrace also triggers it | T |
 | Shadowform: +10% Shadow damage, Shadow spells cost 50% less, Shadow crits hit twice as hard, 15% less physical damage, no healing spells | T |
 | Elixirs: the game files hold no stacking table. An elixir's kind is the first aura of its spell, one elixir per kind, and each stat counts once at the strongest amount (healing, mana regeneration, Intellect, Spirit, armor, max health, spell damage, each school's damage, the 2% crit). No battle/guardian split | B-sim (simulator ruling R-0054 and EV-0185: in-game reads, no combat log) |
-| Only three class buffs overwrite an elixir's stat: Arcane Intellect, Divine Spirit and Power Word: Fortitude (Stamina only). Mark of the Wild, Inner Fire, food, flasks, oils and camp buffs stack. The second effect (the 2% crit) still counts. At 53 the buff ranks are: Arcane Intellect +22 from a mage of 42-55 and +31 from 56 on, his Divine Spirit +33, Fortitude +56, Inner Fire 1,170 armor (game data); whether a +25 Intellect elixir adds 3 over a rank 4 Arcane Intellect is unknown | B-sim for the rule, game data for the ranks |
+| Only three class buffs overwrite an elixir's stat: Arcane Intellect, Divine Spirit and Power Word: Fortitude (Stamina only). Mark of the Wild, Inner Fire, food, flasks, oils and camp buffs stack. The second effect (the 2% crit) still counts. At 53 the buff ranks are: Arcane Intellect +22 from a mage of 42-55 and +31 from 56 on, his Divine Spirit +33, Fortitude +56, Inner Fire 1,170 armor (game data); whether a +25 Intellect elixir adds 3 over a rank 4 Arcane Intellect is unknown. Dec 28, his client: cancelling Elixir of the Sages under Divine Spirit left his Spirit unchanged | B-sim for the rule, OWN for Divine Spirit over Sages (Dec 28), game data for the ranks |
 | Elixir of Fortitude raises max health, not Stamina, so Power Word: Fortitude should not cancel it | T for the wording; B-sim for the stacking (Fortitude overwrites Stamina only); untested in game |
 | Elixir of Greater Defense (+450 armor) works beside Inner Fire | OWN (his in-game test, Dec 25) |
 | One Well Fed. The teas and smoothies are drinks that also give Well Fed, so they replace a food buff. The +5% kill XP is a separate buff (Well Fed XP Boost, spell 1243969); the tooltips of Sage's Tea and Lobster Stew both carry its line (read Dec 26); other foods are unchecked | T |
@@ -231,6 +231,34 @@ Honored for its last stage: `research/endgame/README.md`); the free route is dun
 - Fires and features both stand 15 minutes; the one-minute sit breaks on moving; the tent needs 30 s (game data).
 - Unknown: whether camp buffs survive a raid door or a battleground (the game data has no flag either way; test once).
 
+## 7b. Blood Shard buffs (Mangletooth, Camp Taurajo; checked Dec 28)
+
+Owner, Dec 28: "research the shards deeper. id like to understand that for raids etc".
+
+| Fact | Grade |
+|---|---|
+| Six buffs, bought from Mangletooth (caged in Camp Taurajo, 44.6 59.2) after "Blood Shards of Agamaggan" (quest 5052, one shard; **done**, his synced quest list): Wisdom of Agamaggan +10 Int (4 shards, 30 min, Magic), Rising Spirit +25 Spirit (4, 30 min), Agamaggan's Strength +10 Str (4, 30 min), Agamaggan's Agility +10 Agi (4, 30 min), Razorhide armor and thorns (4, 10 min), Spirit of the Wind run speed (10, 5 min) | T (spells 7764, 10767, 16612, 17013, 16610, 16618); costs and the 30% speed: B (Method, Oct; conquestcapped, Nov 16) |
+| **No "No effect while in a raid instance" line on any of the six.** Warchief's Blessing (16609) and Rallying Cry (22888) carry that line; these do not. So they should work inside a raid, unlike the world buffs | T (tooltips read Dec 28); untested in a raid |
+| The timer starts at the turn-in. Different buffs stack with each other; the same one twice does not | B (two guides) |
+| Kept through a dungeon, battleground or continent loading screen; whether death removes them is not said | B (conquestcapped); death unknown |
+| Blood Shard (5075): stacks to 10, sells to a vendor for 25c, about 25c on house 114 (his own scan, Dec 28). Four shards are about 1s | T + OWN |
+| **Divine Spirit wiped Elixir of the Sages' Spirit** (he cancelled the elixir and his Spirit did not move) | OWN (Dec 28) |
+| Whether Rising Spirit counts under Divine Spirit / Prayer of Spirit, and Wisdom under Arcane Intellect, is **unknown**. Elixirs and camp buffs lose their stat to the class buff (section 1, 7a), so expect the same until tested | unknown |
+
+What it is worth to him, Holy at 60 (weights of section 11: Spirit 1.06, Intellect 0.63 of a point of healing):
+Rising Spirit is worth about 26 healing **if it counts**, Wisdom about 6, Strength, Agility and Razorhide nothing.
+Under Divine Spirit (his own, or a raid's) and Arcane Intellect both may be worth zero.
+
+Where it reaches (his measured flights): Brackenwall to Taurajo took 4 min 12 s, so the flight out is about 4 minutes, then a short ride to Onyxia's Lair,
+so **Onyxia is the one raid a 30-minute buff can reach**, and only if the pull comes within about 20 minutes.
+Barrow Deeps (Winterspring or Mount Hyjal doors) and Hyjal Summit are far longer flights: the buffs would run out
+on the way. Dungeons on his route (Sunken Temple, Blackrock Depths, Dire Maul) are also too far. Spirit of the Wind
+(5 min) is for a run on foot that starts at Taurajo, nothing else.
+
+Verdict: not a raid tool. Worth 1s only when he is already at Taurajo (his hearth is set there) and about to quest
+or heal within 30 minutes, and then only Rising Spirit, after the one-minute test below shows it counts. Do not
+farm shards or route through Taurajo for them.
+
 ## 7. Corrections to what earlier sessions told him
 
 1. Spiritual Guidance gives 8% of Spirit as damage, not 25%.
@@ -257,6 +285,8 @@ Honored for its last stage: `research/endgame/README.md`); the free route is dun
 6. Cannibalize in Shadowform: does it work?
 7. Camp buffs: do they survive entering a raid and a battleground? Does lying in the sleeping bag beside a fire count
    as sitting at it?
+8. Rising Spirit (Blood Shards, section 7b): with Divine Spirit up, note the Spirit number on the character sheet, buy
+   Rising Spirit (4 shards) and look again. +25 means it counts; no change means it is wiped like the Sages elixir.
 
 ## 9. Second pass, Dec 25 night: min-max from 53 into raids (owner: "fully investigate min maxing this character")
 
@@ -524,6 +554,48 @@ checks this line first.
 6. Enchanting window, Necklace - Healing Power: how many Large Radiant Shards?
 7. A crafted Pauldrons of Conviction on the auction house: the number after "Unique-Equipped: Artisan's Tier".
 8. Class trainer: the price to reset talents.
-9. Legacy pane: is "Adaptability" there, and what does it cost?
+9. Answered Dec 28: "Adaptability" is not in the live Legacy trees (Wowhead calculator data, build 1.60.1.71346, lists
+   every node: 9 per tree, 2 of them locked "To be added in a future update"). No free respec; see section 13.
 10. Answered Dec 27: Blood of Morphaz gives all three (`research/consistency-2026-12-27.md`).
 11. Search the auction house for "of Healing" and hover one piece: does it read healing only, as the table says?
+
+## 13. Talents and Legacy perks at 54, and the order to 60 (Dec 28; owner: "help optimizing my talent and legacy trees")
+
+**His points (M, sync Dec 28 08:25 UTC, level 54, 47 points a group: Talented 2 starts points at level 8).**
+- Holy group 14/33/0: the Dec 26 build plus Inner Focus and **Holy Reach 1** (the level 54 point). Holy Reach only
+  widens Holy Nova (Prayer of Healing is already 40 yd, section 12): near zero, not worth a paid reset.
+- Shadow group 14/0/33: the Dec 26 build plus **Blackout 2** (2% stun a rank, unmodelled, under 0.5%): the same.
+- Points left: one a level at 55-58 (cap 51 at 58; 59 and 60 give none).
+
+**Order from here (no reset; section 12's model puts every choice here within 2%).**
+| Level | Holy group | Shadow group |
+|---|---|---|
+| 55 | Mental Agility 1 | Mental Agility 1 |
+| 56 | Mental Agility 2 | Mental Agility 2 |
+| 57 | Holy Specialization 2 | Mental Agility 3 |
+| 58 | Holy Specialization 3 -> **16/35/0** | Dark Inspiration 4 -> **17/0/34** |
+
+**Legacy perks (T: Wowhead's Legacy calculator data `nether.wowhead.com/forever/data/legacy-calculator?dv=4`, build
+1.60.1.71346, read Dec 28; spending cap 16 a character).** Adventure: Well Rested 5, Thrill of Adventure 5, Talented
+5 (needs 5), High Alert 2 (needs 5; not in battlegrounds), Field Guide 3 (needs 5; camp cooldown -25% a rank), Field
+Medicine 2 (needs 5), Frequent Flier 1 (needs 10: flights -50% gold, +20% speed). Resourcefulness: Gourmand 3, The
+Quick and the Dead 2, Reinforce 5, Permanence 2 (needs 5), Diplomat 5 (needs 5), For Great Honor 5 (needs 5: honor
++10%), Reagent Economy 1 (needs 10). Professions: as in `research/gaps-2026-12-25/legacy.md` section 4. Two locked
+nodes a tree. **No Adaptability (free respec) node.**
+
+- Now to 60: keep Well Rested 5 + Talented 2. His rested pool was 1.4k of 173.9k at the Dec 28 sync (M): he spends
+  it all, so the fill rate counts. Logging out in an inn or city fills 4 times faster than in the field
+  (`leveling-xp-rules.md`), about 12% of a level for 16 h offline with Well Rested 5. Thrill of Adventure does
+  nothing in dungeons and his measured rest time is 0%: no reason to swap.
+- At 60: one reset (price U: a guide says 10g at the class trainer). Then Resourcefulness for a raiding healer, in
+  this order: Quick and the Dead 2, Gourmand 3, Permanence 2, Reinforce 3, Reagent Economy 1, then Diplomat or For
+  Great Honor by whether reputations or PvP rank matter more then. Frequent Flier needs 10 Adventure points first:
+  not worth it for a 60.
+- Glas spends the same account points separately: when she levels (after the priest is 60), Thrill of Adventure 5
+  first (solo mage drinking), then Well Rested.
+
+**When to chase points: not as a goal of its own.** Points already on the plan: Master Priest (60), the three raids
+(regular raiding), Enchanting 300 and Tailoring 300 (planned after the first raid week), Master Spelunker (dungeons
+at 60), Mage 25 and Alchemy 150 / 225 / 300 on Glas's path, Field of Honor weeks and rank 3 with battleground play.
+That is 7 + 13 or more, past the cap of 16, without a detour. The one cheap detour is Novice Spelunker (VanCleef and
+Mutanus): best done by Glas at 20-24 in groups, where those runs are also her leveling.

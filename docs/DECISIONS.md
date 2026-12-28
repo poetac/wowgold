@@ -2058,6 +2058,43 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Tried in his client**: not yet (held for his in-game check, standing decision of Dec 15).
 - **Undo**: revert the PR; old data files without `m` fall back to half of `q`.
 
+## Dec 28, 2026: the kit check, consumables by spec and cooldown (addon 0.15.0)
+- **Owner, Dec 27 (8:30 pm Phoenix)**: "i want to build in consumable tracking into our app so that going forward i can
+  use our app UI to remind me which consumes to take on which cooldown (sepearae for holy vs shadow)", right after
+  learning that every potion shares one 2-minute cooldown.
+- **What changed**: kit lines may carry `slot` (food, oil, camp, potion, elixir-<kind>) and `spec` (holy, shadow, ...);
+  the priest's leveling kit is tagged. Goblin Ledger's new kit check window shows one row a slot for the spec in the
+  active talent group: running (minutes left), running out, take one now, or the shared potion / camp timer. One buff
+  of a slot counts at a time (the stacking rules of research/priest/notes-2026-12-25-minmax/16, section 4.1).
+- **Read only**: buffs, the weapon's oil, item cooldowns and bags; it never uses an item. In combat it keeps the last
+  reading (the client hides buff numbers from addons there, notes 11, section 1.4).
+- **Built on PR 227's branch** so one test build carries both; 227 merges first.
+- **Tried in his client**: not yet (held for his in-game check, standing decision of Dec 15).
+- **Undo**: revert the PR; a data file without `s` / `sp` shows no window.
+
+## Dec 28, 2026: PvP kills tracked (addon 0.16.0)
+- **Owner, Dec 28 (1:34 am Phoenix)**: "i want to track pvp kills", after asking whether we could see them (we could
+  not: the sync carried only his Honor Points).
+- **What changed**: `Pvp.lua` records the client's kill counters (today, yesterday, in all, highest rank), Forever's PvP
+  rank (renown track 2800) and Honor Points, a day list, and his own killing blows on players (class, race, zone; no
+  names, CLAUDE.md). `/gl pvp` prints it; `wowgold quests` reads it back.
+- **Read only**: questions to the client and the `PARTY_KILL` event's payload; nothing is requested or clicked.
+- **Built on PR 228's branch** so one test build (0.16.0) carries 227, 228 and this.
+- **Tried in his client**: not yet (held for his in-game check, standing decision of Dec 15).
+- **Undo**: revert the PR; the `pvp` reading is simply absent.
+
+
+## 2026-12-28: Goblin Scout stops tainting SlashCmdList (0.3.2)
+- **Why**: the owner got the game's popup "WowGoldScout has been blocked from an action only available to the Blizzard
+  UI" in the Hinterlands, and it kept turning Goblin Scout off (the popup's Disable button). Scout 0.3.1 assigned the
+  game's global (`SlashCmdList = SlashCmdList or {}`). Assigning a Blizzard global from addon code taints it even when
+  the value is the same table, and the game's own code that reads it afterwards (typed slash commands, macros) is
+  blocked and blamed on the addon. It was the only such line in either addon. This is likely also why Scout was found
+  disabled on Dec 21, when the performance warnings got the blame.
+- **What changed**: the line is gone (only the `GOBLINSCOUT` key is written); version 0.3.2; a test scans both
+  addons for any assignment to a game global.
+- **Undo**: revert the PR.
+
 ## 2026-12-28: one healing gear set, judged on boss fights
 - **Asked** (Andrew, Dec 28 2:40 am Phoenix): "i don't want to be swapping gear between 'this is good for bosses' and
   'this is good for trash'. i just want the best overall gear (which will be the one based on boss fights)", start from
