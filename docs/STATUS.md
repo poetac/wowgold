@@ -73,14 +73,15 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-Open Dec 28 (24-hour veto, window ends Dec 29 about 3 am Phoenix): 236 (pre-raid healing path, one set judged on boss
-fights, `research/priest/preraid-path.md`; `gear.py` ranks with one boss-fight weighting, the "mana lasts" dungeon
-profile is retired).
-Open after his Dec 28 2:32 am message (not covered by it; their own threads and the usual rules): 233 (which buffs
-add and which cancel for the healing priest; Dec 18 veto, merges after Dec 29 2:50 am Phoenix) and 234 (a STATUS note).
+Open after his Dec 28 3:03 pm message (not covered by it; its own thread and the usual rules): 240 (Greater
+Fortitude: stacking checked in game).
 
-add and which cancel for the healing priest) and 234 (a STATUS note).
-Also open: 237 (dungeon plan 54 to pre-raid, research docs only; 24-hour veto ends Dec 29 about 4 am Phoenix).
+Merged Dec 28 evening on his word ("install all updates after you merge any open changes", 3:03 pm Phoenix), each
+brought up to date with main and the full suite run on the result: 238 first (Rumsey Rum Black Label on the regular
+kit, addon 0.16.1; main's Goblin Ledger matches addon-test/GoblinLedger-0.16.1-test-build.zip file for file), then
+233 (which buffs add and which cancel; its conflict with 238 in config/consumables.yaml kept 238's rum and Greater
+Fortitude lines and 233's Arcane Intellect note), 236 (pre-raid healing path) and 237 (dungeon plan 54 to
+pre-raid). 234 was closed by its own thread.
 
 Merged Dec 28 on his word ("permission to merge any open work and continue working through the night", 2:32 am
 Phoenix), each brought up to date with main and the full suite run on the result: the addon stack 227 (consumables
