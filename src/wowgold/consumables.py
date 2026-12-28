@@ -116,6 +116,14 @@ def unresolved(kits: list[dict], meta: dict[int, dict] | None) -> list[str]:
     return out
 
 
+def own_items(kits: list[dict], meta: dict[int, dict] | None) -> set[int]:
+    """Every item any kit names, at any level, optional lines included: his own stock (owner, Dec 27: "i dont want
+    market alerts to sell consumables im holding for my own use"). The market alerts leave these out of what he holds,
+    so a spike or a supply change never tells him to sell them. Every id a name resolves to counts."""
+    by = shopping._ids_by_name(meta)
+    return {int(i) for kit in kits or [] for ln in kit["lines"] for i in by.get(norm(ln["name"]), [])}
+
+
 def class_levels(inv: dict | None) -> dict[str, int]:
     """{class: the highest level of his characters of that class} from the ledger's inventory (the addon's `class`,
     e.g. "PRIEST", lower-cased): the page marks each class's kit at that level."""

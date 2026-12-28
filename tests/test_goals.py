@@ -429,21 +429,19 @@ KEPT = [
     {"item": 3013, "name": "Scroll of Protection", "qty": 1, "value": 25, "why": "you can use it at your level"}]
 
 
-def test_spare_supplies_are_what_he_holds_beyond_his_kits():
+def test_spare_supplies_are_what_he_holds_that_no_kit_names():
     sp = P.spare_supplies(KEPT, KITS)
-    assert [(x["name"], x["qty"], x["value"]) for x in sp["lines"]] == [
-        ("Cleric's Elixir", 4, 24_320),           # the kit carries 2 of his 6
-        ("Frost Protection Potion", 9, 21_606),   # no kit names it: all spare
-        ("Lesser Mana Oil", 7, 9_749),            # bought on a wager's day, but a kit names it: 12 less the kit's 5
-        ("Sage's Tea", 6, 6_247)]                 # 16 beyond the raid list's 4, less the kit's 10
-    assert sp["value"] == 61_922
-    # a purchase no kit names, vendor water, a tool, the mage's potions inside his kit, a scroll worth 25c: never spare
-    assert {"Long Elegant Feather", "Morning Glory Dew", "Strong Fishing Pole", "Healing Potion",
-            "Scroll of Protection"}.isdisjoint(x["name"] for x in sp["lines"])
+    # owner, Dec 27: "i dont want market alerts to sell consumables im holding for my own use": a kit's goods are his
+    # stock, however many he keeps (the bank holds extra on purpose), so only what no kit names is spare
+    assert [(x["name"], x["qty"], x["value"]) for x in sp["lines"]] == [("Frost Protection Potion", 9, 21_606)]
+    assert sp["value"] == 21_606
+    # kit goods at any level, a purchase, vendor water, a tool, a scroll worth 25c: never spare
+    assert {"Cleric's Elixir", "Sage's Tea", "Lesser Mana Oil", "Long Elegant Feather", "Morning Glory Dew",
+            "Strong Fishing Pole", "Healing Potion", "Scroll of Protection"}.isdisjoint(x["name"] for x in sp["lines"])
     assert P.spare_supplies(KEPT, None) is None and P.spare_supplies(KEPT, {"kits": []}) is None
     assert P.spare_supplies([], KITS) is None
-    # at 55 the Cleric's Elixir line has ended: all six are spare
-    assert P.spare_supplies(KEPT, {**KITS, "levels": {"priest": 55, "mage": 16}})["lines"][0]["qty"] == 6
+    # at 55 the Cleric's Elixir line has ended, yet he drinks the ones he holds: still not spare
+    assert P.spare_supplies(KEPT, {**KITS, "levels": {"priest": 55, "mage": 16}})["lines"][0]["name"] == "Frost Protection Potion"
 
 
 def test_the_gold_step_names_the_spare_supplies_and_what_the_auction_house_took():
@@ -463,10 +461,10 @@ def test_the_gold_step_names_the_spare_supplies_and_what_the_auction_house_took(
     asked = {**LEVEL_CAPITAL, "goals": {**LEVEL_CAPITAL["goals"], "gold": {"week_days": 7, "budget": {
         **LEVEL_CAPITAL["goals"]["gold"]["budget"], "spare": True}}}}
     b = P.attach_budget(n10, asked, SHOPPING, DEC19, spare=P.spare_supplies(KEPT, KITS), flow=flow)
-    assert b["spare"]["value"] == 61_922 and b["level_by"] == 53
+    assert b["spare"]["value"] == 21_606 and b["level_by"] == 53
     d = n10["steps"][0]["detail"]
-    assert ("The supplies you hold beyond your kits would sell for about 6g 19s (4 Cleric's Elixir, "
-            "9 Frost Protection Potion, 7 Lesser Mana Oil and 1 more). Waiting for level 54") in d
+    assert "The supplies you hold beyond your kits would sell for about " in d and "(9 Frost Protection Potion)" in d
+    assert "Cleric's Elixir" not in d                  # a kit's goods are his own stock, never offered for sale
     assert "Your auctions brought 73s 75c and you bought 3g 78s there." in d
     # what he can act on comes before the lines that wait
     assert d.index("The supplies you hold") < d.index("Waiting for level")
