@@ -95,7 +95,7 @@ kits:
       - {item: Greater Mageblood Elixir, slot: elixir-mp5, spec: holy, qty: 4, min: 2, from: 55, tier: 2, note: "Holy. 20 mana per 5 sec for an hour, about 56s: worth about 60 healing power on a long fight"}
       - {item: Cleric's Elixir, slot: elixir-heal, spec: holy, qty: 5, min: 2, from: 45, to: 54, tier: 2, note: "Holy. +30 healing for an hour, about 60s: the strongest you can drink before 55. The Greater takes over there"}
       - {item: Greater Cleric's Elixir, slot: elixir-heal, spec: holy, qty: 4, min: 2, from: 55, tier: 2, note: "Holy. +40 healing for an hour, about 27s"}
-      - {item: Elixir of Greater Intellect, slot: elixir-int, qty: 5, min: 2, from: 37, to: 59, tier: 2, note: "Both specs. +25 Intellect for an hour, about 25s. Not when a mage buffs you (Arcane Intellect wipes it), so never in raids"}
+      - {item: Elixir of Greater Intellect, slot: elixir-int, qty: 5, min: 2, from: 37, to: 59, tier: 2, note: "Both specs. +25 Intellect for an hour, about 25s. Not under a mage's Arcane Intellect: it wipes it"}
       - {item: Elixir of Fortitude, slot: elixir-health, qty: 5, min: 2, from: 45, tier: 2, note: "Both specs. +200 health for an hour, about 16s. Stacks with Power Word: Fortitude (you tested, Dec 28)"}
       - {item: Superior Mana Potion, slot: potion, spec: holy, qty: 10, min: 3, from: 41, to: 48, tier: 2, note: "Holy bosses. 900-1,500 mana, about 27s"}
       - {item: Major Mana Potion, slot: potion, spec: holy, qty: 6, min: 3, from: 49, tier: 2, note: "Holy bosses. 1,350-2,250 mana, about 75s: the strongest you can drink. Drink your Superiors first"}
