@@ -74,7 +74,7 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
 
 ## Open pull requests (keep this list true)
 Open after his Dec 28 2:32 am message (not covered by it; their own threads and the usual rules): 233 (which buffs
-add and which cancel for the healing priest) and 234 (a STATUS note).
+add and which cancel for the healing priest; Dec 18 veto, merges after Dec 29 2:50 am Phoenix) and 234 (a STATUS note).
 
 Merged Dec 28 on his word ("permission to merge any open work and continue working through the night", 2:32 am
 Phoenix), each brought up to date with main and the full suite run on the result: the addon stack 227 (consumables

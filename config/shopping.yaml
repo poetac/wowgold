@@ -66,6 +66,9 @@ lists:
       - {item: Greater Cleric's Elixir, qty: 4, group: extra, note: 2 a night}
       - {item: Elixir of the Mongoose, qty: 2, group: extra, note: 1 a night; +2% spell crit, the same crit as the Owl and Whale for about a quarter of the price}
       - {item: Major Healing Potion, qty: 2, group: extra, note: 1 a night for a bad pull}
+      # Dec 28: Elixir of Fortitude adds to Power Word: Fortitude (owner, in game); Greater Intellect stays off, since a
+      # raid's Arcane Brilliance wipes it (research/priest/buff-stacking.md).
+      - {item: Elixir of Fortitude, qty: 2, group: extra, note: 1 a night; +200 health that adds to Fortitude (you tested it)}
       - {item: Greater Nature Protection Potion, qty: 1, group: extra, note: "Barrow Deeps' spider bosses (poison); Hyjal's nature bosses"}
       - {item: Greater Frost Protection Potion, qty: 1, group: extra, note: Chillhowl's Blizzard (Barrow Deeps)}
       # Dec 25 (the min-max pass, notes-2026-12-25-minmax/07-raids.md, from boss guides: unchecked in a raid): one
