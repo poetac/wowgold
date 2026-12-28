@@ -199,7 +199,8 @@ Honored for its last stage: `research/endgame/README.md`); the free route is dun
   of Mending before the pull; no Renew before the tank has the pack; Fear Ward on the tank and Will of the Forsaken
   for himself; wand between heals.
 - **Stat priority for healing**: four guides give four orders and none shows its working. Ours is the script
-  `/mnt/project-files/analysis/priest-stat-weights.py` (in `gear.py` as two profiles): when mana lasts the fight,
+  `/mnt/project-files/analysis/priest-stat-weights.py` (in `gear.py`, since Dec 28 one boss-fight profile: see
+  `preraid-path.md`): when mana lasts the fight,
   healing 1, Spirit 0.25; when it runs out, Spirit 2.0, Intellect 1.6, 1 mp5 5.7. (Superseded: section 11's weights
   on his own unbuffed stats.)
 - **Shadow questing**: Shield, Mind Blast, Shadow Word: Pain, Devouring Plague on a tough mob, Mind Flay to the end

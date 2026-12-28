@@ -73,6 +73,9 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
+Open Dec 28 (24-hour veto, window ends Dec 29 about 3 am Phoenix): 236 (pre-raid healing path, one set judged on boss
+fights, `research/priest/preraid-path.md`; `gear.py` ranks with one boss-fight weighting, the "mana lasts" dungeon
+profile is retired).
 Open after his Dec 28 2:32 am message (not covered by it; their own threads and the usual rules): 233 (which buffs
 add and which cancel for the healing priest; Dec 18 veto, merges after Dec 29 2:50 am Phoenix) and 234 (a STATUS note).
 

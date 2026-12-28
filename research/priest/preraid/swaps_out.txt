@@ -1,0 +1,20 @@
+
+
+
+
+swap                                                        45s pull  2m boss  5m boss  burst  (% more healing he can put out)
+Duskwoven Branch of Magic for Tankard                         -1.09%   -1.06%   -1.18% +0.58%
+Councillor's Pants of Healing+kit for EW Leggings+kit         +0.33%   -0.14%   -0.58% +0.78%
+Mystical Headwrap of Healing for Bad Hat                      -3.85%   -2.59%   -1.98% +0.66%
+Two Obsidian Band of the Elder for Crimson+Bloodmaster        +2.80%   +1.73%   +1.16% -0.69%
+Obsidian Band of the Elder for Band of Crimson Light          +1.81%   +0.94%   +0.46% -0.58%
+Queldorai Rod for Dirk+Tankard                                +1.35%   +1.28%   +1.28% +0.34%
+Lorespinner for Dirk                                          -0.22%   +0.55%   +1.10% +0.48%
+Embrace of the Wind Serpent for EW Vest (kit kept)            +2.65%   +2.03%   +1.77% -0.15%
+Hands of the Exalted Herald for Devout Gloves (kit kept)      +1.57%   +1.14%   +0.84% +0.84%
+Senior Designer's Pantaloons for EW Leggings (kit kept)       +1.80%   +1.14%   +0.76% +0.07%
+Whipvine Cord for Devout Belt                                 -1.15%   +0.13%   +0.96% +0.81%
+Mantle of Lost Hope for EW Mantle                             +2.45%   +1.18%   +0.35% -0.10%
+Celestial Kilt of the Prophet for EW Leggings+kit             +2.47%   +0.34%   -1.05% -1.29%
+Obsidian Band of the Elder for Bloodmaster's Ring             +1.02%   +0.80%   +0.71% -0.11%
+Mystical Orb of the Prophet for Tankard                       +1.33%   +0.51%   -0.08% +0.45%

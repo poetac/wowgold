@@ -2122,3 +2122,14 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   bought, still shown in the kit check while he holds some). Greater Cleric's and Greater Mageblood already took over
   at 55. Crit stays the Mongoose (the level 55 Sages/Owl/Whale give the same crit aura for about 1.2g). Unchecked: that
   the Greater stacks with Power Word: Fortitude as the 200 one did.
+
+## 2026-12-28: one healing gear set, judged on boss fights
+- **Asked** (Andrew, Dec 28 2:40 am Phoenix): "i don't want to be swapping gear between 'this is good for bosses' and
+  'this is good for trash'. i just want the best overall gear (which will be the one based on boss fights)", start from
+  the published lists, and "i thought bad hat was pre raid BiS".
+- **Found**: ten Forever pre-raid lists agree slot for slot with our boss-fight math once cost is set aside; Bad Hat ties
+  the best heads; the night's "judge dungeon gear on healing first, mana lasts" rule was wrong (a 45-second all-out pull
+  empties his pool), and it produced two bad picks (Duskwoven Branch of Magic, Councillor's Pants of Healing).
+- **Changed**: `gear.py` has one profile, `boss` (Spirit 1.06, Intellect 0.63, mp5 2.00), at every level; the
+  `dungeon` profile (Spirit 0.25, Intellect 0.14) is gone. Path and evidence: `research/priest/preraid-path.md`.
+- **Undo**: revert the PR.
