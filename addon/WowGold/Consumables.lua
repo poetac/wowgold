@@ -7,6 +7,12 @@
 -- A kit's lines carry the levels they are for (a = from, b = to), so the list follows you as you level: the Greater
 -- Mana Potion line ends at 54 and the Greater Mageblood line starts at 55. What you carry is the bags, the bank and the
 -- mailbox as last seen, plus what you bought at the auction house since the mailbox was last opened (it is in the mail).
+--
+-- Like a storeroom (owner, Dec 27: "a min qty on hand and a restock value similar to how a storeroom manages
+-- inventory otherwise every time i use a consume i get an alert to buy more"): each line has a min (`m`, the least to
+-- keep on hand, bank included) and a restock level (`q`). Nothing asks to be bought while you hold the min or more;
+-- under it, the line asks for enough to get back to the restock level. /gl kit set changes both for this character
+-- (kept in its saved record, so the sync carries the choice back); /gl kit reset puts the file's numbers back.
 
 local ADDON, ns = ...
 local WG = ns.WG
@@ -68,7 +74,71 @@ function C.Have(itemID)
 	return n
 end
 
--- The kits for this character at its level: { { kit, lines = { { line, have, need } } } }. A kit for another class
+-------------------------------------------------------------------------------- min and restock levels
+-- A line's two numbers: your own for this character (/gl kit set), else the file's, else half the restock level.
+local function own()
+	local ch = WG.Char and WG.Char()
+	if not ch then return nil end
+	if type(ch.kit) ~= "table" then ch.kit = {} end
+	return ch.kit
+end
+
+function C.Levels(l)
+	local q = tonumber(l.q)
+	if not q then return nil, nil, false end
+	local o = own()
+	o = o and o[l.i]
+	if type(o) == "table" and tonumber(o.q) and tonumber(o.m) then return tonumber(o.m), tonumber(o.q), true end
+	local m = tonumber(l.m) or math.ceil(q / 2)
+	return math.min(m, q), q, false
+end
+
+-- Every line of your kits now, by name or item id: the first match (nil when none).
+local function find(what)
+	local id = tonumber(what) or tonumber(tostring(what):match("item:(%d+)"))
+	local want = not id and tostring(what):lower():gsub("^%s+", ""):gsub("%s+$", "") or nil
+	for _, k in ipairs(C.Kits()) do
+		for _, e in ipairs(k.lines) do
+			if e.line.q and ((id and e.line.i == id) or (want and e.line.n:lower() == want)) then return e.line end
+		end
+	end
+	return nil
+end
+
+-- /gl kit set <min> <restock> <item>: your own numbers for one line. Returns the line to print.
+function C.Set(m, q, what)
+	m, q = tonumber(m), tonumber(q)
+	if not (m and q and what and what ~= "") then
+		return "Usage: /gl kit set <min> <restock> <item name or shift-click link>, e.g. /gl kit set 8 25 Lobster Stew"
+	end
+	m, q = math.floor(m), math.floor(q)
+	if m < 1 or q < m then return "The min must be 1 or more and the restock level at least the min." end
+	local l = find(what)
+	if not l then return "No line on your kits for " .. tostring(what) .. " at your level." end
+	local o = own()
+	if not o then return "Your character isn't read yet; try again in a moment." end
+	o[l.i] = { m = m, q = q }
+	if WG.AHPanel then WG.AHPanel:Refresh(true) end
+	return string.format("%s: keep at least %d on hand; under that, buy back up to %d.", l.n, m, q)
+end
+
+function C.Reset(what)
+	local o = own()
+	if not o then return "Your character isn't read yet; try again in a moment." end
+	if not what or what == "" or what == "all" then
+		for k in pairs(o) do o[k] = nil end
+		if WG.AHPanel then WG.AHPanel:Refresh(true) end
+		return "All your kit lines are back to the list's min and restock levels."
+	end
+	local l = find(what)
+	if not l then return "No line on your kits for " .. tostring(what) .. " at your level." end
+	o[l.i] = nil
+	if WG.AHPanel then WG.AHPanel:Refresh(true) end
+	local m, q = C.Levels(l)
+	return string.format("%s: back to the list's numbers, keep %d, restock to %d.", l.n, m, q)
+end
+
+-- The kits for this character at its level: { { kit, lines = { { line, have, need, min, to, low } } } }. A kit for another class
 -- is left out (the mage alt sees no priest kit); a kit with no line at this level too.
 function C.Kits(lvl, cls)
 	lvl = lvl or level()
@@ -81,7 +151,10 @@ function C.Kits(lvl, cls)
 			for _, l in ipairs(kit.l or {}) do
 				if type(l) == "table" and l.i and (l.a or 1) <= lvl and lvl <= (l.b or 60) then
 					local have = C.Have(l.i)
-					table.insert(lines, { line = l, have = have, need = l.q and math.max(0, l.q - have) or 0 })
+					local m, q, mine = C.Levels(l)
+					local low = m ~= nil and have < m
+					table.insert(lines, { line = l, have = have, min = m, to = q, mine = mine, low = low,
+						need = low and math.max(0, q - have) or 0 })
 				end
 			end
 			if #lines > 0 then table.insert(out, { kit = kit, lines = lines }) end
@@ -190,6 +263,20 @@ end
 
 function C.OnAuctionHouse(open) if not open then C.skipped = {} end end
 
+-- The market clock's word on consumables (Clock.lua): "buy time now", or when it is dear, when it gets cheaper. Nil
+-- at an ordinary hour or without a clock. A restock you need before tonight's dungeon is still worth buying now: this
+-- only says whether waiting would save.
+function C.ClockHint(now)
+	local n = WG.Clock and WG.Clock.Now and WG.Clock.Now(now)
+	for _, r in ipairs((n and n.kinds) or {}) do
+		if r.k == "consumables" and r.side == "buy" then
+			if r.band == "low" then return "buy time now" end
+			if r.band == "high" then return r.line end
+		end
+	end
+	return nil
+end
+
 -- What the Restock button says.
 function C.ButtonText()
 	local plan = C.Plan()
@@ -249,19 +336,24 @@ function C.Rows(rows, after)
 				local now = price(l)
 				local right
 				if not l.q then right = W.Color(W.GRAY, e.have > 0 and ("have " .. e.have) or "as needed")
-				elseif e.need == 0 then right = "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t " .. e.have .. "/" .. l.q
-				elseif l.o then right = W.Color(W.GRAY, e.have .. "/" .. l.q)
-				else right = W.Color(W.ORANGE, e.have .. "/" .. l.q) end
+				elseif e.need == 0 then right = "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t " .. e.have .. "/" .. e.to
+				elseif l.o then right = W.Color(W.GRAY, e.have .. "/" .. e.to)
+				else right = W.Color(W.ORANGE, e.have .. "/" .. e.to) end
 				local sub = {}
 				local tier = C.TierText(l)
 				if tier then table.insert(sub, tier)
 				elseif l.o then table.insert(sub, W.Color(W.GRAY, "optional")) end
-				if e.need > 0 then table.insert(sub, "buy " .. e.need) end
+				if e.need > 0 then table.insert(sub, "buy " .. e.need)
+				elseif e.min then table.insert(sub, "min " .. e.min) end
 				if now then
 					local spike = l.u and now > C.OVER * l.u
 					table.insert(sub, (spike and W.Color(W.ORANGE, W.Plain(coins(now)) .. ", high") or W.Plain(coins(now))) .. " each")
 				end
 				local detail = { l.w or "" }
+				if e.min then
+					table.insert(detail, string.format("Keep at least %d on hand (bags, bank and mail); under that, buy back up to %d%s. "
+						.. "Change it: /gl kit set %d %d %s", e.min, e.to, e.mine and " (your numbers)" or "", e.min, e.to, l.n))
+				end
 				if l.u then table.insert(detail, "Usually " .. coins(l.u) .. "; skip it above " .. coins(math.floor(C.OVER * l.u)) .. ".") end
 				if (l.b or 60) < 60 then table.insert(detail, "On the list to level " .. l.b .. ".") end
 				table.insert(rows, { item = l.i, text = W.ItemText(l.i, l.n), right = right, sub = table.concat(sub, " · "),
@@ -306,9 +398,11 @@ function C.ChatLines()
 		return { "No consumables kit for this character yet (the sync brings them; they are for your class and level)." }
 	end
 	local plan = C.Plan()
-	if #plan.lines == 0 then return { "Consumables: stocked for level " .. tostring(level()) .. "." } end
-	local out = { string.format("Consumables to buy for level %d, from need to nice to have (%s%s):", level(), W.Plain(coins(plan.cost)),
-		plan.budget and (" of a " .. W.Plain(coins(plan.budget)) .. " budget") or "") }
+	if #plan.lines == 0 then return { "Consumables: everything is at or above its min for level " .. tostring(level()) .. "." } end
+	local hint = C.ClockHint()
+	local out = { string.format("Consumables under their min for level %d, from need to nice to have (%s%s)%s:", level(),
+		W.Plain(coins(plan.cost)), plan.budget and (" of a " .. W.Plain(coins(plan.budget)) .. " budget") or "",
+		hint and ("; market clock: " .. hint) or "") }
 	for _, m in ipairs(plan.lines) do
 		local tier = m.t and C.TIERS[tonumber(m.t)]
 		table.insert(out, string.format("  %s%s x%d%s%s", tier and (tier .. ": ") or "", m.n, m.q,
@@ -319,12 +413,12 @@ end
 
 -- The tooltip line: what the kits want of this item at your level.
 function C.TooltipLine(itemID)
-	local want, have = 0, nil
+	local best
 	for _, k in ipairs(C.Kits()) do
 		for _, e in ipairs(k.lines) do
-			if e.line.i == itemID and e.line.q then want = math.max(want, e.line.q); have = e.have end
+			if e.line.i == itemID and e.to and (not best or e.to > best.to) then best = e end
 		end
 	end
-	if want == 0 then return nil end
-	return { "  Consumables", string.format("carry %d, you have %d", want, have or 0), 0.6, 0.9, 1 }
+	if not best then return nil end
+	return { "  Consumables", string.format("keep %d-%d, you have %d", best.min, best.to, best.have or 0), 0.6, 0.9, 1 }
 end

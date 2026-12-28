@@ -404,7 +404,7 @@ def test_arriving_in_town_lists_the_errands_once(wow):
     g = town(wow)
     g.RESTING = True
     g.FIRE("PLAYER_UPDATE_RESTING")
-    assert said(g) == ["In town: restock 1 consumable (~27s; /gl kit), train 2 spells (4g 60s, you have 3g), repair "
+    assert said(g) == ["In town: restock 1 consumable under its min (~27s; /gl kit), train 2 spells (4g 60s, you have 3g), repair "
                        "(your most worn piece is at 25%), disenchant 1 piece before you sell (~66s 50c)."]
     # out and straight back in: not again inside 15 minutes; later, again
     g.RESTING = False

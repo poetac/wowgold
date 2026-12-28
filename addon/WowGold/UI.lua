@@ -558,10 +558,12 @@ local HELP = {
 	"/gl opens or closes the ledger (also a key: Keybindings > AddOns, or the coin by the minimap).",
 	"/gl quests | wagers | bags | arena | scout opens a page.",
 	"/gl panel shows or hides the auction house panel; /gl options opens the settings; /gl list rebuilds the Auctionator list.",
-	"/gl kit lists the consumables you're short of for your level, best value first; /gl kit budget 5 spends up to 5g (0: no limit).",
+	"/gl kit lists the consumables under their min for your level, best value first; /gl kit budget 5 spends up to 5g (0: no limit).",
+	"/gl kit set 8 25 Lobster Stew: keep at least 8 on hand, and under that buy back up to 25; /gl kit reset [item] undoes it.",
+	"/gl buffs shows or hides the kit check: per spec, which consumables are running, what to take and the potion cooldown; /gl buffs holy, shadow or auto picks the lists; /gl buffs list prints them.",
 	"/gl loot sorts the gear in your bags into disenchant, auction, vendor and keep, with what each is worth.",
 	"/gl clock says whether now is a buy time, a sell time or neutral, kind by kind, and when the next good hour comes.",
-	"/gl xp says this session's XP an hour, when the next level comes and the hours left to 60; /gl train lists what your class trainer costs level by level (from the last time you opened the window); /gl town says what is worth doing before you leave town.",
+	"/gl xp says this session's XP an hour, when the next level comes and the hours left to 60; /gl train lists what your class trainer costs level by level (from the last time you opened the window); /gl town says what is worth doing before you leave town; /gl pvp counts your PvP kills.",
 	"/gl debug writes a report of every screen for the toolkit (/reload sends it); /gl dump [page] prints a page in chat.",
 	"/gl scale 1.1 sizes the windows; /gl reset puts them back; /gl minimap shows or hides the coin.",
 	"/gl bug reports a problem (it becomes a GitHub issue after the next sync); /gl bug <what happened> saves it at once.",
@@ -603,6 +605,7 @@ local function slash(msg)
 	elseif cmd == "reset" then
 		WG.Options.SetScale(1)
 		WG.QuestLog:ResetPosition()
+		if WG.KitCheck then WG.KitCheck.ResetPosition() end
 		WG:Print("windows back in their default places")
 	elseif cmd == "scan" then
 		WG:ScanBags(); WG:ScanProfessions()
@@ -619,7 +622,20 @@ local function slash(msg)
 		for _, l in ipairs(WG.Clock.ChatLines()) do WG:Print(l) end
 	elseif cmd == "town" then
 		for _, l in ipairs(WG.Town.ChatLines()) do WG:Print(l) end
+	elseif cmd == "pvp" or cmd == "kills" or cmd == "honor" then
+		WG.Pvp.Scan()
+		for _, l in ipairs(WG.Pvp.ChatLines()) do WG:Print(l) end
 	elseif cmd == "kit" or cmd == "consumables" then
+		local m, q, what = (rest or ""):match("^set%s+(%d+)%s+(%d+)%s+(.+)$")
+		if (rest or ""):match("^set") then
+			WG:Print(WG.Consumables.Set(m, q, what))
+			return
+		end
+		local undo = (rest or ""):match("^reset%s*(.*)$")
+		if undo then
+			WG:Print(WG.Consumables.Reset(undo))
+			return
+		end
 		local word, n = (rest or ""):match("^(%a+)%s*([%d.]*)$")
 		if word == "budget" then
 			local g = tonumber(n) or 0
@@ -629,6 +645,8 @@ local function slash(msg)
 		end
 		for _, l in ipairs(WG.Consumables.ChatLines()) do WG:Print(l) end
 		if WG.atAH then WG.Consumables.SyncList(false) end
+	elseif cmd == "buffs" or cmd == "buff" or cmd == "kitcheck" or cmd == "consumes" then
+		WG.KitCheck.Command(rest)
 	elseif cmd == "bug" or cmd == "bugs" then
 		if WG.Bug then WG.Bug.Command(rest) end
 	elseif cmd == "help" or cmd == "?" then

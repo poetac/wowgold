@@ -12,7 +12,9 @@
 #   class   the class it is for (the game's English name: priest, mage, ...). The addon shows it to that class only.
 #   per     what the quantities are for (one line on the panel)
 #   note    one line under the name
-#   lines   item (its name in Forever), qty (how many to carry; left out: optional, bought as needed), from and to
+#   lines   item (its name in Forever), qty (the restock level: how many a restock buys back up to; left out: optional,
+#           bought as needed), min (the least to keep on hand, bags, bank and mail together: nothing asks to be bought
+#           until he holds fewer; left out: half the qty, rounded up), from and to
 #           (the levels the line is for, both included; left out: any level), tier (below), optional: true (shown
 #           apart, not counted as missing), note (what it is for)
 #   tier    how much the line matters, ranked by what it does for each gold (owner, Dec 18: "always rank by value from
@@ -20,6 +22,12 @@
 #           (optional: shown, never counted as missing or restocked). Lines are kept in tier order, the file's order
 #           within a tier, so the Restock button and the Auctionator list work down from tier 1. Left out: 2, or 4
 #           for an optional line.
+#   slot    optional: what the line does once used, for the addon's kit check (KitCheck.lua, owner Dec 27: "remind me
+#           which consumes to take on which cooldown (separate for holy vs shadow)"): food, oil, camp, potion or
+#           elixir-<kind> (heal, mp5, int, crit, armor, health, spell, shadow). One buff of a slot counts at a time;
+#           every potion shares one 2-minute cooldown, every camp feature one hour. The list is consumables.SLOTS.
+#   spec    optional: the talent tree the line is for (holy, shadow, ...); left out, every spec. The check shows the
+#           lines of the tree with the most points in the active talent group.
 #   list    instead of lines: a list id from config/shopping.yaml, whose lines with a quantity are the kit (the raid
 #           list has one source too). Its own `from` sets the level it starts at.
 #
@@ -42,8 +50,12 @@ kits:
   #     he can eat (+28; 0.3% over Spotted Yellowtail for about 17s an hour, his choice). Wizard Oil, Greater Arcane and
   #     Shadow Power are about 1% each for 18s to 82s an hour: optional, for elites and dense camps.
   #   - One elixir per stat counts (the strongest) and a scroll counts as its stat's elixir, so Elixir of Intellect
-  #     (+10) and Elixir of the Sages (13447: +18 Int and Spirit, no crit; Spirit lost under Divine Spirit) are off the
-  #     list, with the Spirit and Intellect foods and the lesser spell damage elixirs.
+  #     (+10) is off the list, with the Spirit and Intellect foods and the lesser spell damage elixirs.
+  #   - Elixir of the Sages (13447: +18 Intellect and +18 Spirit) shares the Intellect elixir's group with Greater
+  #     Intellect (owner, in game Dec 28: "i cant use elixir of sage and greater intellect at the same time"), and its
+  #     Spirit is lost under Divine Spirit, measured in game (Dec 28: "when i canceled sages it didn't change my
+  #     spirit"). So Greater Intellect is the Intellect elixir in both specs; the kit check still shows a Sages that
+  #     is up as the Intellect elixir.
   #   - Camping (owner, Dec 25: "based on all recent findings update the auction buy recommendations"): the fire and
   #     the Fish Bowl are tier 1, since +8% to every stat for an hour costs about 3s; Camp Tents are for a
   #     leatherworker in the group to place (he has no Leatherworking), each worth 2.5% of a level.
@@ -51,6 +63,16 @@ kits:
   #     is the same aura as the 1.2g Owl's, and the Camp Chair's text for that aura reads "all spells and attacks".
   #     It is the crit elixir from 46; no test bottle is needed.
   # Quantities cover about 5 dungeon runs plus a few evenings of questing. An upgrade sits under the line it replaces.
+  # Min and restock (owner, Dec 27: a min on hand and a restock value, like a storeroom, so a line stops asking after
+  # every potion; spare stock may sit in the bank). Set from his use: what he bought minus what he holds, over his
+  # logged-in hours since the first buy (Accountant), Dec 14-27, and the inventory synced Dec 26-28:
+  #   Lobster Stew ~0.8 an hour of Shadow questing, Sage's Tea ~0.3, Elixir of Greater Defense ~0.3, Lesser Mana Oil
+  #   ~0.25 bottles, Lesser Mageblood ~0.15, the camp fire and Fish Bowl ~0.2 (one an hour while camping), Cleric's,
+  #   Greater Intellect and Shadow Power ~0.05, Major Mana and Major Healing ~0 so far (boss potions).
+  # The min is about one long day (8-9 hours, the top of his planned 3-9) or one dungeon's worth, whichever is more;
+  # the restock level about three such days. The dear elixirs (Major Mana 75s, Greater Mageblood 56s) restock to a few
+  # only, so no single restock is a big bill while his purse is small. He changes any line in the game with
+  # /gl kit set <min> <restock> <item>; this file is the starting point.
   - id: leveling
     name: Leveling kit
     class: priest
@@ -58,39 +80,39 @@ kits:
     note: Both specs. The best you can use, one of each kind; a cheaper one only where the gold says so.
     lines:
       # Need: alive, fed (+5% kill XP), and the Holy food.
-      - {item: Superior Healing Potion, qty: 10, to: 44, tier: 1, note: "Both specs. 875-1,125 health for about 3s"}
-      - {item: Major Healing Potion, qty: 5, from: 45, tier: 1, note: "Both specs. 1,313-2,188 health, about 22s: the strongest you can drink. Drink your Superiors first"}
-      - {item: Lobster Stew, qty: 20, from: 45, tier: 1, note: "Shadow food. Well Fed: +28 spell damage and +5% kill XP for 15 min, about 5s. The XP is the point"}
-      - {item: Sage's Tea, qty: 15, from: 45, tier: 1, note: "Holy food and drink. Water's mana, then Well Fed: +44 healing for 15 min. About 10s"}
-      - {item: Morning Glory Dew, qty: 20, from: 45, tier: 1, note: "Plain water for Shadow, the best you can buy to 60; about 4s"}
+      - {item: Superior Healing Potion, slot: potion, qty: 10, min: 4, to: 44, tier: 1, note: "Both specs. 875-1,125 health for about 3s"}
+      - {item: Major Healing Potion, slot: potion, qty: 5, min: 2, from: 45, tier: 1, note: "Both specs. 1,313-2,188 health, about 22s: the strongest you can drink. Drink your Superiors first"}
+      - {item: Lobster Stew, slot: food, spec: shadow, qty: 25, min: 8, from: 45, tier: 1, note: "Shadow food. Well Fed: +28 spell damage and +5% kill XP for 15 min, about 5s. The XP is the point"}
+      - {item: Sage's Tea, slot: food, spec: holy, qty: 15, min: 6, from: 45, tier: 1, note: "Holy food and drink. Water's mana, then Well Fed: +44 healing for 15 min. About 10s"}
+      - {item: Morning Glory Dew, qty: 20, min: 10, from: 45, tier: 1, note: "Plain water for Shadow, the best you can buy to 60; about 4s"}
       # Camp (research/priest/notes-2026-12-25/10-camping.md): a feature needs its profession to place, so his own is the
       # Fish Bowl (Fishing); the fire is Cooking 1. One feature an hour, a minute's sitting, the buff lasts the hour.
-      - {item: Basic Campfire Kit, qty: 20, tier: 1, note: "The camp's fire, about 1s. Place it at a drink break once an hour, then the Fish Bowl"}
-      - {item: Fish Bowl, qty: 20, tier: 1, note: "Both specs. Sit 1 min by it: +8% all stats for an hour, about 2s. More than any elixir here"}
+      - {item: Basic Campfire Kit, qty: 20, min: 6, tier: 1, note: "The camp's fire, about 1s. Place it at a drink break once an hour, then the Fish Bowl"}
+      - {item: Fish Bowl, slot: camp, qty: 20, min: 6, tier: 1, note: "Both specs. Sit 1 min by it: +8% all stats for an hour, about 2s. More than any elixir here"}
       # Worth it: the Holy kit, one of each elixir kind.
-      - {item: Lesser Mana Oil, qty: 2, from: 40, tier: 2, note: "Holy. 10 mana per 5 sec and +20 healing, 30 min a charge, 5 charges a bottle. The best mana oil you can get before Zul'Gurub"}
-      - {item: Lesser Mageblood Elixir, qty: 5, to: 54, tier: 2, note: "Holy. 6 mana per 5 sec for an hour, about 4s. The Greater takes over at 55"}
-      - {item: Greater Mageblood Elixir, qty: 5, from: 55, tier: 2, note: "Holy. 20 mana per 5 sec for an hour, about 56s: worth about 60 healing power on a long fight"}
-      - {item: Cleric's Elixir, qty: 5, from: 45, to: 54, tier: 2, note: "Holy. +30 healing for an hour, about 60s: the strongest you can drink before 55. The Greater takes over there"}
-      - {item: Greater Cleric's Elixir, qty: 5, from: 55, tier: 2, note: "Holy. +40 healing for an hour, about 27s"}
-      - {item: Elixir of Greater Intellect, qty: 5, from: 37, to: 59, tier: 2, note: "Both specs. +25 Intellect for an hour, about 25s. Nothing under a level 56+ mage's Arcane Intellect"}
-      - {item: Superior Mana Potion, qty: 10, from: 41, to: 48, tier: 2, note: "Holy bosses. 900-1,500 mana, about 27s"}
-      - {item: Major Mana Potion, qty: 10, from: 49, tier: 2, note: "Holy bosses. 1,350-2,250 mana, about 75s: the strongest you can drink. Drink your Superiors first"}
+      - {item: Lesser Mana Oil, slot: oil, spec: holy, qty: 4, min: 2, from: 40, tier: 2, note: "Holy. 10 mana per 5 sec and +20 healing, 30 min a charge, 5 charges a bottle. The best mana oil you can get before Zul'Gurub"}
+      - {item: Lesser Mageblood Elixir, slot: elixir-mp5, spec: holy, qty: 5, min: 2, to: 54, tier: 2, note: "Holy. 6 mana per 5 sec for an hour, about 4s. The Greater takes over at 55"}
+      - {item: Greater Mageblood Elixir, slot: elixir-mp5, spec: holy, qty: 4, min: 2, from: 55, tier: 2, note: "Holy. 20 mana per 5 sec for an hour, about 56s: worth about 60 healing power on a long fight"}
+      - {item: Cleric's Elixir, slot: elixir-heal, spec: holy, qty: 5, min: 2, from: 45, to: 54, tier: 2, note: "Holy. +30 healing for an hour, about 60s: the strongest you can drink before 55. The Greater takes over there"}
+      - {item: Greater Cleric's Elixir, slot: elixir-heal, spec: holy, qty: 4, min: 2, from: 55, tier: 2, note: "Holy. +40 healing for an hour, about 27s"}
+      - {item: Elixir of Greater Intellect, slot: elixir-int, qty: 5, min: 2, from: 37, to: 59, tier: 2, note: "Both specs. +25 Intellect for an hour, about 25s. Nothing under a level 56+ mage's Arcane Intellect"}
+      - {item: Elixir of Fortitude, slot: elixir-health, qty: 5, min: 2, from: 45, tier: 2, note: "Both specs. +200 health for an hour, about 16s. Stacks with Power Word: Fortitude (you tested, Dec 28)"}
+      - {item: Superior Mana Potion, slot: potion, spec: holy, qty: 10, min: 3, from: 41, to: 48, tier: 2, note: "Holy bosses. 900-1,500 mana, about 27s"}
+      - {item: Major Mana Potion, slot: potion, spec: holy, qty: 6, min: 3, from: 49, tier: 2, note: "Holy bosses. 1,350-2,250 mana, about 75s: the strongest you can drink. Drink your Superiors first"}
       # Nice to have.
-      - {item: Wizard Oil, qty: 1, from: 40, tier: 3, note: "Shadow. +24 spell damage and healing, 5 charges for about 45s: about +0.7% XP an hour"}
-      - {item: Elixir of Greater Defense, qty: 5, from: 43, tier: 3, note: "Both specs. +450 armor for an hour, about 8s; works beside Inner Fire (you tested it). Safety, not speed"}
-      - {item: Elixir of the Mongoose, qty: 2, from: 46, tier: 3, note: "Both specs. +2% crit to spells for an hour, about 31s: the same crit as the 1.2g Owl (game data)"}
-      - {item: Sweetpaw Jam, qty: 10, from: 55, tier: 3, note: "Questing in Hyjal. Well Fed, +5% kill XP, 15% run speed there. About 5s"}
-      - {item: Camp Tent, qty: 10, tier: 3, note: "Not yours to place (Leatherworking). Hand one to a leatherworker in your group: rested XP worth 10 min of play. About 2s"}
+      - {item: Wizard Oil, slot: oil, spec: shadow, qty: 1, min: 1, from: 40, tier: 3, note: "Shadow. +24 spell damage and healing, 5 charges for about 45s: about +0.7% XP an hour"}
+      - {item: Elixir of Greater Defense, slot: elixir-armor, qty: 8, min: 3, from: 43, tier: 3, note: "Both specs. +450 armor for an hour, about 8s; works beside Inner Fire (you tested it). Safety, not speed"}
+      - {item: Elixir of the Mongoose, slot: elixir-crit, qty: 2, min: 1, from: 46, tier: 3, note: "Both specs. +2% crit to spells for an hour, about 31s: the same crit as the 1.2g Owl (game data)"}
+      - {item: Sweetpaw Jam, slot: food, spec: shadow, qty: 15, min: 6, from: 55, tier: 3, note: "Questing in Hyjal. Well Fed, +5% kill XP, 15% run speed there. About 5s"}
+      - {item: Camp Tent, qty: 6, min: 2, tier: 3, note: "Not yours to place (Leatherworking). Hand one to a leatherworker in your group: rested XP worth 10 min of play. About 2s"}
       # Probably don't need: use what you hold, do not restock.
-      - {item: Elixir of Shadow Power, from: 40, tier: 4, note: "Shadow. +40 Shadow damage for an hour, about 50s: +1.2% XP an hour. Elites, dense camps. Counts beside an Arcane elixir"}
-      - {item: Greater Arcane Elixir, from: 47, tier: 4, note: "Shadow. +35 spell damage for an hour, about 82s: about +1.1% XP an hour"}
-      - {item: Greater Mana Potion, tier: 4, note: "700-900 mana, about 2s. Drink the ones you hold while questing"}
-      - {item: Superior Mana Potion, from: 49, tier: 4, note: "900-1,500 mana. Drink the ones you hold before the Major Mana; do not restock"}
-      - {item: Superior Healing Potion, from: 45, tier: 4, note: "875-1,125 health. Drink the ones you hold before the Major Healing; do not restock"}
-      - {item: Spotted Yellowtail, from: 35, tier: 4, note: "+22 spell damage and the same +5% kill XP as Lobster Stew for under 1s. Eat the ones you hold"}
-      - {item: Lesser Wizard Oil, from: 30, tier: 4, note: "+16 spell damage and healing. Use the ones you hold before the Wizard Oil"}
-      - {item: Elixir of Fortitude, from: 45, tier: 4, note: "+200 health for an hour, about 16s. It is health, not Stamina, so Fortitude should not overwrite it (untested)"}
+      - {item: Elixir of Shadow Power, slot: elixir-shadow, spec: shadow, from: 40, tier: 4, note: "Shadow. +40 Shadow damage for an hour, about 50s: +1.2% XP an hour. Elites, dense camps. Counts beside an Arcane elixir"}
+      - {item: Greater Arcane Elixir, slot: elixir-spell, spec: shadow, from: 47, tier: 4, note: "Shadow. +35 spell damage for an hour, about 82s: about +1.1% XP an hour"}
+      - {item: Greater Mana Potion, slot: potion, tier: 4, note: "700-900 mana, about 2s. Drink the ones you hold while questing"}
+      - {item: Superior Mana Potion, slot: potion, spec: holy, from: 49, tier: 4, note: "900-1,500 mana. Drink the ones you hold before the Major Mana; do not restock"}
+      - {item: Superior Healing Potion, slot: potion, from: 45, tier: 4, note: "875-1,125 health. Drink the ones you hold before the Major Healing; do not restock"}
+      - {item: Spotted Yellowtail, slot: food, spec: shadow, from: 35, tier: 4, note: "+22 spell damage and the same +5% kill XP as Lobster Stew for under 1s. Eat the ones you hold"}
+      - {item: Lesser Wizard Oil, slot: oil, spec: shadow, from: 30, tier: 4, note: "+16 spell damage and healing. Use the ones you hold before the Wizard Oil"}
 
   # At 60 the raid list joins the kit (the page's "Buy for raids at 60"): its core lines are tier 1, the extras tier 3.
   - id: raid

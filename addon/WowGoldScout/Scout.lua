@@ -13,7 +13,7 @@
 -- because the player (or Auctionator, at the player's click) asked for it. Seller names are never read.
 --
 -- WowGoldScoutDB = {
---   v = 1, id = "s-1a2b3c4d" (random per install, never a name), addon = "0.3.1", paused = false,
+--   v = 1, id = "s-1a2b3c4d" (random per install, never a name), addon = "0.3.2", paused = false,
 --   tips = true (price lines on item tooltips: /scout tips off|on; files from 0.1 and 0.2 have none and start on),
 --   obs = { { t = epoch, k = "full" | "browse" | "commodity" | "item", r = realm, f = faction, z = zone, s = subzone,
 --             d = "item:minUnitBuyout:quantity:listings;..." }, ... },   -- oldest first, capped
@@ -27,7 +27,7 @@
 -- GoblinScoutUpload (Upload.lua, which the uploader on the friend's computer rewrites; the game reads it at login):
 --   { t = epoch of the last try, ok = true | false, bytes = size sent, note = "sent" | "offline" | "link_off" | ... }
 
-local VERSION = "0.3.1"
+local VERSION = "0.3.2"
 local S = {}
 GoblinScout = S
 S.version = VERSION
@@ -771,7 +771,10 @@ slash = S.Guard("slash", slash)
 S.Slash = slash
 SLASH_GOBLINSCOUT1 = "/scout"
 SLASH_GOBLINSCOUT2 = "/goblinscout"
-SlashCmdList = SlashCmdList or {}
+-- Only a key of the game's own SlashCmdList is written, never the variable itself: an addon that assigns a Blizzard
+-- global (even to the same table, as 0.3.1 did with "SlashCmdList = SlashCmdList or {}") taints it, and the game's
+-- own code that reads it later (a typed /cast, a macro) is blocked and blames this addon (owner, Dec 28, 2026:
+-- "WowGoldScout has been blocked from an action only available to the Blizzard UI" in the Hinterlands).
 SlashCmdList["GOBLINSCOUT"] = slash
 
 -------------------------------------------------------------------------------- addon compartment
