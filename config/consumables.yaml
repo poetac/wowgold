@@ -96,6 +96,7 @@ kits:
       - {item: Cleric's Elixir, slot: elixir-heal, spec: holy, qty: 5, min: 2, from: 45, to: 54, tier: 2, note: "Holy. +30 healing for an hour, about 60s: the strongest you can drink before 55. The Greater takes over there"}
       - {item: Greater Cleric's Elixir, slot: elixir-heal, spec: holy, qty: 4, min: 2, from: 55, tier: 2, note: "Holy. +40 healing for an hour, about 27s"}
       - {item: Elixir of Greater Intellect, slot: elixir-int, qty: 5, min: 2, from: 37, to: 59, tier: 2, note: "Both specs. +25 Intellect for an hour, about 25s. Nothing under a level 56+ mage's Arcane Intellect"}
+      - {item: Elixir of Fortitude, slot: elixir-health, qty: 5, min: 2, from: 45, tier: 2, note: "Both specs. +200 health for an hour, about 16s. Stacks with Power Word: Fortitude (you tested, Dec 28)"}
       - {item: Superior Mana Potion, slot: potion, spec: holy, qty: 10, min: 3, from: 41, to: 48, tier: 2, note: "Holy bosses. 900-1,500 mana, about 27s"}
       - {item: Major Mana Potion, slot: potion, spec: holy, qty: 6, min: 3, from: 49, tier: 2, note: "Holy bosses. 1,350-2,250 mana, about 75s: the strongest you can drink. Drink your Superiors first"}
       # Nice to have.
@@ -112,7 +113,6 @@ kits:
       - {item: Superior Healing Potion, slot: potion, from: 45, tier: 4, note: "875-1,125 health. Drink the ones you hold before the Major Healing; do not restock"}
       - {item: Spotted Yellowtail, slot: food, spec: shadow, from: 35, tier: 4, note: "+22 spell damage and the same +5% kill XP as Lobster Stew for under 1s. Eat the ones you hold"}
       - {item: Lesser Wizard Oil, slot: oil, spec: shadow, from: 30, tier: 4, note: "+16 spell damage and healing. Use the ones you hold before the Wizard Oil"}
-      - {item: Elixir of Fortitude, slot: elixir-health, from: 45, tier: 4, note: "+200 health for an hour, about 16s. It is health, not Stamina, so Fortitude should not overwrite it (untested)"}
 
   # At 60 the raid list joins the kit (the page's "Buy for raids at 60"): its core lines are tier 1, the extras tier 3.
   - id: raid

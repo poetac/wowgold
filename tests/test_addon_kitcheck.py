@@ -32,6 +32,7 @@ WowGoldData = { dataAsOf = T, generated = T - 60, plan = {},
       { i = 111, n = "Wizard Oil", q = 1, m = 1, a = 40, b = 60, t = 3, s = "oil", sp = "shadow" },
       { i = 112, n = "Elixir of the Mongoose", q = 2, m = 1, a = 46, b = 60, t = 3, s = "elixir-crit" },
       { i = 113, n = "Elixir of Shadow Power", a = 40, b = 60, t = 4, o = 1, s = "elixir-shadow", sp = "shadow" },
+      { i = 115, n = "Elixir of Fortitude", q = 5, m = 2, a = 45, b = 60, t = 2, s = "elixir-health" },
       { i = 114, n = "Morning Glory Dew", q = 20, m = 10, a = 45, b = 60, t = 1 } } },
     { k = "mage", n = "Mage kit", c = "mage", l = { { i = 201, n = "Healing Potion", q = 5, a = 1, b = 60, s = "potion" } } } } }
 COUNT = { [101] = 3, [102] = 20, [103] = 9, [104] = 6, [105] = 1, [106] = 4, [108] = 2, [109] = 0, [110] = 5, [111] = 1 }
@@ -275,3 +276,17 @@ def test_one_intellect_elixir_greater_intellect_in_both_specs_and_an_active_sage
     g.GROUP = 2
     wow.execute("AURAS = {}")
     assert rows(wow)[1]["elixir-int"] == ("take", "Elixir of Greater Intellect (13)")
+
+
+def test_elixir_of_fortitude_is_a_regular_row_in_both_specs(wow):
+    """He tested it stacks with Power Word: Fortitude (Dec 28): a counted line, red when down, in Holy and Shadow."""
+    g = setup(wow)
+    wow.execute("COUNT[115] = 4")
+    assert rows(wow)[1]["elixir-health"] == ("take", "Elixir of Fortitude (4)")
+    g.GROUP = 2
+    assert rows(wow)[1]["elixir-health"] == ("take", "Elixir of Fortitude (4)")
+    wow.execute('AURAS = { { name = "Health", spellId = 100115, expirationTime = NOW + 3000 } }')
+    assert rows(wow)[1]["elixir-health"] == ("up", "Elixir of Fortitude 50 min")
+    kits = consumables.load(ADDON.parents[1] / "config" / "consumables.yaml")
+    fort = next(ln for k in kits for ln in k["lines"] if ln["name"] == "Elixir of Fortitude")
+    assert (fort["tier"], fort["qty"], fort["min"], fort["optional"], fort["spec"]) == (2, 5, 2, False, None)

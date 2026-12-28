@@ -56,7 +56,7 @@ K.KEEP = {
 		aura = "Magical Awareness", soon = 600 },
 }
 K.ORDER = { "potion", "food", "elixir-heal", "elixir-mp5", "elixir-spell", "elixir-shadow", "elixir-int",
-	"elixir-crit", "oil", "camp", "elixir-armor", "elixir-health" }
+	"elixir-health", "elixir-crit", "oil", "camp", "elixir-armor" }
 K.SOON = { food = 120 }       -- seconds left at which a buff reads "running out" (food lasts 15 min)
 K.SOON_DEFAULT = 300          -- elixirs and oils last 30-60 min: five minutes' warning
 K.WELL_FED = "Well Fed"       -- the food buff's name (every Forever food and tea gives "Well Fed")
