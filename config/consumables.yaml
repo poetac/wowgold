@@ -97,7 +97,7 @@ kits:
       - {item: Greater Cleric's Elixir, slot: elixir-heal, spec: holy, qty: 4, min: 2, from: 55, tier: 2, note: "Holy. +40 healing for an hour, about 27s"}
       - {item: Elixir of Greater Intellect, slot: elixir-int, qty: 5, min: 2, from: 37, to: 59, tier: 2, note: "Both specs. +25 Intellect for an hour, about 25s. Nothing under a level 56+ mage's Arcane Intellect"}
       - {item: Elixir of Fortitude, slot: elixir-health, qty: 5, min: 2, from: 45, to: 54, tier: 2, note: "Both specs. +200 health for an hour, about 16s. Stacks with Power Word: Fortitude (you tested, Dec 28)"}
-      - {item: Elixir of Greater Fortitude, slot: elixir-health, qty: 5, min: 2, from: 55, tier: 2, note: "Both specs. +400 health for an hour, about 35s (Dec 28). The 200 one stacked with Fortitude (you tested)"}
+      - {item: Elixir of Greater Fortitude, slot: elixir-health, qty: 5, min: 2, from: 55, tier: 2, note: "Both specs. +400 health for an hour, about 35s (Dec 28). Stacks with Power Word: Fortitude (you tested, Dec 28)"}
       - {item: Rumsey Rum Black Label, slot: rum, qty: 10, min: 4, tier: 2, note: "Both specs. +15 Stamina for 15 min. Rums stack with food, elixirs and Fortitude (you tested, Dec 28)"}
       - {item: Superior Mana Potion, slot: potion, spec: holy, qty: 10, min: 3, from: 41, to: 48, tier: 2, note: "Holy bosses. 900-1,500 mana, about 27s"}
       - {item: Major Mana Potion, slot: potion, spec: holy, qty: 6, min: 3, from: 49, tier: 2, note: "Holy bosses. 1,350-2,250 mana, about 75s: the strongest you can drink. Drink your Superiors first"}
