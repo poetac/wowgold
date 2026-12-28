@@ -37,6 +37,29 @@ def default_min(qty: int | None) -> int | None:
     """Where a line has no `min`: half its restock level, rounded up (a storeroom's reorder point; owner, Dec 27: "a
     min qty on hand and a restock value similar to how a storeroom manages inventory")."""
     return None if not qty else (qty + 1) // 2
+# What a line does once you use it, for the addon's kit check (KitCheck.lua; owner, Dec 27: "remind me which consumes to
+# take on which cooldown (separate for holy vs shadow)"). One buff of each slot counts at a time: a second elixir of the
+# same kind replaces the first (research/priest/notes-2026-12-25-minmax/16-sim-talents-consumables.md 4.1), so the
+# check asks "is a buff of this slot up?", whichever line gave it. Potions share one 2-minute cooldown (category 4,
+# same note, rule 7): the "potion" slot is one cooldown for every potion. "camp" is the camping features' shared
+# 1-hour cooldown (the Fish Bowl's tooltip). A line with no slot (water, a tent for someone else) is not checked.
+SLOTS = {
+    "food": "Well Fed",
+    "oil": "weapon oil",
+    "camp": "camp (1-hour cooldown, shared by every camp feature)",
+    "potion": "potion (2-minute cooldown, shared by every potion)",
+    "elixir-heal": "healing elixir",
+    "elixir-mp5": "mana regeneration elixir",
+    "elixir-int": "Intellect elixir",
+    "elixir-crit": "crit elixir",
+    "elixir-armor": "armor elixir",
+    "elixir-health": "health elixir",
+    "elixir-spell": "spell damage elixir",
+    "elixir-shadow": "Shadow damage elixir",
+}
+# The talent trees a line can be for (`spec`, left out: every spec). The addon compares it with the tree holding the
+# most points in the active talent group.
+SPECS = {"holy", "shadow", "discipline", "arcane", "fire", "frost"}
 CLASSES = {"warrior", "paladin", "hunter", "rogue", "priest", "shaman", "mage", "warlock", "druid"}
 
 
@@ -105,8 +128,12 @@ def load(path: Path | str, shopping_path: Path | str | None = None) -> list[dict
                 continue
             optional = bool(ln.get("optional")) or qty is None or tier == 4
             tier = tier or (4 if optional else 2)
+            slot = str(ln.get("slot") or "").strip().lower() or None
+            spec = str(ln.get("spec") or "").strip().lower() or None
+            if slot is not None and slot not in SLOTS or spec is not None and spec not in SPECS:
+                continue
             lines.append({"name": ln["item"].strip(), "qty": qty, "min": mn, "lo": lo, "hi": hi, "optional": optional or tier == 4,
-                          "tier": tier, "note": str(ln.get("note") or "").strip()})
+                          "tier": tier, "note": str(ln.get("note") or "").strip(), "slot": slot, "spec": spec})
         lines.sort(key=lambda x: x["tier"])
         if not lines:
             continue
@@ -184,7 +211,8 @@ def build(kits: list[dict], view: pd.DataFrame | None, meta: dict[int, dict] | N
 
 def addon(built: dict | None) -> list[dict]:
     """The kits for WowGold_Data.lua (`cons`), short keys: {k id, n name, c class, p per, w note, l: [{i item, n name,
-    q qty (restock to), m min (the least on hand), a from, b to, o optional, t tier, w note, u usual}]}. Only lines with an item. Today's price is the file's own
+    q qty (restock to), m min (the least on hand), a from, b to, o optional, t tier, w note, u usual, s slot, sp spec}]}.
+    Only lines with an item. Today's price is the file's own
     `prices`; `u` caps what the addon's Auctionator list pays (25% over, the raid list's spike rule)."""
     out = []
     for kit in (built or {}).get("kits") or []:
@@ -202,6 +230,10 @@ def addon(built: dict | None) -> list[dict]:
                 e["t"] = int(ln["tier"])
             if ln.get("usual"):
                 e["u"] = int(ln["usual"])
+            if ln.get("slot"):
+                e["s"] = ln["slot"]
+            if ln.get("spec"):
+                e["sp"] = ln["spec"]
             lines.append(e)
         if lines:
             k = {"k": kit["id"][:30], "n": kit["name"][:40], "p": kit.get("per", "")[:40], "w": kit.get("note", "")[:120], "l": lines}

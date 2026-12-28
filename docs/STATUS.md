@@ -73,16 +73,20 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-Open Dec 28: 227 (consumables restock like a storeroom: a min on hand and a restock level, `/gl kit set`, addon
-0.14.0), waiting for his in-game check of the test build (addon-test/GoblinLedger-0.14.0-test-build.zip).
-Merged Dec 28 on his ask: 226 (no market sell alerts for the consumables on his kits).
-Open on the evening of Dec 27: 225 (the market clock's addon half, Clock.lua, addon 0.13.0), after his in-game check
-of the combined build ("i reloaded - i like the changes"). Merged that evening: 221 (approved findings), 222 (the
-market clock's pipeline half) and 223 (merchant flips and bargains removed, addon 0.13.0).
+Open after his Dec 28 2:32 am message (not covered by it; their own threads and the usual rules): 233 (which buffs
+add and which cancel for the healing priest; Dec 18 veto, merges after Dec 29 2:50 am Phoenix) and 234 (a STATUS note).
 
-Merged on his word (owner, Dec 27: "Merge that and anything else now"): 218 (items a merchant refuses have no merchant
-floor: the false Blinding Powder alerts), then 217, 208, 209, 212, 210, 211, 213, 214, 215 and 216, each brought up to
-date with main and the full suite run on the result. Earlier: everything open on Dec 25 and Dec 27 morning (log).
+Merged Dec 28 on his word ("permission to merge any open work and continue working through the night", 2:32 am
+Phoenix), each brought up to date with main and the full suite run on the result: the addon stack 227 (consumables
+restock, 0.14.0), 228 (kit check window, 0.15.0) and 230 (PvP kill tracker, 0.16.0), then 232 (Goblin Scout 0.3.2,
+the "blocked from an action" fix), 229 (talents and Legacy perks, the order to 60) and 231 (Blood Shard buffs). The
+addons on main match the test build addon-test/GoblinLedger-0.16.0-test-build.zip file for file (it leaves out only
+the placeholder WowGold_Data.lua, which the installer keeps). Earlier the same night: 226 (no market sell alerts for
+his kit consumables).
+
+Merged Dec 27 evening: 225 (Clock.lua, addon 0.13.0, after his in-game check: "i reloaded - i like the changes"),
+221, 222 and 223; and on his word ("Merge that and anything else now") 218, then 208-217. Earlier: everything open
+on Dec 25 and Dec 27 morning (log).
 
 ## Where things stand (Dec 20, 2026)
 - **Direction, Dec 13 (owner, after the audit; DECISIONS.md, Dec 13)**: a long-term coach and play caller, calls a
@@ -120,8 +124,9 @@ date with main and the full suite run on the result. Earlier: everything open on
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
 - [x] **The wager odds correction in settings** (R20261214-1827-03): applied Dec 27 on his yes (log, Dec 27).
-- [ ] **Install and check Goblin Ledger 0.12.0 and Goblin Scout 0.3.1 in game** (0.10.0 through 0.12.0 merged before
-      any in-game test, on his word, Dec 25 and Dec 27): quit the game, then in his wowgold folder `git pull` and
+- [ ] **Install and check Goblin Ledger 0.16.0 and Goblin Scout 0.3.2 in game** (0.10.0 through 0.12.0 and 0.14.0
+      through 0.16.0 merged before any in-game test, on his word, Dec 25, Dec 27 and Dec 28; 0.13.0 he checked; the
+      0.14.0-0.16.0 steps are the project's `addon-test/test-0.16.0-2026-12-28.md`): quit the game, then in his wowgold folder `git pull` and
       `bash mac/install.sh`, start the game, tick Goblin Scout again under AddOns. Checks: the 11 steps of the project's
       `addon-test/test-night-2026-12-21.md` (consumable ranks, `/scout` meter, `/gl debug` Legacy line, trainer bill,
       reward pick, `/gl xp`, town check); 0.12.0's auction house panel (a "Buy & sell" tab and a "Flips" tab, Search all
