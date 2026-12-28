@@ -2095,3 +2095,12 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   addons for any assignment to a game global.
 - **Undo**: revert the PR.
 
+
+## Dec 28, 2026: a rum on the regular kit (Rumsey Rum Black Label)
+- **Owner, Dec 28 (11:39 am Phoenix)**: "rumsy rum stacks with my oher stam buffs - we should add that to our consumable list"
+  (after the same test for Elixir of Fortitude). Rums are their own group (notes 2026-12-25-minmax/16, 4.1 rule 6).
+- **What changed**: Rumsey Rum Black Label (+15 Stamina, 15 min, about 17-19s on house 114 Dec 28) is a tier 2 line for
+  both specs, restock 10, min 4; Rumsey Rum Dark and the bind-on-pickup Rumsey Rum (+10 each) are tier 4 "drink what you
+  hold". New kit slot `rum`, so the kit check has a Rum row. In a slot with a Need / Worth it line, a tier 3-4 stand-in
+  you carry is now asked for (red) rather than offered grey.
+- **Tried in his client**: the stacking, yes (his test); the row, not yet (held for his in-game check).

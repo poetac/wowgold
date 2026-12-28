@@ -31,7 +31,7 @@ K.NAMES = {
 	potion = "Potion", food = "Food", oil = "Oil", camp = "Camp",
 	["elixir-heal"] = "Healing", ["elixir-mp5"] = "Mp5", ["elixir-int"] = "Intellect",
 	["elixir-crit"] = "Crit", ["elixir-spell"] = "Spell dmg", ["elixir-shadow"] = "Shadow dmg",
-	["elixir-armor"] = "Armor", ["elixir-health"] = "Health",
+	["elixir-armor"] = "Armor", ["elixir-health"] = "Health", rum = "Rum",
 }
 -- Elixirs off the kits that fill a slot all the same (one elixir of a group counts: a second replaces the first), so
 -- the row turns green when one of these is up and never asks for the kit's elixir on top. Owner, Dec 28: "i cant use
@@ -56,8 +56,8 @@ K.KEEP = {
 		aura = "Magical Awareness", soon = 600 },
 }
 K.ORDER = { "potion", "food", "elixir-heal", "elixir-mp5", "elixir-spell", "elixir-shadow", "elixir-int",
-	"elixir-health", "elixir-crit", "oil", "camp", "elixir-armor" }
-K.SOON = { food = 120 }       -- seconds left at which a buff reads "running out" (food lasts 15 min)
+	"elixir-health", "rum", "elixir-crit", "oil", "camp", "elixir-armor" }
+K.SOON = { food = 120, rum = 120 }  -- seconds left at which a buff reads "running out" (food and rum last 15 min)
 K.SOON_DEFAULT = 300          -- elixirs and oils last 30-60 min: five minutes' warning
 K.WELL_FED = "Well Fed"       -- the food buff's name (every Forever food and tea gives "Well Fed")
 K.EATING = { Food = true, Drink = true, ["Food & Drink"] = true }
@@ -94,6 +94,9 @@ K.FALLBACK = {
 	["Spotted Yellowtail"] = { "food", "shadow" },
 	["Lesser Wizard Oil"] = { "oil", "shadow" },
 	["Elixir of Fortitude"] = { "elixir-health" },
+	["Rumsey Rum Black Label"] = { "rum" },
+	["Rumsey Rum Dark"] = { "rum" },
+	["Rumsey Rum"] = { "rum" },
 }
 
 local LIGHT = W.LIGHT
@@ -410,8 +413,9 @@ function K.Rows()
 						r.state = "take"
 						r.text = "swap to " .. carry.line.n
 					end
-				elseif carry and (carry.line.t or 2) >= 3 then
-					-- Nice to have / probably don't need: offered, never pressed (elites, hard pulls)
+				elseif carry and (carry.line.t or 2) >= 3 and not key then
+					-- a slot of Nice to have / probably don't need lines only: offered, never pressed (elites, hard
+					-- pulls). In a slot with a Need / Worth it line, a stand-in you hold (an older rum) is pressed.
 					r.state = "could"
 					r.text = carry.line.n .. " (" .. carry.n .. ")"
 				elseif carry then

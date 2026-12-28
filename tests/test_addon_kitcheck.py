@@ -33,6 +33,8 @@ WowGoldData = { dataAsOf = T, generated = T - 60, plan = {},
       { i = 112, n = "Elixir of the Mongoose", q = 2, m = 1, a = 46, b = 60, t = 3, s = "elixir-crit" },
       { i = 113, n = "Elixir of Shadow Power", a = 40, b = 60, t = 4, o = 1, s = "elixir-shadow", sp = "shadow" },
       { i = 115, n = "Elixir of Fortitude", q = 5, m = 2, a = 45, b = 60, t = 2, s = "elixir-health" },
+      { i = 116, n = "Rumsey Rum Black Label", q = 10, m = 4, a = 1, b = 60, t = 2, s = "rum" },
+      { i = 117, n = "Rumsey Rum", a = 1, b = 60, t = 4, o = 1, s = "rum" },
       { i = 114, n = "Morning Glory Dew", q = 20, m = 10, a = 45, b = 60, t = 1 } } },
     { k = "mage", n = "Mage kit", c = "mage", l = { { i = 201, n = "Healing Potion", q = 5, a = 1, b = 60, s = "potion" } } } } }
 COUNT = { [101] = 3, [102] = 20, [103] = 9, [104] = 6, [105] = 1, [106] = 4, [108] = 2, [109] = 0, [110] = 5, [111] = 1 }
@@ -290,3 +292,18 @@ def test_elixir_of_fortitude_is_a_regular_row_in_both_specs(wow):
     kits = consumables.load(ADDON.parents[1] / "config" / "consumables.yaml")
     fort = next(ln for k in kits for ln in k["lines"] if ln["name"] == "Elixir of Fortitude")
     assert (fort["tier"], fort["qty"], fort["min"], fort["optional"], fort["spec"]) == (2, 5, 2, False, None)
+
+
+def test_a_rum_is_a_regular_row_and_an_older_rum_you_hold_is_pressed(wow):
+    """Rums are their own group and stack with his other Stamina buffs (he tested, Dec 28): a counted line in both
+    specs; with no Black Label in the bags, the Rumsey Rum he holds is asked for (not offered grey)."""
+    g = setup(wow)
+    _, r = rows(wow)
+    assert r["rum"] == ("buy", "Rumsey Rum Black Label (0)")
+    wow.execute("COUNT[117] = 3")
+    assert rows(wow)[1]["rum"] == ("take", "Rumsey Rum (3)")
+    wow.execute("COUNT[116] = 5")
+    assert rows(wow)[1]["rum"] == ("take", "Rumsey Rum Black Label (5)")
+    g.GROUP = 2
+    wow.execute('AURAS = { { name = "Rumsey Rum", spellId = 100117, expirationTime = NOW + 100 } }')
+    assert rows(wow)[1]["rum"] == ("low", "Rumsey Rum 1:40")
