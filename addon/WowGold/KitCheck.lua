@@ -38,7 +38,7 @@ K.NAMES = {
 -- elixir of sage and greater intellect at the same time" (Elixir of the Sages is in the Intellect group: notes
 -- 2026-12-25-minmax/16, 4.2). Ids from the item table (static/items.jsonl).
 K.ALSO = {
-	["elixir-int"] = { { i = 250354, n = "Elixir of Intellect" } },
+	["elixir-int"] = { { i = 13447, n = "Elixir of the Sages" }, { i = 250354, n = "Elixir of Intellect" } },
 	["elixir-crit"] = { { i = 250337, n = "Elixir of the Owl" }, { i = 250338, n = "Elixir of Sages" },
 		{ i = 250348, n = "Elixir of the Whale" }, { i = 250351, n = "Elixir of the Grizzly" } },
 	["elixir-heal"] = { { i = 250331, n = "Lesser Cleric's Elixir" } },
@@ -81,7 +81,6 @@ K.FALLBACK = {
 	["Greater Mageblood Elixir"] = { "elixir-mp5", "holy" },
 	["Cleric's Elixir"] = { "elixir-heal", "holy" },
 	["Greater Cleric's Elixir"] = { "elixir-heal", "holy" },
-	["Elixir of the Sages"] = { "elixir-int", "holy" },
 	["Elixir of Greater Intellect"] = { "elixir-int" },
 	["Superior Mana Potion"] = { "potion", "holy" },
 	["Major Mana Potion"] = { "potion", "holy" },
