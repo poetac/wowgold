@@ -2096,6 +2096,44 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Undo**: revert the PR.
 
 
+## Dec 28, 2026: a rum on the regular kit (Rumsey Rum Black Label)
+- **Owner, Dec 28 (11:39 am Phoenix)**: "rumsy rum stacks with my oher stam buffs - we should add that to our consumable list"
+  (after the same test for Elixir of Fortitude). Rums are their own group (notes 2026-12-25-minmax/16, 4.1 rule 6).
+- **What changed**: Rumsey Rum Black Label (+15 Stamina, 15 min, about 17-19s on house 114 Dec 28) is a tier 2 line for
+  both specs, restock 10, min 4; Rumsey Rum Dark and the bind-on-pickup Rumsey Rum (+10 each) are tier 4 "drink what you
+  hold". New kit slot `rum`, so the kit check has a Rum row. In a slot with a Need / Worth it line, a tier 3-4 stand-in
+  you carry is now asked for (red) rather than offered grey.
+- **Tried in his client**: the stacking, yes (his test); the row, not yet (held for his in-game check).
+
+## Dec 28, 2026: spell buffs, the camp buff and a smaller kit check (addon 0.16.1)
+- **Asked** (owner, after Sunken Temple): "reminders for inner fire touch of weakness along with fear ward - it seems
+  like the fish bowl and campfire reminders are just about my stock not about cooldowns or buff being on? ... make the
+  ui smaller so it doesn't get in the way during dungeons".
+- **What changed**: Inner Fire, Touch of Weakness and Fear Ward rows (ranks from Forever's SpellName table, durations
+  from Wowhead Forever tooltips); the camp row reads the Fish Bowl / Cozy Fire buff before the cooldown; the window is
+  smaller and compact by default (`/gl buffs full` for every row). Same unreleased build as the rum row, so one install.
+- **Unchecked**: the Fish Bowl's buff id (1255254 assumed, name matched too); the window records the buffs it sees so
+  the next sync settles it. Held for his in-game test like every addon change.
+
+## Dec 28, 2026: the kit at 55 (Greater Fortitude; outgrown elixirs kept as "drink what you hold")
+- **Asked** (owner, at 55): "update my ah refill list and buff timer with my level 55 bis buffs".
+- **What changed**: Elixir of Greater Fortitude (250335, +400 health, level 55, about 35s Dec 28) replaces Elixir of
+  Fortitude from 55; Cleric's Elixir, Lesser Mageblood and Elixir of Fortitude stay from 55 as tier 4 lines (never
+  bought, still shown in the kit check while he holds some). Greater Cleric's and Greater Mageblood already took over
+  at 55. Crit stays the Mongoose (the level 55 Sages/Owl/Whale give the same crit aura for about 1.2g). Unchecked: that
+  the Greater stacks with Power Word: Fortitude as the 200 one did.
+
+## 2026-12-28: one healing gear set, judged on boss fights
+- **Asked** (Andrew, Dec 28 2:40 am Phoenix): "i don't want to be swapping gear between 'this is good for bosses' and
+  'this is good for trash'. i just want the best overall gear (which will be the one based on boss fights)", start from
+  the published lists, and "i thought bad hat was pre raid BiS".
+- **Found**: ten Forever pre-raid lists agree slot for slot with our boss-fight math once cost is set aside; Bad Hat ties
+  the best heads; the night's "judge dungeon gear on healing first, mana lasts" rule was wrong (a 45-second all-out pull
+  empties his pool), and it produced two bad picks (Duskwoven Branch of Magic, Councillor's Pants of Healing).
+- **Changed**: `gear.py` has one profile, `boss` (Spirit 1.06, Intellect 0.63, mp5 2.00), at every level; the
+  `dungeon` profile (Spirit 0.25, Intellect 0.14) is gone. Path and evidence: `research/priest/preraid-path.md`.
+- **Undo**: revert the PR.
+
 ## 2026-12-28: dungeon plan from 54 to pre-raid (research/priest/dungeon-plan-preraid.md)
 - **Why**: owner, Dec 28: "i only care about healing dungeons and getting pre raid". The pre-raid gear plan (PR 236)
   said what to wear; this says which dungeon to run for it, how many runs each piece costs and when to stop.

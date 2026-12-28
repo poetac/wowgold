@@ -32,7 +32,7 @@ character sheet), `Traits.lua`, `QuestSync.lua` and `Extras.lua` (the quest log 
 | `/gl ah` | also open the whole ledger at the auction house (off by default) |
 | `/gl options` | the settings page |
 | `/gl list` | rebuild Auctionator's "Goblin Ledger buys" shopping list |
-| `/gl buffs` | shows or hides the kit check; `/gl buffs holy`, `shadow` or `auto` picks the spec's lists; `/gl buffs list` prints the rows (0.15.0) |
+| `/gl buffs` | shows or hides the kit check; `/gl buffs holy`, `shadow` or `auto` picks the spec's lists; `/gl buffs list` prints the rows (0.15.0); `/gl buffs full` or `compact` (0.16.1) |
 | `/gl kit` | the consumables under their min for your level, from need to nice to have, in chat (at the auction house it also rebuilds their Auctionator list); `/gl kit budget 5` sets the restock budget in gold (0: no limit); `/gl kit set 8 25 <item>` keeps at least 8 and restocks to 25; `/gl kit reset [item]` (0.14.0) |
 | `/gl minimap` | show or hide the minimap coin |
 | `/gl scale 1.1`, `/gl reset` | window scale (0.6-1.5); put the windows back |
@@ -174,6 +174,17 @@ slot, then the item and its count or the minutes left, with colour carrying the 
 how many are in your bags. A **Motes** row (owner, Dec 28: "keep magical awareness up to gather motes") shows while
 you carry the Elemental Attractor (281371): Magical Awareness (1297774, 2 hours) with its minutes left, red when it is
 down.
+
+0.16.1 (owner, Dec 28 after Sunken Temple: "reminders for inner fire touch of weakness along with fear ward ... the fish
+bowl and campfire reminders are just about my stock not about cooldowns or buff being on ... make the ui smaller so it
+doesn't get in the way during dungeons"): rows for **Inner Fire** (minutes and charges; yellow under 1 minute or 5
+charges), **Touch** (Touch of Weakness) and **Fear Ward** (only in a group or while it is on you: "ready", or its
+3-minute cooldown after you ward the tank), each only for a spell you know (`C_SpellBook.IsSpellKnown`, any rank). The
+**Camp** row reads the camp buff (Fish Bowl, or the campfire's Cozy Fire) and its minutes; with no buff it is red
+("place one") when the shared hour is over and "cd" while it runs. The window is smaller (14-pixel rows, 190 wide,
+lighter backdrop) and **compact by default**: green rows hide, the potion always shows, and an empty window says "all
+up"; `/gl buffs full` shows every row again. The buffs it sees are kept by name and spell id in `WowGoldDB.kitAuras`
+(80 at most) so a sync confirms the Fish Bowl buff's real id.
 
 **Buying wagers (0.7.0, Dec 14; the real-wager scoreboard found 13 of 15 real trades bought without Place and 5 that
 paid 3g 14s over their cards' limits).** A tall **Wager** button sits above Restock while today's War Chest buys hold a

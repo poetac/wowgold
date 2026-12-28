@@ -33,6 +33,8 @@ WowGoldData = { dataAsOf = T, generated = T - 60, plan = {},
       { i = 112, n = "Elixir of the Mongoose", q = 2, m = 1, a = 46, b = 60, t = 3, s = "elixir-crit" },
       { i = 113, n = "Elixir of Shadow Power", a = 40, b = 60, t = 4, o = 1, s = "elixir-shadow", sp = "shadow" },
       { i = 115, n = "Elixir of Fortitude", q = 5, m = 2, a = 45, b = 60, t = 2, s = "elixir-health" },
+      { i = 116, n = "Rumsey Rum Black Label", q = 10, m = 4, a = 1, b = 60, t = 2, s = "rum" },
+      { i = 117, n = "Rumsey Rum", a = 1, b = 60, t = 4, o = 1, s = "rum" },
       { i = 114, n = "Morning Glory Dew", q = 20, m = 10, a = 45, b = 60, t = 1 } } },
     { k = "mage", n = "Mage kit", c = "mage", l = { { i = 201, n = "Healing Potion", q = 5, a = 1, b = 60, s = "potion" } } } } }
 COUNT = { [101] = 3, [102] = 20, [103] = 9, [104] = 6, [105] = 1, [106] = 4, [108] = 2, [109] = 0, [110] = 5, [111] = 1 }
@@ -58,10 +60,12 @@ c.talents = { g = 1, tabs = {}, specs = {
 """
 
 
-def setup(wow):
+def setup(wow, full=True):
     wow.execute(KIT)
     g = login(wow)
     wow.execute(TALENTS)
+    if full:  # every row (/gl buffs full); the window's default is compact, tested on its own
+        wow.execute("WowGold.UI().kitFull = true")
     g.PRINTED = ""
     return g
 
@@ -84,7 +88,7 @@ def test_holy_lists_holy_lines_and_says_what_to_take(wow):
     assert r["elixir-mp5"] == ("take", "Lesser Mageblood Elixir (4)")  # 54: the Lesser line, not the Greater
     assert r["oil"] == ("take", "Lesser Mana Oil (1)")
     assert r["potion"] == ("ready", "Major Mana Potion (5)")         # Holy's potion first
-    assert r["camp"][0] == "ready" and "Fish Bowl (6)" in r["camp"][1]
+    assert r["camp"] == ("take", "Fish Bowl (6)")                   # no camp buff, off cooldown: place one
     assert r["elixir-int"] == ("buy", "Elixir of Greater Intellect (0)")  # tier 2, none carried
     assert "elixir-shadow" not in r                                        # Shadow's line
     assert "elixir-crit" not in r                                          # tier 3, none carried: not nagged
@@ -146,7 +150,7 @@ def test_one_potion_cooldown_for_every_potion(wow):
     assert rows(wow)[1]["potion"][0] == "ready"
     # the camp's hour
     wow.execute("CDS = { [104] = { NOW - 600, 3600 } }")
-    assert rows(wow)[1]["camp"] == ("wait", "50 min")
+    assert rows(wow)[1]["camp"] == ("wait", "cd 50 min")
 
 
 def test_an_oil_is_learned_from_its_cast_and_the_other_specs_oil_is_called_out(wow):
@@ -202,7 +206,7 @@ def test_a_mage_without_slots_sees_no_window_and_entering_a_dungeon_says_what_is
     g.INSTANCE = True
     g.FIRE("PLAYER_ENTERING_WORLD", False, False)
     said = g.PLAIN(g.PRINTED)
-    assert "Kit check (Holy): Sage's Tea (9), Cleric's Elixir (2)" in said and "potion ready" in said
+    assert "Kit check (Holy): cast Inner Fire, Touch; Sage's Tea (9), Cleric's Elixir (2)" in said and "potion ready" in said
     wow.execute('function UnitClass() return "Mage", "MAGE" end')
     assert [r for r in _list(wow.eval("WowGold.KitCheck.Rows().rows")) if r["slot"] != "potion"] == []
 
@@ -290,3 +294,83 @@ def test_elixir_of_fortitude_is_a_regular_row_in_both_specs(wow):
     kits = consumables.load(ADDON.parents[1] / "config" / "consumables.yaml")
     fort = next(ln for k in kits for ln in k["lines"] if ln["name"] == "Elixir of Fortitude")
     assert (fort["tier"], fort["qty"], fort["min"], fort["optional"], fort["spec"]) == (2, 5, 2, False, None)
+
+
+def test_a_rum_is_a_regular_row_and_an_older_rum_you_hold_is_pressed(wow):
+    """Rums are their own group and stack with his other Stamina buffs (he tested, Dec 28): a counted line in both
+    specs; with no Black Label in the bags, the Rumsey Rum he holds is asked for (not offered grey)."""
+    g = setup(wow)
+    _, r = rows(wow)
+    assert r["rum"] == ("buy", "Rumsey Rum Black Label (0)")
+    wow.execute("COUNT[117] = 3")
+    assert rows(wow)[1]["rum"] == ("take", "Rumsey Rum (3)")
+    wow.execute("COUNT[116] = 5")
+    assert rows(wow)[1]["rum"] == ("take", "Rumsey Rum Black Label (5)")
+    g.GROUP = 2
+    wow.execute('AURAS = { { name = "Rumsey Rum", spellId = 100117, expirationTime = NOW + 100 } }')
+    assert rows(wow)[1]["rum"] == ("low", "Rumsey Rum 1:40")
+
+
+SPELLS = r"""
+KNOWN = { [588] = true, [10951] = true, [2652] = true, [6346] = true }
+C_SpellBook = { IsSpellKnown = function(id) return KNOWN[id] == true end }
+SPELLCD = {}
+C_Spell = C_Spell or {}
+C_Spell.GetSpellCooldown = function(id) local c = SPELLCD[id] or { 0, 0 }
+  return { startTime = c[1], duration = c[2], isEnabled = true } end
+INGROUP = false
+function IsInGroup() return INGROUP end
+"""
+
+
+def test_inner_fire_touch_and_fear_ward_rows(wow):
+    """Owner, Dec 28: "reminders for inner fire touch of weakness along with fear ward"."""
+    g = setup(wow)
+    wow.execute(SPELLS)
+    r = rows(wow)[1]
+    assert r["innerfire"] == ("take", "cast") and r["touch"] == ("take", "cast")
+    assert "fearward" not in r                                   # solo: no tank to ward
+    wow.execute("""AURAS = { { name = "Inner Fire", spellId = 10951, expirationTime = NOW + 480, applications = 14 },
+                             { name = "Touch of Weakness", spellId = 19254, expirationTime = NOW + 30 } }""")
+    r = rows(wow)[1]
+    assert r["innerfire"] == ("up", "8:00 · 14")
+    assert r["touch"] == ("low", "0:30")
+    wow.execute("AURAS[1].applications = 4")
+    assert rows(wow)[1]["innerfire"][0] == "low"                 # few charges left
+    g.INGROUP = True
+    assert rows(wow)[1]["fearward"] == ("cast", "ready")
+    wow.execute("SPELLCD[6346] = { NOW - 30, 180 }")             # cast on the tank 30 s ago
+    assert rows(wow)[1]["fearward"] == ("wait", "cd 2:30")
+    wow.execute('table.insert(AURAS, { name = "Fear Ward", spellId = 6346, expirationTime = NOW + 150 })')
+    assert rows(wow)[1]["fearward"] == ("up", "2:30")
+    wow.execute("KNOWN = {}")                                    # a spell you don't know gets no row
+    r = rows(wow)[1]
+    assert "innerfire" not in r and "touch" not in r and "fearward" not in r
+
+
+def test_the_camp_row_reads_the_camp_buff(wow):
+    """Owner, Dec 28: the Fish Bowl and campfire rows were "just about my stock not about cooldowns or buff being on"."""
+    setup(wow)
+    wow.execute('AURAS = { { name = "Fish Bowl", spellId = 1255254, expirationTime = NOW + 1500 } }')
+    assert rows(wow)[1]["camp"] == ("up", "Fish Bowl 25 min")
+    wow.execute('AURAS = { { name = "Cozy Fire", spellId = 1232234, expirationTime = 0 } }')
+    assert rows(wow)[1]["camp"] == ("up", "Cozy Fire")
+    wow.execute("AURAS = {}; CDS = { [104] = { NOW - 600, 3600 } }")   # buff gone, camp still cooling
+    assert rows(wow)[1]["camp"] == ("wait", "cd 50 min")
+    seen = wow.eval("WowGoldDB.kitAuras")
+    assert seen["Fish Bowl"] == 1255254 and seen["Cozy Fire"] == 1232234   # kept for the sync
+
+
+def test_compact_window_shows_only_what_needs_you(wow):
+    """Owner, Dec 28: "make the ui smaller so it doesn't get in the way during dungeons"."""
+    setup(wow, full=False)
+    wow.execute("""AURAS = { { name = "Well Fed", spellId = 999, expirationTime = NOW + 600 } }""")
+    wow.execute("WowGold.KitCheck.dirty = true; WowGold.KitCheck.Read()")
+    d = wow.eval("WowGold.KitCheck.Rows()")
+    slots = [x["slot"] for x in _list(d.rows)]
+    assert "food" not in slots and "potion" in slots and "elixir-heal" in slots
+    assert d.hidden >= 1
+    wow.execute('WowGold.Slash("buffs full")')
+    assert "food" in rows(wow)[1]
+    wow.execute('WowGold.Slash("buffs compact")')
+    assert "food" not in rows(wow)[1]
