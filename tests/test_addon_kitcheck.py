@@ -27,6 +27,7 @@ WowGoldData = { dataAsOf = T, generated = T - 60, plan = {},
       { i = 106, n = "Lesser Mageblood Elixir", q = 5, m = 2, a = 1, b = 54, t = 2, s = "elixir-mp5", sp = "holy" },
       { i = 107, n = "Greater Mageblood Elixir", q = 4, m = 2, a = 55, b = 60, t = 2, s = "elixir-mp5", sp = "holy" },
       { i = 108, n = "Cleric's Elixir", q = 5, m = 2, a = 45, b = 54, t = 2, s = "elixir-heal", sp = "holy" },
+      { i = 13447, n = "Elixir of the Sages", q = 5, m = 2, a = 38, b = 59, t = 2, s = "elixir-int", sp = "holy" },
       { i = 109, n = "Elixir of Greater Intellect", q = 5, m = 2, a = 37, b = 59, t = 2, s = "elixir-int" },
       { i = 110, n = "Major Mana Potion", q = 6, m = 3, a = 49, b = 60, t = 2, s = "potion", sp = "holy" },
       { i = 111, n = "Wizard Oil", q = 1, m = 1, a = 40, b = 60, t = 3, s = "oil", sp = "shadow" },
@@ -84,7 +85,7 @@ def test_holy_lists_holy_lines_and_says_what_to_take(wow):
     assert r["oil"] == ("take", "Lesser Mana Oil (1)")
     assert r["potion"] == ("ready", "Major Mana Potion (5)")         # Holy's potion first
     assert r["camp"][0] == "ready" and "Fish Bowl (6)" in r["camp"][1]
-    assert r["elixir-int"] == ("buy", "Elixir of Greater Intellect (0)")  # tier 2, none carried
+    assert r["elixir-int"] == ("buy", "Elixir of the Sages (0)")         # tier 2, none carried: Holy's first
     assert "elixir-shadow" not in r                                        # Shadow's line
     assert "elixir-crit" not in r                                          # tier 3, none carried: not nagged
     wow.execute("COUNT[112] = 2")
@@ -261,3 +262,18 @@ def test_magical_awareness_is_kept_up_while_you_carry_the_attractor(wow):
     d = wow.eval("WowGold.KitCheck.Rows()")
     m = next(x for x in _list(d.rows) if x["slot"] == "motes")
     assert m["state"] == "low" and g.PLAIN(m["text"]) == "Magical Awareness 8:20"
+
+
+def test_one_intellect_elixir_holy_drinks_the_sages_first_shadow_greater_intellect(wow):
+    """Elixir of the Sages and Greater Intellect share a group (he found they don't stack, Dec 28); its Spirit seems to
+    stack with Divine Spirit, so Holy drinks the Sages he holds first. An off-kit elixir of a group fills it too."""
+    g = setup(wow)
+    wow.execute("COUNT[109] = 13; COUNT[13447] = 9")
+    assert rows(wow)[1]["elixir-int"] == ("take", "Elixir of the Sages (9)")
+    wow.execute('AURAS = { { name = "Sages", spellId = 113447, expirationTime = NOW + 3000 } }')
+    assert rows(wow)[1]["elixir-int"] == ("up", "Elixir of the Sages 50 min")   # not Greater Intellect on top
+    g.GROUP = 2
+    wow.execute("AURAS = {}")
+    assert rows(wow)[1]["elixir-int"] == ("take", "Elixir of Greater Intellect (13)")
+    wow.execute('AURAS = { { name = "Intellect", spellId = 350354, expirationTime = NOW + 3000 } }')
+    assert rows(wow)[1]["elixir-int"] == ("up", "Elixir of Intellect 50 min")
