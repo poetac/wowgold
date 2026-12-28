@@ -563,7 +563,7 @@ local HELP = {
 	"/gl buffs shows or hides the kit check: per spec, which consumables are running, what to take and the potion cooldown; /gl buffs holy, shadow or auto picks the lists; /gl buffs list prints them.",
 	"/gl loot sorts the gear in your bags into disenchant, auction, vendor and keep, with what each is worth.",
 	"/gl clock says whether now is a buy time, a sell time or neutral, kind by kind, and when the next good hour comes.",
-	"/gl xp says this session's XP an hour, when the next level comes and the hours left to 60; /gl train lists what your class trainer costs level by level (from the last time you opened the window); /gl town says what is worth doing before you leave town.",
+	"/gl xp says this session's XP an hour, when the next level comes and the hours left to 60; /gl train lists what your class trainer costs level by level (from the last time you opened the window); /gl town says what is worth doing before you leave town; /gl pvp counts your PvP kills.",
 	"/gl debug writes a report of every screen for the toolkit (/reload sends it); /gl dump [page] prints a page in chat.",
 	"/gl scale 1.1 sizes the windows; /gl reset puts them back; /gl minimap shows or hides the coin.",
 	"/gl bug reports a problem (it becomes a GitHub issue after the next sync); /gl bug <what happened> saves it at once.",
@@ -622,6 +622,9 @@ local function slash(msg)
 		for _, l in ipairs(WG.Clock.ChatLines()) do WG:Print(l) end
 	elseif cmd == "town" then
 		for _, l in ipairs(WG.Town.ChatLines()) do WG:Print(l) end
+	elseif cmd == "pvp" or cmd == "kills" or cmd == "honor" then
+		WG.Pvp.Scan()
+		for _, l in ipairs(WG.Pvp.ChatLines()) do WG:Print(l) end
 	elseif cmd == "kit" or cmd == "consumables" then
 		local m, q, what = (rest or ""):match("^set%s+(%d+)%s+(%d+)%s+(.+)$")
 		if (rest or ""):match("^set") then
