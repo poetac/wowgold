@@ -77,6 +77,10 @@ Open Dec 28: 227 (consumables restock like a storeroom: a min on hand and a rest
 0.14.0), waiting for his in-game check of the test build (addon-test/GoblinLedger-0.14.0-test-build.zip).
 Open Dec 28: 228 (the kit check window: consumables running and due by spec, the shared potion cooldown, addon 0.15.0),
 built on 227's branch, so one test build (addon-test/GoblinLedger-0.15.0-test-build.zip) tries both; merge 227 first.
+Open Dec 28: 230, the PvP kill tracker (Pvp.lua, `/gl pvp`, addon 0.16.0), built on 228's branch (with its kit check
+changes of Dec 28 night), so the one test build addon-test/GoblinLedger-0.16.0-test-build.zip carries 227, 228 and it;
+merge 227, then 228, then this one.
+
 
 Merged Dec 28 on his ask: 226 (no market sell alerts for the consumables on his kits).
 Open on the evening of Dec 27: 225 (the market clock's addon half, Clock.lua, addon 0.13.0), after his in-game check

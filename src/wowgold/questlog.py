@@ -11,6 +11,9 @@ ingest cleans them here into `ledger/inventory.json`, each as of its own time, t
 - `lockouts`: dungeon and raid lockouts with the time they reset;
 - `played`: /played seconds, in all and at this level;
 - `perks`: the Legacy perks bought, a tree at a time;
+- `pvp`: PvP kills (addon 0.16.0): honorable kills today, yesterday and in all, PvP rank and points, Honor Points,
+  honorable kills and his own killing blows day by day, and his last killing blows on players (class, race, zone; no
+  names);
 - `guide`: the RestedXP guide and step he is on; `flights`: the flight points he has (RestedXP or Dungeon Journal);
 - on the inventory itself, `flight_times`: Dungeon Journal's measured flights, seconds by "from>to".
 
@@ -181,6 +184,37 @@ def clean_flight_times(raw) -> dict[str, int]:
     return dict(sorted(out.items()))
 
 
+PVP_DAY_CAP, PVP_KILL_CAP = 120, 300
+
+
+def clean_pvp(raw) -> dict | None:
+    """The addon's `pvp` table: the client's kill counters, rank, honor, the day list and his killing blows."""
+    if not isinstance(raw, dict):
+        return None
+
+    def pair(v) -> dict:
+        v = v if isinstance(v, dict) else {}
+        return {"hk": _int(v.get("hk")), "dk": _int(v.get("dk"))}
+
+    out = {"lifetime_hk": _int(raw.get("hk")), "highest_rank": _int(raw.get("top")), "today": pair(raw.get("today")),
+           "yesterday": pair(raw.get("yday")), "rank": _int(raw.get("rank")), "rank_points": _int(raw.get("pts")),
+           "rank_next": _int(raw.get("next")), "honor": _int(raw.get("honor")), "season": _int(raw.get("season"))}
+    if out["lifetime_hk"] is None and out["today"]["hk"] is None:
+        return None
+    days = {}
+    for k, d in (raw.get("days") or {}).items() if isinstance(raw.get("days"), dict) else []:
+        if isinstance(k, str) and len(k) == 10 and isinstance(d, dict):
+            days[k] = {"hk": _int(d.get("hk")) or 0, "kb": _int(d.get("kb")) or 0}
+    out["days"] = dict(sorted(days.items())[-PVP_DAY_CAP:])
+    kills = []
+    for k in _rows(raw.get("kills"))[-PVP_KILL_CAP:]:
+        if isinstance(k, dict) and _num(k.get("t")):
+            kills.append({"at": int(_num(k["t"])), "class": _text(k.get("c"), 20), "race": _text(k.get("r"), 30),
+                          "zone": _text(k.get("z"), 60), "battleground": bool(k.get("bg"))})
+    out["kills"] = kills
+    return out
+
+
 def clean_specs(raw, tree) -> list[dict]:
     """The talent groups of `talents.specs` (dual spec), each with its trees cleaned by `tree` (ledger's cleaner)."""
     out = []
@@ -195,7 +229,8 @@ def clean_specs(raw, tree) -> list[dict]:
 # reading on the addon's character table -> (inventory key, cleaner); each with its own "<reading>At" time
 READINGS = {"questlog": ("questlog", clean_questlog), "done": ("done", clean_done), "where": ("where", clean_where),
             "stats": ("stats", clean_stats), "lockouts": ("lockouts", clean_lockouts), "played": ("played", clean_played),
-            "perks": ("perks", clean_perks), "guide": ("guide", clean_guide), "flights": ("flights", clean_flights)}
+            "perks": ("perks", clean_perks), "guide": ("guide", clean_guide), "flights": ("flights", clean_flights),
+            "pvp": ("pvp", clean_pvp)}
 
 
 def merge(merged: dict, ch: dict) -> None:
@@ -311,6 +346,7 @@ def lines(ch: dict | None, inv: dict | None = None, now: float | None = None) ->
         left = (lock["resets"] - now) / 3600
         if left > 0:
             out.append(f"- **Locked**: {lock['name']} ({lock.get('difficulty') or '?'}), resets in {left:.0f} h.")
+    out += pvp_lines(ch, now)
     pl = ch.get("played")
     if isinstance(pl, dict):
         out.append(f"- **/played**: {pl['total'] / 3600:.0f} h in all"
@@ -319,6 +355,24 @@ def lines(ch: dict | None, inv: dict | None = None, now: float | None = None) ->
     ft = (inv or {}).get("flight_times")
     if ft:
         out.append(f"- **Measured flights**: {len(ft)} routes in `flight_times` (seconds, Dungeon Journal).")
+    return out
+
+
+def pvp_lines(ch: dict, now: float) -> list[str]:
+    p = ch.get("pvp")
+    if not isinstance(p, dict):
+        return []
+    today, yday = p.get("today") or {}, p.get("yesterday") or {}
+    days = p.get("days") or {}
+    week = sorted(days.items())[-7:]
+    rank = (f"rank {p['rank']}" + (f" ({p.get('rank_points') or 0}/{p['rank_next']})" if p.get("rank_next") else "")
+            if p.get("rank") is not None else "rank unknown")
+    out = [f"- **PvP** ({_age(ch.get('pvpAt'), now)}): honorable kills today {today.get('hk') or 0}, yesterday "
+           f"{yday.get('hk') or 0}, in all {p.get('lifetime_hk') or 0}; {rank}; honor {p.get('honor') or 0}; "
+           f"killing blows on players logged: {len(p.get('kills') or [])}."]
+    if week:
+        out.append("  - Last days (honorable kills / his killing blows): "
+                   + ", ".join(f"{k[5:]} {d['hk']}/{d['kb']}" for k, d in week) + ".")
     return out
 
 

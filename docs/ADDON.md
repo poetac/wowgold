@@ -40,6 +40,7 @@ character sheet), `Traits.lua`, `QuestSync.lua` and `Extras.lua` (the quest log 
 | `/gl train` | what your class trainer costs level by level to 60, from the last time you opened its window (0.10.0) |
 | `/gl clock` | the market clock: buy time, sell time or neutral, kind by kind, and when the next good hour comes; also at the top of the auction house panel and in the minimap coin's tooltip (0.13.0) |
 | `/gl town` | what is worth doing before you leave town: restock, train, repair, disenchant, bags (0.10.0) |
+| `/gl pvp` | your PvP kills: honorable kills today, yesterday and in all, your killing blows today, rank, honor, the last kill (0.16.0) |
 | `/gl debug` | write a report of every screen into `WowGoldDB.uiReport` (below); `/reload` sends it |
 | `/gl dump [page]` | print a page as plain text in chat |
 | `/gl bug`, `/gl bug <what happened>` | report a problem: a window to write it in (or saved at once); it becomes a GitHub issue after the next sync, and the window gives a line to paste into Discord when this computer has no sync |
@@ -521,6 +522,19 @@ The ingest (`src/wowgold/questlog.py`) cleans each reading into `ledger/inventor
 the inventory), newest reading winning. **`wowgold quests [--char main|alt|name] [--json]`** prints it for a
 session: the log by zone with what is ready to hand in, where he is, the guide step, talents, perks, lockouts, and
 how old each reading is.
+
+## PvP kills (0.16.0; waits on an in-game test)
+**Owner, Dec 28**: "i want to track pvp kills". `Pvp.lua` writes `pvp` onto the character, read only:
+- the client's own counters: honorable kills today and yesterday (with dishonorable kills), in all, and the highest
+  rank ever held (`GetPVPSessionStats`, `GetPVPYesterdayStats`, `GetPVPLifetimeStats`);
+- Forever's PvP rank and its points (the renown track 2800 that the character window's PvP tab reads) and Honor Points;
+- `days`: honorable kills and his killing blows on players, day by day (120 days);
+- `kills`: his last 300 killing blows on players from `PARTY_KILL`: time, class, race, zone, battleground or not. The
+  other player's name is never written (the GUID lookup answers it; it is dropped).
+Read after login, a few seconds after a kill or a rank change, and at logout. `/gl pvp` (or `/gl kills`) prints two
+lines; `wowgold quests` prints a PvP line and the last week's days.
+Unknown until his client answers: whether Forever fills the classic kill counters (if not, `sheetApi.pvp` says
+"missing" and only the killing-blow log counts), and whether `PARTY_KILL` hides who is who in battlegrounds.
 
 ## The data file (`WowGold_Data.lua`, written by `site.addon_data`)
 **Inert.** The file is one Lua long string of JSON:

@@ -2072,3 +2072,13 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Tried in his client**: not yet (held for his in-game check, standing decision of Dec 15).
 - **Undo**: revert the PR; a data file without `s` / `sp` shows no window.
 
+## Dec 28, 2026: PvP kills tracked (addon 0.16.0)
+- **Owner, Dec 28 (1:34 am Phoenix)**: "i want to track pvp kills", after asking whether we could see them (we could
+  not: the sync carried only his Honor Points).
+- **What changed**: `Pvp.lua` records the client's kill counters (today, yesterday, in all, highest rank), Forever's PvP
+  rank (renown track 2800) and Honor Points, a day list, and his own killing blows on players (class, race, zone; no
+  names, CLAUDE.md). `/gl pvp` prints it; `wowgold quests` reads it back.
+- **Read only**: questions to the client and the `PARTY_KILL` event's payload; nothing is requested or clicked.
+- **Built on PR 228's branch** so one test build (0.16.0) carries 227, 228 and this.
+- **Tried in his client**: not yet (held for his in-game check, standing decision of Dec 15).
+- **Undo**: revert the PR; the `pvp` reading is simply absent.
