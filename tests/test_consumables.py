@@ -120,7 +120,13 @@ def test_the_repository_kits_pass_the_check_and_follow_the_levels():
     assert "Major Mana Potion" not in at[47] and "Major Mana Potion" in at[49]
     # Dec 25 rework (owner: the best he can use, fewer kinds): the Greater elixirs replace the Lesser ones at 55
     assert at[55][0] == "Major Healing Potion" and "Lesser Mageblood Elixir" in at[49]
-    assert "Lesser Mageblood Elixir" not in at[55] and "Cleric's Elixir" not in at[55]
+    # ... and the outgrown ones stay only as "drink what you hold" (tier 4, never bought; Dec 28 at 55)
+    lv55 = {}
+    for ln in consumables.at_level(kits["leveling"], 55):
+        lv55.setdefault(ln["name"], []).append(ln)
+    for old in ("Lesser Mageblood Elixir", "Cleric's Elixir", "Elixir of Fortitude"):
+        assert all(ln["optional"] for ln in lv55[old])
+    assert not lv55["Elixir of Greater Fortitude"][0]["optional"]
     # owner, Dec 25: only the strongest Cleric's elixir he can drink, never the Lesser as a cheaper stand-in
     assert "Cleric's Elixir" in at[49] and all("Lesser Cleric's Elixir" not in at[lvl] for lvl in at)
     # the strongest potion he can drink is the line; the weaker one stays only as "drink what you hold" (tier 4)

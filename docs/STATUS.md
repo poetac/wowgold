@@ -77,7 +77,7 @@ Open Dec 28 (24-hour veto, window ends Dec 29 about 3 am Phoenix): 236 (pre-raid
 fights, `research/priest/preraid-path.md`; `gear.py` ranks with one boss-fight weighting, the "mana lasts" dungeon
 profile is retired).
 Open after his Dec 28 2:32 am message (not covered by it; their own threads and the usual rules): 233 (which buffs
-add and which cancel for the healing priest) and 234 (a STATUS note).
+add and which cancel for the healing priest; Dec 18 veto, merges after Dec 29 2:50 am Phoenix) and 234 (a STATUS note).
 
 Merged Dec 28 on his word ("permission to merge any open work and continue working through the night", 2:32 am
 Phoenix), each brought up to date with main and the full suite run on the result: the addon stack 227 (consumables
