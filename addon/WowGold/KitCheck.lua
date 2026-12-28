@@ -111,6 +111,7 @@ K.FALLBACK = {
 	["Spotted Yellowtail"] = { "food", "shadow" },
 	["Lesser Wizard Oil"] = { "oil", "shadow" },
 	["Elixir of Fortitude"] = { "elixir-health" },
+	["Elixir of Greater Fortitude"] = { "elixir-health" },
 	["Rumsey Rum Black Label"] = { "rum" },
 	["Rumsey Rum Dark"] = { "rum" },
 	["Rumsey Rum"] = { "rum" },

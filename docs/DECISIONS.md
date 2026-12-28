@@ -2114,3 +2114,11 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   smaller and compact by default (`/gl buffs full` for every row). Same unreleased build as the rum row, so one install.
 - **Unchecked**: the Fish Bowl's buff id (1255254 assumed, name matched too); the window records the buffs it sees so
   the next sync settles it. Held for his in-game test like every addon change.
+
+## Dec 28, 2026: the kit at 55 (Greater Fortitude; outgrown elixirs kept as "drink what you hold")
+- **Asked** (owner, at 55): "update my ah refill list and buff timer with my level 55 bis buffs".
+- **What changed**: Elixir of Greater Fortitude (250335, +400 health, level 55, about 35s Dec 28) replaces Elixir of
+  Fortitude from 55; Cleric's Elixir, Lesser Mageblood and Elixir of Fortitude stay from 55 as tier 4 lines (never
+  bought, still shown in the kit check while he holds some). Greater Cleric's and Greater Mageblood already took over
+  at 55. Crit stays the Mongoose (the level 55 Sages/Owl/Whale give the same crit aura for about 1.2g). Unchecked: that
+  the Greater stacks with Power Word: Fortitude as the 200 one did.
