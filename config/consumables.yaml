@@ -50,8 +50,14 @@ kits:
   #     he can eat (+28; 0.3% over Spotted Yellowtail for about 17s an hour, his choice). Wizard Oil, Greater Arcane and
   #     Shadow Power are about 1% each for 18s to 82s an hour: optional, for elites and dense camps.
   #   - One elixir per stat counts (the strongest) and a scroll counts as its stat's elixir, so Elixir of Intellect
-  #     (+10) and Elixir of the Sages (13447: +18 Int and Spirit, no crit; Spirit lost under Divine Spirit) are off the
-  #     list, with the Spirit and Intellect foods and the lesser spell damage elixirs.
+  #     (+10) is off the list, with the Spirit and Intellect foods and the lesser spell damage elixirs.
+  #   - Elixir of the Sages (13447: +18 Intellect and +18 Spirit) shares the Intellect elixir's group with Greater
+  #     Intellect (owner, in game Dec 28: "i cant use elixir of sage and greater intellect at the same time"). Its
+  #     Spirit was thought lost under Divine Spirit (notes 2026-12-25-minmax/16, 4.2); the owner saw it stack in game
+  #     (Dec 28: "elixir of sages seems to stack with my spirit buff"; not yet read off the character sheet). If it
+  #     does, it is Holy's Intellect elixir: 18 x 0.89 + 18 x 1.48 = 43 healing-equivalent against Greater
+  #     Intellect's 25 x 0.89 = 22 (Holy weights at 53-55, research/priest/README.md section 11). Shadow keeps Greater
+  #     Intellect (Spirit is worth nothing questing).
   #   - Camping (owner, Dec 25: "based on all recent findings update the auction buy recommendations"): the fire and
   #     the Fish Bowl are tier 1, since +8% to every stat for an hour costs about 3s; Camp Tents are for a
   #     leatherworker in the group to place (he has no Leatherworking), each worth 2.5% of a level.
@@ -91,6 +97,7 @@ kits:
       - {item: Greater Mageblood Elixir, slot: elixir-mp5, spec: holy, qty: 4, min: 2, from: 55, tier: 2, note: "Holy. 20 mana per 5 sec for an hour, about 56s: worth about 60 healing power on a long fight"}
       - {item: Cleric's Elixir, slot: elixir-heal, spec: holy, qty: 5, min: 2, from: 45, to: 54, tier: 2, note: "Holy. +30 healing for an hour, about 60s: the strongest you can drink before 55. The Greater takes over there"}
       - {item: Greater Cleric's Elixir, slot: elixir-heal, spec: holy, qty: 4, min: 2, from: 55, tier: 2, note: "Holy. +40 healing for an hour, about 27s"}
+      - {item: Elixir of the Sages, slot: elixir-int, spec: holy, qty: 5, min: 2, from: 38, to: 59, tier: 2, note: "Holy. +18 Intellect and +18 Spirit for an hour; its Spirit seems to stack with Divine Spirit (you, Dec 28). One Intellect elixir counts"}
       - {item: Elixir of Greater Intellect, slot: elixir-int, qty: 5, min: 2, from: 37, to: 59, tier: 2, note: "Both specs. +25 Intellect for an hour, about 25s. Nothing under a level 56+ mage's Arcane Intellect"}
       - {item: Superior Mana Potion, slot: potion, spec: holy, qty: 10, min: 3, from: 41, to: 48, tier: 2, note: "Holy bosses. 900-1,500 mana, about 27s"}
       - {item: Major Mana Potion, slot: potion, spec: holy, qty: 6, min: 3, from: 49, tier: 2, note: "Holy bosses. 1,350-2,250 mana, about 75s: the strongest you can drink. Drink your Superiors first"}
