@@ -79,6 +79,9 @@ profile is retired).
 Open after his Dec 28 2:32 am message (not covered by it; their own threads and the usual rules): 233 (which buffs
 add and which cancel for the healing priest; Dec 18 veto, merges after Dec 29 2:50 am Phoenix) and 234 (a STATUS note).
 
+add and which cancel for the healing priest) and 234 (a STATUS note).
+Also open: 237 (dungeon plan 54 to pre-raid, research docs only; 24-hour veto ends Dec 29 about 4 am Phoenix).
+
 Merged Dec 28 on his word ("permission to merge any open work and continue working through the night", 2:32 am
 Phoenix), each brought up to date with main and the full suite run on the result: the addon stack 227 (consumables
 restock, 0.14.0), 228 (kit check window, 0.15.0) and 230 (PvP kill tracker, 0.16.0), then 232 (Goblin Scout 0.3.2,

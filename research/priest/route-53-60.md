@@ -7,6 +7,13 @@ order"; this page keeps the checked numbers under it. Grades as in `README.md` (
 **OWN** his records), plus **F** = ForeverDB (`foreverdb.net/quest/<id>`), recorded by players in Forever.
 Healing these dungeons (dispels, dangerous pulls and bosses, mana, drops to roll on): `dungeons-healer.md` (Dec 27).
 
+## Dec 28: the dungeon order for the healing set (`dungeon-plan-preraid.md`; WINS over the dungeon lines below)
+Owner, Dec 28: only healing dungeons and pre-raid gear matter now. Changes: Sunken Temple is one run (Embrace of the
+Wind Serpent is a 1.93% drop); Blackrock Depths' deep half is repeated until Herald, Emperor's Seal and Senior
+Designer's drop (first deep run keeps Moira alive for The Royal Rescue); Lower Blackrock Spire moves up to 57-59;
+Blackmaw Hold is optional (no Holy piece); Stratholme, Scholomance (Penelope's Rose) and, only without Senior
+Designer's, Dire Maul West are added at 58-60. Mount Hyjal stays the solo filler.
+
 ## Dec 27: Mount Hyjal routed (`hyjal.md`; proposed, 24-hour veto)
 Hyjal is about 600,000 XP (97 Horde quests, 377,800 quest XP with his 3%, plus kills: recorded Horde players went 56.5
 to 59.5 in it), not the 320,000 "reserve" below. With the dungeon block that is about 1,080,000 against 795,000, so
