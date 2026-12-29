@@ -247,6 +247,45 @@ replace the Dec 25 ones above where they differ. Rerun of this script on Dec 27 
 The order of the plan does not change: no farming is needed to raid; Mooncloth still pays training and the first
 raid week's core, with less to spare.
 
+## 10. Replanned Dec 29 from his Dec 28 late save (43g 88s)
+The Dec 28 evening plans were built on 17g 72s, about 5g 60s of it free. His last save (Dec 28, 10:58 pm Phoenix) holds
+43g 88s.
+
+- **Where it came from**: 26 auctions collected that night, 29g 77s after the cut: green gear and drops 13g 49s, elixirs, food and
+  potions he had stopped using 11g 28s, cloth and materials 5g. Quests, loot and merchants added 2g 90s; he spent 5g 63s, nearly
+  all on eight Greater Protection Potions, and about 90s on flights, deposits and small fees. It is a one-time clear-out
+  (nothing is left listed), so no forecast counts on it again.
+- **What else changed**: 55 still (110,666 of 180,800 XP, +7,635); one quest done (Forging the Shaft), five taken, so the
+  quest log is full at 40 of 40 with six ready to hand in. Bank, professions (Tailoring 232, Enchanting 225) and Favor (90)
+  did not change. He logged out in Undercity's Trade Quarter.
+- **Free gold**: 43g 88s less the 5g cushion and 7g 11s for the 56 and 58 trainers = **31g 77s**.
+- **A cheaper way to 300** (`wowgold profession enchanting`, Dec 29 18:15 UTC): Gloves - Agility to 256, Lesser Mana Oil to
+  275, Wizard Oil to 298, Shield - Greater Stamina to 300. The tool left it out because it counted both oil formulas as a
+  Silithus trip; both are traded on house 114 (about 1g 47s and 2g 87s on Dec 28; Kania in Cenarion Hold sells them for 1g
+  and 2g). `config/professions/enchanting.yaml` now prices them from the house, so the default plan is this one.
+
+| 225 to 300, Dec 29 prices | Average luck, net | Cash up front, bad luck |
+|---|---|---|
+| Vision and Dream Dust only (the Dec 28 plan) | 58g 13s | 67g 80s |
+| With the two oils | 46g 77s | 62g 00s |
+
+  The net counts each oil at a merchant's 10s. Wizard Oil lists at about 69s (44s to 85s over the week), so 31 of them could
+  bring 10g to 17g more. That is not counted: oils are listed one at a time, so our data cannot tell a sale from a
+  pulled listing, and he has not sold a Wizard Oil yet.
+
+| When | What | Gold |
+|---|---|---|
+| Next login, Undercity | 2 Felcloth; both oil formulas; Shield - Greater Stamina formula; 54 Vision Dust; 37 each of Dream Dust, Purple Lotus and Crystal Vial | about 25g |
+| Next Blackrock Depths day | Artisan from Annora (Uldaman), then 225 to 275 | 5g |
+| Fri Jan 1, 10:15 am | Mooncloth, about 36g after the cut; 105 Illusion Dust, 70 Firebloom, 35 Crystal Vial, 28 Dream Dust; 275 to 300 | about 36g |
+| Tue Jan 5, 9:15 am | Mooncloth, about 34g after the cut: no longer Enchanting's | training at 60, 10g 8s, first |
+
+- **What moves**: Enchanting 300 from the Jan 5 sale to the Jan 1 sale. The first two rows use about 30g of the free 31g 77s,
+  so nothing else fits before Jan 1 unless play pays for it; the Durotar Supply crates (about 2g) come first if it does.
+- **What does not move**: Insight's materials (5g 79s today) still wait for Gift of the Elven Magi. The formula costs 45
+  Favor and no gold, so it can be learned any time. The Truefaith decision is his and is not assumed either way.
+- **At risk**: Illusion Dust rose 34% in 14 days; a late Mooncloth sale moves the last leg by the same days.
+
 ## What changed (this PR)
 - `config/settings.yaml`: `tailoring230` and `dualspec40` marked done on Dec 24 (his sync and his gold log). The War
   Chest does not reopen on that: `paused_until` now names `warchest_go`, a switch that waits for his word (he held 6g).

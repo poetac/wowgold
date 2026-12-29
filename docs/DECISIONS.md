@@ -2208,3 +2208,13 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   about 155g in mid-February. Safeguard: if Mooncloth is dearer than a week earlier on two weekly checks running, buy
   from the fund at once. The casts leave about 37g for Tailoring through Feb 10; the rest comes from play gold.
 - **Undo**: put `names: [Enchanting]` back.
+
+## 2026-12-29: Enchanting 300 by the oil route, on the Jan 1 Mooncloth
+- **Asked** (owner, Dec 29): research and update what can be updated while he is away.
+- **Found**: his Dec 28 late save holds 43g 88s (17g 72s when the evening's plans were made): 29g 77s of auction sales, a
+  one-time clear-out. The oil route to Enchanting 300 costs about 47g net against 58g; the profession tool hid it because
+  it counted the two oil formulas as a Silithus trip, and both are sold on our house.
+- **What changed**: Lesser Mana Oil and Wizard Oil are `auction` recipes in `config/professions/enchanting.yaml`, so the
+  default plan uses them. The gold study's section 10 has the dated steps: 225-275 from gold in hand, 275-300 from the Jan 1
+  Mooncloth, and the Jan 5 cast goes to training at 60 first. His rules hold: 5g cushion on top of training money.
+- **Undo**: revert the PR.

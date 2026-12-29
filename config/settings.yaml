@@ -283,8 +283,9 @@ capital:
     # 27 prices, owner's yes Dec 27, 2026) after the first raid week is paid for (the same study, section 7). The mage takes Tailoring only to Mooncloth (230, at level 35)
     # and waits until the priest is 60.
     # Dec 29 (owner, Dec 28 5:38 pm Phoenix: "Enchanting to 300 is super attainable if we plan around next weeks
-    # mooncloth"): Enchanting is no longer held. 225-300 (about 70g: Artisan 5g, 132 Vision Dust, 218 Dream Dust,
-    # two formulas) is paid by the Mooncloth casts of Jan 1 and Jan 5; the 56 and 58 training (7g 11s) stays kept.
+    # mooncloth"): Enchanting is no longer held. Dec 29: 225-300 by the two oils is about 47g net, 62g of cash with bad
+    # luck; 225-275 fits the gold he held after the Dec 28 auction sales, 275-300 the Jan 1 Mooncloth. The 56 and 58
+    # training (7g 11s) stays kept (research/studies/2026-12-25-gold-to-raiding.md, section 10).
     professions_wait:
       until_level: 60
       names: []
