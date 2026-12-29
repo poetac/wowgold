@@ -6,6 +6,10 @@ dungeons: what each run is for, the quests to carry, the drop chance and runs ea
 playable copy is the project document "Dungeon plan: 54 to pre-raid" (https://claude.ai/artifact/RBty6CAnSwdtV9CGMq67co).
 It changes the dungeon order of `route-53-60.md` (section 5 below); Mount Hyjal stays the solo filler between groups.
 
+**Rerun limit** (owner, Dec 28 5:58 pm Phoenix, on a decision card: "A few runs, then move on"): give any one drop 3 to 5
+runs, then take the next best piece. Every "stop when" below is capped at 5 runs or tries; the run counts stay as
+averages (Stratholme Undead's pair averages 12, so expect to stop without it).
+
 Grades: **T** Forever tooltip (`nether.wowhead.com/forever/tooltip/item/<id>`, read Dec 28, drop chances included);
 **R** players' recorded loot and quests (EG Link, builds to 1.60.1.71619); **Q** the server's quest record (EG Link
 `quests.enUS`); **B** Classic's layout or a guide, unchecked in Forever; **E** estimate. Scripts:
