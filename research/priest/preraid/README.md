@@ -1,6 +1,7 @@
 # preraid: scripts behind ../preraid-path.md (Dec 28, 2026)
 
 `trinkets.py` (Dec 29, output `trinkets_out.txt`) scores trinkets with their use effects; it needs only this repository.
+`trinket_pairs.py` (output `trinket_pairs_out.txt`) scores pairs against the two he wears.
 
 Throwaway analysis scripts, kept so the numbers can be rerun. Inputs they read from outside the repo:
 - `/tmp/wsf/assets/database/db.json`: `git clone --depth 1 https://github.com/wowsims/forever /tmp/wsf`

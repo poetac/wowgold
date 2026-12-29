@@ -154,6 +154,19 @@ a fight. Stats and drop chances are Forever tooltips read Dec 29. % = more heali
   RankedBoost (Dec 29) shows Serenity Field worn by 45% of level 60 Holy and Discipline priests, Royal Seal 29%,
   Second Wind 24%, Burst 12%, Mindtap 4%. None of the pages read mentions the Dormant Heart.
 - **The pick: Mindtap + Burst of Knowledge**, both free drops. Wear Burst or Second Wind as soon as one drops in BRD.
+- **The one order** (settled Dec 29 with the guides session's own run, PR 250): Mindtap, Burst of Knowledge, Second Wind,
+  then Dormant Heart and Royal Seal in caves about level, Serenity Field, Royal Seal elsewhere, the Beads, Theka's. In
+  fights of 2 minutes or less Burst and Second Wind are a tie.
+- **As pairs, against the Beads + Theka's he wears** (`preraid/trinket_pairs.py`, level 55, one mana potion):
+  | Pair | 2 min | 3 min | 5 min | 8 min |
+  |---|---|---|---|---|
+  | Mindtap + Burst (from 56) | +13.4% | +10.9% | +7.6% | +5.4% |
+  | Mindtap + Second Wind (from 56) | +13.5% | +10.7% | +7.2% | +4.8% |
+  | Second Wind + Burst (now) | +9.1% | +7.3% | +5.2% | +3.7% |
+
+  Burst is counted with four casts in its 10 seconds (Greater Heal back to back); five casts add about 1% to a 3-minute
+  fight, three take 1% off. PR 250 first gave +9.4% for Second Wind + Burst at 3 minutes: it counted five casts and left
+  out the heal on the Beads' own use. The table above shows single trinkets against an empty slot at 60, so its numbers are smaller.
 - **Dormant Heart does not beat them all.** It equals Burst on a 5-minute raid boss, beats it on long ones and when
   mana lasts. It is about 8-9g to make, against 29-39g for the Royal Seal book, so make it if the formula drops.
 - Second Wind's mana is doubled in Mountainous areas (Hyjal Summit): there it equals Mindtap.
