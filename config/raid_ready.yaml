@@ -1,4 +1,4 @@
-# Raid readiness for the first raid week (Tue Jan 12, 2027): what each of Forever's three raids asks of him besides
+# Raid readiness for his first raid (no date: owner, Dec 29, "No rush to first raid"; it was Tue Jan 12, 2027): what each of Forever's three raids asks of him besides
 # level 60, read against his synced character (raid_ready.py, the coach page's "Raid readiness").
 #
 # Sources (Dec 16, 2026):
@@ -13,7 +13,8 @@
 # A quest counts as done when his quest log (Goblin Ledger's turn-ins) holds its id. A line that reads differently in
 # game is fixed here.
 
-raid_start: 2027-01-12
+# The first raid night, once he has one (a date). Empty: the readiness lines name no raid week.
+raid_start: null
 
 raids:
   - id: hyjal

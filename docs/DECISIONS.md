@@ -2150,3 +2150,16 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   both specs, so the refill list asks for them; the raid list's 3 Fire for Onyxia stay as they were. No `slot`: they
   share the potion cooldown, which the kit check's potion row already reads from any potion. Prices house 114, Dec 28
   23:16 UTC.
+
+## Dec 29, 2026: no date for the first raid
+- **Asked** (owner, Dec 28 5:45 pm Phoenix): "No rush to first raid". Raiding at 60 stays the goal; Jan 12 is no longer
+  a deadline.
+- **What changed**: `capital.goals.leveling.by` is empty (the level bar shows the date his pace reaches 60 and no
+  on-track verdict); the gold budget's `by` is a Feb 9 horizon, the same as the raid shopping list's (PR 245), not a
+  deadline; `config/raid_ready.yaml` `raid_start` is empty and the readiness lines name no raid week. The two
+  `scout_wagers.yaml` entries dated Jan 12 are left as they are (bets wait for his word). Set real dates once he has a
+  raid night.
+- **Also decided that evening** (his card answers, thread "Prioritize my WoW to-do list"): relaxed raid guild; Enchanting
+  to 300 before 60 if it fits, paid by the Jan 1 and Jan 5 Mooncloth; then 8 Mooncloth saved for Truefaith Vestments;
+  flasks only if a guild requires them; second spec decided at 60; PvP after raiding settles; on Glas no Leatherworking
+  or Blacksmithing (Engineering, then Alchemy kept with Tailoring); epic mount low priority; play plans only when he asks.
