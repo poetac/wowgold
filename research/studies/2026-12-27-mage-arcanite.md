@@ -5,6 +5,9 @@ the seven market days to Dec 25). It closes the gap `research/gaps-2026-12-25/gl
 is not priced"). Grades as there: **sourced** (Forever's client tables or a Wowhead Forever tooltip), **measured**
 (our house data), **guide** (a Forever guide, unchecked), **unknown**.
 
+**On hold (owner, Dec 28): "Assume we only have him at 20".** Artisan Alchemy needs level 35, so nothing below is
+planned; the prices are kept for when a character gets there.
+
 ## Answer
 
 - **Alchemy 225 to the first Arcanite cast costs about 20g in cash and 14-17.5g after the crafts are sold back**

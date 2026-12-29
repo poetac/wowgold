@@ -25,7 +25,7 @@
 
 lists:
   - id: raid-week-1
-    name: First raid week
+    name: Raid kit
     # Dec 29 (owner: "No rush to first raid"): Jan 12 is no longer a target. The date is a far horizon, not a raid
     # night: the page keeps watching prices and says "buy now" only on a day a line is at its cheapest, with weeks
     # to spare. Set it to the real first raid night once he has a group.

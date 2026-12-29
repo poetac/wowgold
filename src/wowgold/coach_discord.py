@@ -62,8 +62,8 @@ TRAINING: dict[int, dict[str, Any]] = {
 }
 
 # ---------------------------------------------------------------------------------------------- Enchanting route
-# Warcraft Tavern's Forever Enchanting 1-300 guide (read Dec 13, 2026), cut where the plan pauses (DECISIONS.md,
-# Dec 13: Enchanting first, paused near 250 until the last 50 points pay). Materials priced live on the primary house;
+# Warcraft Tavern's Forever Enchanting 1-300 guide (read Dec 13, 2026), cut into stages. The last
+# 50 points waited for 60 until Dec 28, when the owner chose 225 to 300 now, before 60. Materials priced live on the primary house;
 # vendor goods at static/vendor_prices.json. Trainer fees are not counted.
 ENCHANT_STAGES: list[dict[str, Any]] = [
     {"to": 130, "note": "Journeyman at 50 (Undercity or Orgrimmar), Expert at 125 (Hgarth, Sun Rock Retreat)",
@@ -71,12 +71,11 @@ ENCHANT_STAGES: list[dict[str, Any]] = [
               ("Silver Rod", 1), ("Strange Dust", 3), ("Shadowgem", 1)]},
     {"to": 200, "note": "then Artisan from Annora in Uldaman",
      "mats": [("Soul Dust", 77), ("Golden Rod", 1), ("Iridescent Pearl", 1), ("Greater Astral Essence", 1)]},
-    {"to": 250, "note": "then pause: the last 50 points wait for 60",
-     "mats": [("Vision Dust", 59), ("Stranglethorn Seed", 34), ("Leaded Vial", 17), ("Truesilver Rod", 1),
-              ("Black Pearl", 1), ("Greater Mystic Essence", 1)]},
-    {"to": 300, "note": "the plan buys these at 60, when the prediction card on endgame materials says when",
-     "mats": [("Dream Dust", 91), ("Purple Lotus", 37), ("Crystal Vial", 61), ("Illusion Dust", 72),
-              ("Firebloom", 48)], "from_level": 60},
+    # his route from 225 (research/studies/2026-12-25-gold-to-raiding.md, section 10; cash with bad luck): the oils
+    {"to": 275, "from": 225, "note": "the oil and shield formulas are extra; 275 to 300 comes with the next Mooncloth",
+     "mats": [("Vision Dust", 54), ("Dream Dust", 37), ("Purple Lotus", 37), ("Crystal Vial", 37)]},
+    {"to": 300, "note": "keep your class training money first",
+     "mats": [("Illusion Dust", 105), ("Firebloom", 70), ("Crystal Vial", 35), ("Dream Dust", 28)]},
 ]
 
 CALL_WORDS = {hold_sell.SELL_DAILY: "sell it on every trip", hold_sell.SELL_WEEKLY: "sell it within the week"}
@@ -148,9 +147,7 @@ def next_stage(skill: int | None, level: int | None) -> dict | None:
         return None
     for i, st in enumerate(ENCHANT_STAGES):
         if skill < st["to"]:
-            if (level or 0) < st.get("from_level", 0):
-                return None
-            return {**st, "from": ENCHANT_STAGES[i - 1]["to"] if i else 1}
+            return {**st, "from": st.get("from") or (ENCHANT_STAGES[i - 1]["to"] if i else 1)}
     return None
 
 
@@ -313,10 +310,14 @@ def callouts(r: dict, store, meta: dict, settings) -> list[dict]:
     if core is not None and med and core <= (1 - coach.KIT_CHEAP_DROP) * med:
         # once a raid week (Tuesday reset to reset), not once a price day: the same cheap kit is one decision
         pd_ = coach._day(r.get("price_day")) or r["as_of"]
+        # no raid night set (config/raid_ready.yaml raid_start; owner, Dec 28: "No rush to first raid"): stock up slowly
+        raid_night = (r.get("raid_ready") or {}).get("raid_start")
         week = (pd_ - timedelta(days=(pd_.weekday() - coach.RAID_WEEKDAY) % 7)).isoformat()
-        out.append({"key": f"coach:kit_cheap:{week}", "title": "Raid kit cheap: buy two weeks",
+        out.append({"key": f"coach:kit_cheap:{week}", "title": "Raid kit cheap: buy two weeks" if raid_night else "Raid potions cheap today",
                     "text": f"**Do:** the raid kit's core is {g(core)}, {1 - core / med:.0%} under its 30-day median "
-                            f"({g(med)}): buy two weeks of it.",
+                            f"({g(med)}): " + ("buy two weeks of it." if raid_night else
+                            "buy its potions a few at a time, from gold above your training money and the 5g you keep. "
+                            "No raid night is set, so nothing is urgent."),
                     "claim": {"rule": "kit_cheap", "kind": "state"}})
     moon = r.get("moon")
     if moon is not None and moon < coach.MOONCLOTH_FLOOR_G * C and not r.get("main_tailor"):
@@ -326,8 +327,7 @@ def callouts(r: dict, store, meta: dict, settings) -> list[dict]:
                     "claim": {"rule": "mooncloth_floor", "kind": "state"}})
     if level is not None and level >= coach.LEVEL_CAP:
         out.append({"key": "coach:level60", "title": "Level 60",
-                    "text": "**Do:** decide the last 50 points of Enchanting and Tailoring (the coach page's "
-                            "prediction cards say when they pay), and train the level 60 ranks.",
+                    "text": "**Do:** train the level 60 healing ranks, then pick your second spec.",
                     "claim": {"rule": "level60", "kind": "state"}})
         epic = r.get("epic_gold", coach.EPIC_MOUNT_HONORED_GOLD)
         if gold is not None and gold >= epic * C:

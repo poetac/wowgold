@@ -1,4 +1,4 @@
-# Healing gear for the main (Holy priest, Horde, Normal), from level 46 to the first raid week (Jan 12, 2027).
+# Healing gear for the main (Holy priest, Horde, Normal), from level 46 to his first raid (no date set: owner, Dec 28).
 #
 # The research of Dec 14, 2026 (the gear doc "Pre-raid healing gear for poetac"): every stat, required level and
 # binding below was read from Wowhead's Forever tooltips (nether.wowhead.com/forever/tooltip/item/{id}) that day,
@@ -23,6 +23,18 @@
 #   extra    optional: other stats worth reading (Int, Spirit, mp5)
 # An enchant:
 #   name, effect, skill (Enchanting rank), formula (where the formula comes from), reagents {name: qty}
+
+# Boss-fight points of pieces he wears that are not upgrades to anything, so not in `items` (from
+# research/priest/dungeon-plan-preraid.md section 2). The Character section compares against these; a worn piece in
+# neither list is compared by its healing alone and marked so.
+worn_points:
+  Lapidis Tankard of Tidesippe: 20.1
+  Theka's Last Breath: 12.0
+  Blessed Prayer Beads: 11.0
+  Bloodmaster's Ring: 12.8
+  Band of Crimson Light: 18.0
+  Elegant Boots of Healing: 42.0
+  Glowstar Rod of the Elder: 10.0
 
 items:
   # ---- the auction house, levels 39 to 57 (house 114 prices on Dec 6-12 in the doc)

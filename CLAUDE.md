@@ -14,12 +14,12 @@ Dec 23), Cooking, Fishing, First Aid. Alt: Undead Mage (Glas, 19; Tailoring 126,
 a Mac laptop (the Windows PC is parked, owner Dec 25). His hours swing week to week with work: 15 logged-in hours on
 the priest Dec 14-21, 40.9 Dec 19-25 (Accountant Classic), and 3 to 9 hours a day planned for the week from Dec 25
 (owner), much of it AFK with the baby. So a date shows the hours it assumes, and plans use the measured hours
-(`hours_from: played` in settings). He fishes on stroller walks. Bought Apprentice Riding on Dec 12, 2026 at level 44. Now (owner, Dec 13): level to 60 fast for the
-raid week of Jan 12 and make gold overall (`capital.goals`). The Tailoring switch to 230 was done Dec 24 (Mooncloth
+(`hours_from: played` in settings). He fishes on stroller walks. Bought Apprentice Riding on Dec 12, 2026 at level 44. Now: level to 60, then regular raiding with no date
+set (owner, Dec 28: "No rush to first raid"; Jan 12 is no longer a deadline), and gold as a long-term goal (`capital.goals`). The Tailoring switch to 230 was done Dec 24 (Mooncloth
 every 95 hours); at 60 he wants regular raiding, and PvP as updates firm it up (owner, Dec 25). The gold plan from 53
-into raiding is `research/studies/2026-12-25-gold-to-raiding.md` (he is taking Tailoring to 300 on the priest and to
-Mooncloth on the mage: owner, Dec 25, section 7 there); the route from 53 to 60 is
-`research/priest/route-53-60.md`. The plan leads with a leveling step and a weekly gold scoreboard.
+into raiding is `research/studies/2026-12-25-gold-to-raiding.md` (Tailoring to 300 on the priest; its mage lines are
+replaced: see the plan below); the route to 60 is
+`research/priest/dungeon-plan-preraid.md`, then `route-53-60.md` for quests. The plan leads with a leveling step and a weekly gold scoreboard.
 
 Goal: a market edge that compounds over years: collect everything, forecast from an event calendar + priors, keep
 score of every forecast and bet, and let the owner accept or ignore each proposed change to the assumptions.
@@ -54,26 +54,30 @@ score of every forecast and bet, and let the owner accept or ignore each propose
 - **No new addon buttons or in-game features merge until they have been tried in the real client.** Code that only
   reads saved data or the repository is not held by this. Open addon PRs wait for his in-game test. (One exception,
   his word for the night of Dec 25 only: the addon PRs open that night, 152, 158, 161 and 170, merged untested, so
-  addon 0.10.0 (0.16.0 since Dec 28, merged untested on his word too; 0.13.0 he checked) and Goblin Scout 0.3.2 still need their first in-game check.)
+  addon 0.10.0 (0.16.1 since Dec 28, merged untested on his word too; 0.13.0 he checked) and Goblin Scout 0.3.2 still need their first in-game check.)
 - **War Chest paused until `goal done warchest_go`**, his word (rule 2; the Tailoring switch was done Dec 24).
 - **24-hour veto (owner's tap, Dec 18)**: a session applies the findings a research update recommends, and merges its
   own fixes, 24 hours after telling him, unless he says no. Not covered: anything touching the addon's in-game code,
   bets, the War Chest or his gold goals, which still wait for his word.
 
-## The plan as of Dec 25, 2026 (check new advice against this)
-- **Level 60**: about Jan 3 at his measured hours (the level bar's date is the one date); the route (owner, Dec 26;
-  `research/priest/route-53-60.md`) is RestedXP to 56, then Sunken Temple, Blackrock Depths and Dire Maul East when a
-  group forms and Mount Hyjal's solo quests between runs, with Lower Blackrock Spire and Blackmaw Hold last.
-- **Gold**: no farming is needed to raid. Class training by level, then the raid kit's core in the week he first
-  raids, are paid by questing, dungeons and a Mooncloth cast every 95 hours. Gold is a long-term goal (owner, Dec 19).
-- **Professions**: Enchanting stays at 225 until 60 (`capital.goals.professions_wait`). Tailoring goes to 300 on
-  the priest (owner, Dec 25): Runecloth Belts to 253 any time (about 11g net when disenchanted), the rest (about
-  200g, Earthenweave Cuffs disenchanted; about 213g in all at Dec 27 prices, his yes Dec 27: the gold study, section 9) after the first raid week is paid for (the gold study, section 7).
-- **The mage waits until the priest is 60**, then levels to 35 and stops: Legacy points first, Tailoring only to
-  Mooncloth (230) for a second cooldown, Alchemy kept (owner, Dec 25; the Arcanite transmute needs Alchemy 275, so Artisan: about 20g cash, 14g to 17.5g net from 225 to the first cast, decided at 225
-  by the margin then, `research/studies/2026-12-27-mage-arcanite.md`). Skinning is being dropped on both characters
-  (`owner.leaving`): no leather farming, no Skinning ranks.
-- **At 60**: regular raiding (deep Holy), battleground healing, arena once it is released.
+## The plan as of Dec 28, 2026 (check new advice against this)
+His answers on the evening of Dec 28 replaced much of the Dec 25 plan. Where an older doc differs, this wins.
+- **Level 60**: no deadline ("No rush to first raid"); the level bar's date is the one date. Dungeons first, Mount Hyjal
+  between groups, 3 to 5 runs for a wanted drop, then the next best piece (`research/priest/dungeon-plan-preraid.md`;
+  quests and XP in `route-53-60.md`).
+- **Gear**: one healing set judged on boss fights, no swaps, Forever guides first (`research/priest/preraid-path.md`).
+  Shadow gear only when nobody else needs it. His second spec is decided at 60; PvP waits until raiding settles.
+- **Gold**: the cheapest thing for the gain comes first. 5g stays in his bags on top of training money, and no time is
+  spent just making gold: quests, dungeons and a Mooncloth cast every 95 hours, every cast sold. Raid potions are bought
+  early when cheap; flasks only if a guild asks for them; the epic mount is low priority.
+- **Professions**: Enchanting goes to 300 now by the oil route: 225 to 275 from gold in hand, 275 to 300 from the Jan 1
+  Mooncloth; the Jan 5 cast pays training at 60 first (`research/studies/2026-12-25-gold-to-raiding.md`, section 10). Tailoring goes to 300 on the priest as gold allows.
+- **The mage**: "Assume we only have him at 20" (owner, Dec 28 6:28 pm Phoenix). No level 35, so no Mooncloth, Arcanite or
+  Artisan rank on Glas for now: Legacy trades only, up to 225. Skinning is being dropped (`owner.leaving`): no leather
+  farming, no Skinning ranks.
+- **At 60**: regular raiding as deep Holy with a relaxed guild on Mon, Thu or Sun nights; Warcraft Logs set up then.
+- **Healing ranks only** at the trainer from 54. **Play plans** only when he asks for one. **His buddy's gear** is
+  checked only when he asks.
 - **Camping**: a camp object needs its profession to place. The priest can place a Fish Bowl, not a Camp Tent.
 - **Forever-only systems**: `docs/FOREVER-SYSTEMS.md` lists each one and whether he was told. When a new system or
   an unread guide turns up, say what it does for his characters, or say it is unchecked (owner, Dec 25).
@@ -89,8 +93,8 @@ score of every forecast and bet, and let the owner accept or ignore each propose
   online each hour; `ledger/accountant/`, `ledger/accountant_days.json`, read by `rates.py`.
 - Auctionator's database: price history (backfill for Nov 6-27, `backfill/auctionator/`) and his posts.
 - RestedXP and Dungeon Journal: read once from his Mac into `config/measured_rates.yaml` (Dec 15), and synced live
-  by the addon since 0.9.0 (in his game since Dec 16). The repository's addon is 0.16.0 since Dec 28 (Goblin Scout 0.3.2);
-  his game ran 0.13.0 on Dec 27; a newer one shows only after he runs the installer (`bash mac/install.sh`) and reloads.
+  by the addon since 0.9.0 (in his game since Dec 16). The repository's addon is 0.16.1 since Dec 28 (Goblin Scout 0.3.2),
+  and his game runs it too (his Dec 28 save); a newer one shows only after he runs the installer (`bash mac/install.sh`) and reloads.
 - What he tells a session (hours he plays, routes, flight paths): `owner.*` in settings, filed as findings.
 
 ## Scheduled work (what runs without anyone)

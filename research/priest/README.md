@@ -594,11 +594,11 @@ nodes a tree. **No Adaptability (free respec) node.**
   this order: Quick and the Dead 2, Gourmand 3, Permanence 2, Reinforce 3, Reagent Economy 1, then Diplomat or For
   Great Honor by whether reputations or PvP rank matter more then. Frequent Flier needs 10 Adventure points first:
   not worth it for a 60.
-- Glas spends the same account points separately: when she levels (after the priest is 60), Thrill of Adventure 5
+- Glas spends the same account points separately: if she levels again (no plan past about 20: owner, Dec 28), Thrill of Adventure 5
   first (solo mage drinking), then Well Rested.
 
 **When to chase points: not as a goal of its own.** Points already on the plan: Master Priest (60), the three raids
-(regular raiding), Enchanting 300 and Tailoring 300 (planned after the first raid week), Master Spelunker (dungeons
-at 60), Mage 25 and Alchemy 150 / 225 / 300 on Glas's path, Field of Honor weeks and rank 3 with battleground play.
+(regular raiding), Enchanting 300 (before 60, on the January Mooncloth casts: owner, Dec 28) and Tailoring 300 (as gold allows), Master Spelunker (dungeons
+at 60), trades to 225 on Glas at level 20 (no level 25 or 35 planned: owner, Dec 28), Field of Honor weeks and rank 3 with battleground play.
 That is 7 + 13 or more, past the cap of 16, without a detour. The one cheap detour is Novice Spelunker (VanCleef and
 Mutanus): best done by Glas at 20-24 in groups, where those runs are also her leveling.

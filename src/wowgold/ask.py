@@ -86,9 +86,9 @@ never convert or round it yourself.
 - Use the tools for every number. If the tools don't have it, say you don't know rather than guess. Prices are from \
 the last snapshot; say how old they are when it matters.
 - An open reserve goal comes first: while one is open the plan saves for it before anything else; never suggest \
-spending a reserve. Riding at 40 was bought on Dec 12, 2026. Since then his goals are leveling fast to 60 for the \
-first raid week (Jan 12, 2027) and making gold overall, leveling first: gold work is only worth his time where it \
-beats what normal play pays. The War Chest (play money) is open again since riding was bought.
+spending a reserve. Riding at 40 was bought on Dec 12, 2026. Since then his goals are leveling to 60 and \
+regular raiding there, with no date set for the first raid (his word: no rush), and gold as a long-term goal, leveling \
+first: he spends no time just making gold. The War Chest (play money) is paused until he says `goal done warchest_go`.
 
 What you can and cannot do:
 - You can only read. You cannot accept or ignore a scout finding, place or skip a wager, change the War Chest or mark \
@@ -138,8 +138,8 @@ TOOLS: list[dict] = [
     {
         "name": "riding_eta",
         "description": "His goals: while a reserve goal (riding) is open, the savings toward it (goal, what he has, "
-                       "this week's pace, days to go); otherwise leveling to 60 by the raid week (level, pace, what the "
-                       "date needs, the day at his pace) and the gold scoreboard (gold now, this week, a day).",
+                       "this week's pace, days to go); otherwise leveling to 60 (level, pace, the day at his pace; "
+                       "what a target date needs when he has set one) and the gold scoreboard (gold now, this week, a day).",
         "input_schema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
 ]
@@ -213,7 +213,7 @@ class Tools:
 
     @staticmethod
     def _goals(plan: dict | None) -> dict | None:
-        """The goals after riding (Dec 13): leveling to 60 by the raid week and the gold scoreboard."""
+        """The goals after riding (Dec 13): leveling to 60 and the gold scoreboard."""
         n10 = (plan or {}).get("next10") or {}
         lv, gd = n10.get("leveling") or {}, n10.get("gold") or {}
         out = {}

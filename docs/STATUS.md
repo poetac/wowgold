@@ -4,45 +4,28 @@ _Where things stand, what waits on the owner, and the latest dated entries. Olde
 `docs/notes/status-log-2026-11-27-to-12-02.md`, word for word; why things are the way they are is in
 `docs/DECISIONS.md`. A session adds its dated entry under "Log" and keeps the three sections above it true._
 
-## Where things stand (Dec 25, 2026; gold and professions rechecked Dec 26)
-Read this block first. The Dec 21 and Dec 20 blocks below are kept for their measurements and rules; where they
-differ from this one (the level-60 date, the professions, the War Chest), this one is current.
-- **The character** (synced Dec 25, 12:35 am Phoenix): Edgarr 53, 1.30M XP to 60, 7g 31s (2g 88s and 1.20M XP at
-  the 3:42 pm sync). Holy and Shadow on dual
-  spec (bought Dec 24). Tailoring 231, Enchanting 225, First Aid 210, Fishing 300, Cooking 289; Herbalism (Dec 14)
-  and Skinning (Dec 23) are dropped. The mage, Glas, is 19 (Tailoring 126, Skinning 75). He plays on the Mac laptop;
-  the PC is parked (owner, Dec 25).
-- **Level 60: about Jan 3** at the 40.9 hours a week he logged in on the priest Dec 19-25 (23k XP a logged-in hour);
-  the raid week of Jan 12 needs 20.5. He plans 3 to 9 hours a day for the week from Dec 25 (owner). The route is
-  dungeon-led: `research/priest/route-53-60.md`. Where the logged-in time goes:
-  `research/studies/2026-12-25-lost-time.md`.
-- **Gold**: no farming is needed to raid (`research/studies/2026-12-25-gold-to-raiding.md`, rechecked Dec 26). A
-  Mooncloth cast nets about 37g 30s every 95 hours (the first sold Dec 24; the next is ready Dec 28, 8:01 am
-  Phoenix); class training to 60 is 14g 40s, the healing ranks only (owner, Dec 25: "I'll stick to healing ranks
-  only now"; when he bought every rank his bills at 48, 50 and 52 were 11g 61s, 16g 20s and 19g 49s) and the raid
-  kit's core (about 19g 54s for two nights) is bought the week he first raids. Gold on the day he reaches 60: about
-  196g at the mid, 71g to 290g (the study, section 8). Gold is a long-term goal (owner, Dec 19).
-- **Professions**: Enchanting stays at 225 until 60 (`capital.goals.professions_wait`). Tailoring goes to 300 on
-  the priest (owner, Dec 25): Runecloth Belts to 253 any time (about 11g net when disenchanted), the rest (about
-  170g; about 180g in all staying home, 125g to 227g, since Earthenweave Cuffs disenchant into 1g 81s each on 62
-  disenchants) after the first raid week is paid for (the gold study, section 7). The Silithus patterns are not
-  open to him (Cenarion Circle Honored; he is Neutral); the Hyjal Runecloth Cuffs pattern is a free quest reward.
-  The mage waits until the priest is 60, levels to 35 and stops: Tailoring only to Mooncloth (her Tailoring earns
-  no Legacy point: the priest earned 150 and 225), Alchemy kept (the Arcanite transmute needs Alchemy 275 and
-  Gadgetzan recipes; 225 to 275 priced Dec 27: about 20g cash, 14g to 17.5g net, to the
-  first cast, decided at 225 by the margin then, `research/studies/2026-12-27-mage-arcanite.md`), Skinning dropped (`owner.leaving`).
-- **Legacy points**: 7 earned of 65, spent on the priest as Well Rested 5 and Talented 2 (Dec 25 sync). 16 is the
-  cap a character can spend, not what he has (`docs/FOREVER-SYSTEMS.md`, `research/gaps-2026-12-25/legacy.md`).
-- **Checked facts replace guesses** (Dec 26): `research/gaps-2026-12-25/` holds what was read from Wowhead Forever,
-  Blizzard and his own records for Tailoring, Enchanting, the mage's plan, Legacy, the farms, the gold plan and gear
-  listings, each row graded measured, sourced, guide or unknown.
-- **At 60**: regular raiding as deep Holy, battleground healing, arena once it is released (owner, Dec 25).
+## Where things stand (Dec 29, 2026)
+Read this block first; the dated blocks below are kept for their measurements and rules. The plan itself is one
+section of CLAUDE.md, "The plan as of Dec 28, 2026".
+- **The character** (his Dec 28 evening save): Edgarr 55, 865k XP to 60, 45.1g. Holy and Shadow on dual spec. Tailoring
+  232, Enchanting 225, First Aid 225. The mage, Glas, is 19 (Tailoring 126, Skinning 75, to be dropped). He plays on
+  the Mac laptop; the PC is parked.
+- **Level 60: about Jan 5** at the 55.4 hours a week he logged in over the last seven days (Jan 6 to 9 at his own recent
+  pace). There is no raid date: "No rush to first raid" (owner, Dec 28).
+- **What changed on Dec 28** (his answers, DECISIONS.md, Dec 29): no raid deadline; Enchanting 225 to 300 before 60;
+  every Mooncloth cast sold; Glas stays at about 20 with trades to 225 only; one healing set judged on boss fights;
+  buddy gear on demand only; 5g kept in bags on top of training money.
+- **Enchanting to 300** by the oil route: 225-275 from the gold he holds, 275-300 from the Jan 1 Mooncloth; the Jan 5
+  cast pays training at 60 first (`research/studies/2026-12-25-gold-to-raiding.md`, section 10).
+- **Mooncloth**: the next casts are ready Jan 1, 10:15 am and Jan 5, 9:15 am Phoenix, then every 95 hours. The price
+  falls about 1.5% a day.
+- **Legacy points**: 7 earned of 65, spent as Well Rested 5 and Talented 2. 16 is the cap a character can spend.
 - **The War Chest is paused until he says `goal done warchest_go`** (rule 2). Every card is paper-traded.
-- **Addons**: the repository has Goblin Ledger 0.12.0 and Goblin Scout 0.3.1 (merged untested, on his word); his
-  game runs Goblin Ledger 0.12.0 since his Dec 26 evening sync, so its in-game check can happen now.
-- **Reference to read before advising**: `research/priest/README.md` (the priest: camping in 7a, the min-max pass
-  in section 9; his kit in `config/consumables.yaml` follows "the best I can use, fewer kinds" and carries the camp) and
-  `docs/FOREVER-SYSTEMS.md` (what each Forever system does for his characters).
+- **Addons**: the repository and his game both have Goblin Ledger 0.16.1; the in-game checks under "Waiting on the
+  owner" can happen now.
+- **Read before advising**: `research/priest/README.md` (the priest), `preraid-path.md` (gear),
+  `dungeon-plan-preraid.md` (dungeons), `docs/FOREVER-SYSTEMS.md` (each Forever system) and `research/gaps-2026-12-25/`
+  (gold, trades and Legacy facts with their grades).
 
 ## Where things stood on Dec 21, 2026 (the review)
 - **The character, measured** (synced Dec 21): priest level 49 (102k of 141k), gold 23.8g (7.0g on Dec 14). Dec 14-21
@@ -73,11 +56,15 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-Merged Dec 29: 247 (no date for the first raid, his "No rush to first raid"; dungeon rerun limit 3 to 5 runs).
-Open after his Dec 28 3:03 pm message (not covered by it; its own thread and the usual rules): 240 (Greater
-Fortitude: stacking checked in game).
-243 (his Dec 28 asks: stock enchant and profession mats; Enchanting no longer held until 60, settings
-`professions_wait`; the necklace shard count). Gold-plan change on his word; merges once he has seen it.
+Under the 24-hour veto, with the time each window ends (Phoenix):
+- 240 (Greater Fortitude: stacking checked in game): Dec 29, 3:25 pm.
+- 242 (three gear sets): Dec 29, about 5:30 pm.
+- 246 (raid guild refresh for Mon, Thu and Sun nights): Dec 29, 6:15 pm.
+- 253 (old plans brought in line with his Dec 28 answers): Dec 30, 12:45 pm.
+
+249 to 252 (DoubleZug pages, healing guides, gear facts, the gold replan) opened Dec 29; each says its own window. Merged Dec 28 and 29: 243 (stock enchant and profession mats;
+Enchanting no longer held until 60), 244 and 245 (protection potions, raid potions watched early), 247 (no date for the
+first raid; 3 to 5 runs for a wanted drop).
 
 Merged Dec 28 evening on his word ("install all updates after you merge any open changes", 3:03 pm Phoenix), each
 brought up to date with main and the full suite run on the result: 238 first (Rumsey Rum Black Label on the regular
@@ -134,7 +121,7 @@ on Dec 25 and Dec 27 morning (log).
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
 - [x] **The wager odds correction in settings** (R20261214-1827-03): applied Dec 27 on his yes (log, Dec 27).
-- [ ] **Install and check Goblin Ledger 0.16.0 and Goblin Scout 0.3.2 in game** (0.10.0 through 0.12.0 and 0.14.0
+- [ ] **Check Goblin Ledger 0.16.1 and Goblin Scout 0.3.2 in game** (0.16.1 is installed, his Dec 28 save) (0.10.0 through 0.12.0 and 0.14.0
       through 0.16.0 merged before any in-game test, on his word, Dec 25, Dec 27 and Dec 28; 0.13.0 he checked; the
       0.14.0-0.16.0 steps are the project's `addon-test/test-0.16.0-2026-12-28.md`): quit the game, then in his wowgold folder `git pull` and
       `bash mac/install.sh`, start the game, tick Goblin Scout again under AddOns. Checks: the 11 steps of the project's
