@@ -2155,5 +2155,7 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Asked** (owner, at 55): "Let's keep an eye on raid potions early".
 - **What changed**: `raid-week-1` in config/shopping.yaml no longer waits for `level60` (its `after` is the done
   Tailoring switch, the gate it had before Dec 25). The Shopping page now says "buy now" on a line on a day it is at
-  the cheapest the forecast sees before Jan 12, instead of "Level 60 first". Every line is usable at 55. The in-game
+  the cheapest the forecast sees before the list's date, instead of "Level 60 first". The same night (owner: "No rush to
+  first raid") the date moved from Jan 12 to Feb 9 (Onyxia's Fire line from Jan 26 to Feb 23): a far horizon for
+  watching prices, not a raid night. Every line is usable at 55. The in-game
   raid kit (config/consumables.yaml `raid`) still starts at 60, so his bag panel does not ask for the raid kit yet.
