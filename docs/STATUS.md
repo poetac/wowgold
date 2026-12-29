@@ -75,6 +75,7 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
 ## Open pull requests (keep this list true)
 Open after his Dec 28 3:03 pm message (not covered by it; its own thread and the usual rules): 240 (Greater
 Fortitude: stacking checked in game).
+249 (docs only: DoubleZug's pages read Dec 29; 24-hour veto ends Dec 30, 12:45 pm Phoenix, then it merges).
 
 Merged Dec 28 evening on his word ("install all updates after you merge any open changes", 3:03 pm Phoenix), each
 brought up to date with main and the full suite run on the result: 238 first (Rumsey Rum Black Label on the regular
