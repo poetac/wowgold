@@ -34,7 +34,11 @@ lists:
     # Dec 25 (research/studies/2026-12-25-gold-to-raiding.md): the Tailoring switch is done, so the list now waits for
     # level 60 (`goal done level60`): the kit halved between Dec 16 and Dec 25 (10g 46s a night for the core) and
     # was still falling, and he was 53. Buy it the week of the first raid, not ahead.
-    after: level60
+    # Dec 29 (owner, at 55: "Let's keep an eye on raid potions early"): the list no longer waits for level 60. Every
+    # line is usable at 55 (Greater Mageblood and Greater Cleric's need 55; the rest 49 or less), so the page says
+    # "buy now" on a line the day it is at the cheapest the forecast sees before Jan 12, and "wait" otherwise. Buy
+    # what is cheap, not the whole kit. `after` names a goal that is done (the gate this list had before Dec 25).
+    after: tailoring230
     # Source: the owner's document "Raid shopping list, bought cheap" (Dec 5, 2026). Holy priest. Per night: 4 Major
     # Mana Potion, 2 Greater Mageblood Elixir, 2 Dark Rune, 2 Sage's Tea, 1 Lesser Mana Oil. The quantities below are
     # for the two nights. Flask of Distilled Wisdom is left out on purpose (about 28 gold each). No gear from the
