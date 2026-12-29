@@ -2150,6 +2150,17 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   both specs, so the refill list asks for them; the raid list's 3 Fire for Onyxia stay as they were. No `slot`: they
   share the potion cooldown, which the kit check's potion row already reads from any potion. Prices house 114, Dec 28
   23:16 UTC.
+
+## Dec 29, 2026: the raid list stops waiting for level 60
+- **Asked** (owner, at 55): "Let's keep an eye on raid potions early".
+- **What changed**: `raid-week-1` in config/shopping.yaml no longer waits for `level60` (its `after` is the done
+  Tailoring switch, the gate it had before Dec 25). The Shopping page now says "buy now" on a line on a day it is at
+  the cheapest the forecast sees before the list's date, instead of "Level 60 first". The same night (owner: "No rush to
+  first raid") the date moved from Jan 12 to Feb 9 (Onyxia's Fire line from Jan 26 to Feb 23): a far horizon for
+  watching prices, not a raid night. Flasks (owner, Dec 29): not part of a night's kit unless a guild requires one, but
+  "a couple flasks on hand eventually but low priority": two Flasks of Distilled Wisdom on their own far date (Mar 31,
+  group `someday`), about 17-20g each on Dec 28. Every line is usable at 55. The in-game
+  raid kit (config/consumables.yaml `raid`) still starts at 60, so his bag panel does not ask for the raid kit yet.
 ## 2026-12-29: stock enchant and profession mats ahead of time
 - **Asked** (owner, Dec 28 5:14 pm Phoenix): collect the mats for the enchants on the gear he keeps mid/long term, so an
   item gets its enchant the day it drops, and begin collecting the Tailoring and Enchanting mats and recipes to 300.
