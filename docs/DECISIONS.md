@@ -2144,6 +2144,12 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Sources**: Forever tooltips (drop chances), EG Link players' loot and the server's quest records, wowsims/forever.
 - **Undo**: revert the PR; no code or settings change.
 
+## Dec 29, 2026: protection potions on the leveling kit
+- **Asked** (owner): "We should add the protection pots to our list now since we can use them in dungeons".
+- **What changed**: Greater Fire (2), Nature, Frost and Arcane (1 each) Protection Potions are tier 3 lines from 48 in
+  both specs, so the refill list asks for them; the raid list's 3 Fire for Onyxia stay as they were. No `slot`: they
+  share the potion cooldown, which the kit check's potion row already reads from any potion. Prices house 114, Dec 28
+  23:16 UTC.
 ## 2026-12-29: stock enchant and profession mats ahead of time
 - **Asked** (owner, Dec 28 5:14 pm Phoenix): collect the mats for the enchants on the gear he keeps mid/long term, so an
   item gets its enchant the day it drops, and begin collecting the Tailoring and Enchanting mats and recipes to 300.
