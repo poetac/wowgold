@@ -76,6 +76,8 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
 Merged Dec 29: 247 (no date for the first raid, his "No rush to first raid"; dungeon rerun limit 3 to 5 runs).
 Open after his Dec 28 3:03 pm message (not covered by it; its own thread and the usual rules): 240 (Greater
 Fortitude: stacking checked in game).
+The thread "Settle open gear and recipe questions" (branch claude/project-thread-5894bo): trinkets scored, Reals cap
+corrected to 165, open gear facts settled. Docs and two rows in config/gear.yaml; 24-hour veto to Dec 30 evening Phoenix.
 243 (his Dec 28 asks: stock enchant and profession mats; Enchanting no longer held until 60, settings
 `professions_wait`; the necklace shard count). Gold-plan change on his word; merges once he has seen it.
 

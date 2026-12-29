@@ -49,7 +49,7 @@ and has no list: not counted. Classic lists are not used.
 | Legs | Padre's Trousers (8) | same; Senior Designer's (4) | Padre's 64.9, Senior Designer's 60.9 (Earthenweave 54.0 + kit) |
 | Feet | Virtuous Sandals (7) | Ogreseer Tower Boots (5) | Ogreseer 48.8, Boots of the Full Moon 46.0 (Elegant Boots of Healing 42.0) |
 | Rings | Fordring's Seal (all 10) | Blessed Band of Light, 75 Reals (5); Band of Mending (6, a 2% drop); Rosewine (3) | Fordring's 41.2, Blessed Band 39.5, Rosewine 36.0 |
-| Trinkets | Royal Seal of Eldre'Thalas (6), Serenity Field, Reals (6), Second Wind (5) | same | stats only: Royal Seal 22, Serenity 21; Mindtap and Burst of Knowledge have effects not scored |
+| Trinkets | Royal Seal of Eldre'Thalas (6), Serenity Field, Reals (6), Second Wind (5) | same | scored with their effects Dec 29 (section 6): Mindtap, then Burst of Knowledge or Dormant Heart |
 | Weapons | Gift of the Elven Magi + Penelope's Rose (6); Glowing Brightwood Staff, 198g (5) | Gift + Rose | Gift 148.7 + Rose 40.2 = 188.9; Brightwood 179.6; Argent Crusader 166.4 |
 | Wand | Wand of Eternal Light (7) | same | 17.2 (his Glowstar Rod of the Elder 10.3) |
 
@@ -109,23 +109,81 @@ Herald alone is a loss (52.7 against 39.9 + the share of the +18); Herald and Wh
 | Back | Elegant Cloak of Healing | keep | Archivist Cape of Healing (Strat) or Drape of Recovery (75 Reals) | Hide of the Wild 172g: +8, no |
 | Chest | Earthenweave Vest | keep (Embrace of the Wind Serpent in ST is a 1.93% drop, about 52 runs: a bonus, not a plan) | Robes of the Exalted (Strat, Baron Rivendare, 14.1%, about 7 runs, level 58) | Truefaith: his own Tailoring 295, pattern 9% from Dathrohan, 8 Mooncloth |
 | Wrist | Devout Bracers | keep (set) | Wyrmthalak's Shackles (LBRS quest Warlord's Command) | - |
-| Hands | Devout Gloves | keep until Whipvine too | Hands of the Exalted Herald (BRD, Moira) | - |
+| Hands | Devout Gloves | keep until Whipvine too | Hands of the Exalted Herald (BRD, Moira); Desert Bloom Gloves 59.5 (Silithus quest, needs a raid: section 7) | - |
 | Waist | Devout Belt | keep until Herald too | Whipvine Cord (DM East, Alzzin), or Penitent's Cinch (100 Reals) | - |
 | Legs | Earthenweave Leggings + kit | Senior Designer's Pantaloons (BRD, Fineous) | Padre's Trousers (DM West, Illyanna) | - |
 | Feet | Elegant Boots of Healing | keep | Ogreseer Tower Boots (LBRS, rare) or Boots of the Full Moon (DM North) | - |
 | Ring 1 | Band of Crimson Light | Emperor's Seal of Healing (BRD) / Ring of Nature's Cycles (Hyjal) / Eye of Orgrimmar | Fordring's Seal (In Dreams, 58) | - |
 | Ring 2 | Bloodmaster's Ring | Lagrave's Seal and Eye of Orgrimmar (BRD quests The Last Element, The Princess Saved?) | Blessed Band of Light (75 Reals) | - |
-| Trinkets | Jewel of the Guard Captain, Theka's Last Breath | Burst of Knowledge, Second Wind (BRD) | Royal Seal of Eldre'Thalas (priest quest, DM, 57), Serenity Field (125 Reals) | - |
+| Trinkets | Theka's Last Breath, Blessed Prayer Beads (Dec 29) | Burst of Knowledge, Second Wind (BRD) | **Mindtap Talisman (DM West, Kalendris) + Burst of Knowledge**; Dormant Heart of the Mountain if its formula drops (section 6) | Royal Seal (book about 29-39g): only if neither BRD trinket drops |
 | Weapons | Charstone Dirk + Lapidis Tankard | Lorespinner (his Lethtendris's Web quest, DM East); Quel'dorai Rod if it drops there | Gift of the Elven Magi (Strat) + Penelope's Rose (Scholo quest, 56) | Brightwood 198g: loses to Gift + Rose |
 | Wand | Glowstar Rod of the Elder | Wand of Eternal Light (BRD vault) | same | Torch of Light 305g: no |
 
-Reals: 75 + 75 + 100 + 125 = 375 for Drape, Blessed Band, Cinch and Serenity Field, over the 250 cap: buy Serenity
-Field and the Blessed Band first (the biggest gains over his pieces), then the Cinch.
+Reals (corrected Dec 29): the cap is **165**, not 250 (section 7), and Serenity Field drops out of the plan (section 6).
+Buy the Blessed Band of Light first (75), then the Drape of Recovery (75) if Archivist Cape has not dropped, then the
+Cinch (100). Serenity Field (125) only if no better trinket has dropped by then.
 
 ## 5. Limits
 
 - Item stats are the Forever simulator's database (client 1.60.1.71619 and Dec 25 hotfixes), not tooltips read today.
-  Trinket on-use and proc effects (Mindtap, Burst of Knowledge, Second Wind, Blue Dragon) are not scored.
+  Trinket on-use and proc effects are scored in section 6 (Dec 29), not in the tables above it.
 - Stamina is not scored. The Jewel's zone bonus (forest/grassland) is not counted.
 - Base mana at 54 is an estimate (958 at 53 measured, 1,096 at 60 from the simulator).
 - AH prices are the 09:15 UTC hour of Dec 28 (`gear/hourly/114` on the data branch); greens move fast.
+
+## 6. Trinkets, scored with their effects (Dec 29, 2026)
+
+`preraid/trinkets.py` (output `trinkets_out.txt`) puts each trinket in an empty slot and solves the fight again, one use
+a fight. Stats and drop chances are Forever tooltips read Dec 29. % = more healing he can put out.
+
+| Trinket | Source | 60, 5-min dungeon boss | 5-min raid boss | 8-min raid boss | If mana never runs out |
+|---|---|---|---|---|---|
+| **Mindtap Talisman** (6 mp5; use 1,250 mana, 7 min) | DM West, Kalendris, 18.6%, level 56 | **+5.1** | **+4.3** | **+3.1** | -0.1 |
+| **Burst of Knowledge** (8 mp5; use: spells cost 150 less, 10 s, 6 min) | BRD, Flamelash, 23.9%, level 53 | **+3.5** | +2.9 | +2.4 | 0 |
+| Royal Seal of Eldre'Thalas, caves (22 healing, 16 Spirit) | the priest book, about 29-39g | +3.1 | +2.9 | +3.0 | +1.1 |
+| Second Wind (15 healing; use 630 mana, 15 min) | BRD, Argelmach, 22.0%, level 54 | +3.1 | +2.7 | +2.1 | +0.7 |
+| Darkmoon Card: Blue Dragon | Beasts deck | +2.7 | +2.3 | +2.4 | +0.3 |
+| **Dormant Heart of the Mountain** (40 healing while he casts Greater Heal every 15 s) | he crafts it: Enchanting 265 | +2.7 | +2.9 | +2.9 | **+1.7** |
+| Serenity Field (21 healing; use 72 Spirit) | 125 Reals | +1.8 | +1.7 | +1.6 | +1.0 |
+| Royal Seal outside caves | | +1.6 | +1.5 | +1.5 | +1.0 |
+| Blessed Prayer Beads (has it) | | +1.4 | +1.2 | +1.0 | +0.5 |
+| Theka's Last Breath (has it) | | +1.2 | +1.0 | +1.0 | 0 |
+
+- **The guides split, and the math decides**: ConquestCapped (updated Dec 29) lists Mindtap with Serenity Field before
+  raids and Burst of Knowledge with Blue Dragon in raids; Timesaver (Dec 28) lists Royal Seal with Second Wind;
+  RankedBoost (Dec 29) shows Serenity Field worn by 45% of level 60 Holy and Discipline priests, Royal Seal 29%,
+  Second Wind 24%, Burst 12%, Mindtap 4%. None of the pages read mentions the Dormant Heart.
+- **The pick: Mindtap + Burst of Knowledge**, both free drops. Wear Burst or Second Wind as soon as one drops in BRD.
+- **Dormant Heart does not beat them all.** It equals Burst on a 5-minute raid boss, beats it on long ones and when
+  mana lasts. It is about 8-9g to make, against 29-39g for the Royal Seal book, so make it if the formula drops.
+- Second Wind's mana is doubled in Mountainous areas (Hyjal Summit): there it equals Mindtap.
+- The Darkspear Voodoo Seal (+2.5% to +2.9% in forest and grassland) needs Darkspear **Raiders** standing (the battleground), not the
+  Darkspear Trolls he is Honored with.
+- Limits: a use trinket is worth less when he forgets the button or mana does not run out, and only one use a
+  fight is counted. Dormant Heart is counted at 95%
+  uptime; at 75% it is +2.1% to +2.2%, at 50% about +1.4%. The numbers come from our healing model, not from logs.
+
+## 7. Open facts settled on Dec 29
+
+- **Dormant Heart of the Mountain**: Formula 249521 needs **Enchanting 265**, binds on pickup and **drops from Mother
+  Smolderweb (Lower Blackrock Spire), 16.4%** (Forever tooltip). Players' records agree (EG Link: 3 of 16 loot rolls).
+  Materials: 1 Blood of the Mountain (1.7-2.7g), 1 Essence of Water (3.9-4.2g), 3 Small Brilliant Shards (0.75-0.85g each). The
+  trinket binds on pickup, so he must craft it himself.
+- **Royal Seal**: the quest (7504) takes **only the book**, from level 54 (the server's quest record lists one objective;
+  the diamond and shards were Classic's).
+- **Reals cap: 165.** The currency's own Forever tooltip says "Total cap: 165", his synced currency window shows a max of
+  165, and Icy Veins (Dec 16) and ConquestCapped (Dec 27, corrected) agree. The 250 came from the old item row.
+- **Reals do drop below 60**: he holds 6 at level 55 (sync Dec 29), what one Sunken Temple clear pays.
+- **Desert Bloom Gloves are obtainable** (51 healing, 5 Int, 5 Spirit: 59.5 points, against Herald's 51.9). The quest
+  Armaments of War (min level 58) is live: the simulator's logs show 67 priests wearing them and RankedBoost 2% of level
+  60 Holy priests. The catch is the step before it, The Calling: a raid quest ("Assemble an army"). The steps before
+  that pay about 11g. Do it only when a guild or a zone group is killing the Qiraji Emissary.
+- **Torch of Light**: Formula 279295 needs Enchanting 300 and binds on pickup (tooltip). No Forever source read names
+  where it drops; two of our notes said The Barrow Deeps without a source, so treat that as unchecked.
+- **Arcanum of Focus** (quest 7484, min level **54**, not 60): Libram of Focus, 1 Pristine Black Diamond, 4 Large Brilliant
+  Shards, 2 Skin of Shadow. Skins drop only in Scholomance in players' records (Ravenian 6 of 24 corpses, Malicia 4 of
+  24, Illucia 3 of 24, Polkelt 1 of 25, Risen Construct 6 of 38, Risen Bonewarder 3 of 26). The diamond is a rare drop
+  from many mobs (1-3% where seen): buy it (about 9g). The Libram is on the house daily (about 6-7g).
+
+**Only his client can settle:** whether Pix Xizzix sells the level 60 items to a level 55-59 character (if so, buy the
+Blessed Band early and the cap never bites).

@@ -166,7 +166,7 @@ is a third trip.
 - Settled Dec 27: Commander Gor'shak needs only Disharmony of Flame (players took it without Disharmony of Fire,
   EG Link's recorded prerequisites; `hyjal.md` section 5).
 - Blood of Morphaz: all three rewards, or one?
-- The Reals cap is 250 (tooltip, Dec 25). Whether they drop below 60 is still open.
+- Settled Dec 29: the Reals cap is 165 (currency tooltip, his currency window), and they drop below 60 (he holds 6 at 55).
 - Per-quest XP for the outdoor zones was not read; zone quest counts are one site (outof.games).
 
 Sources are linked in the project document; the tooltips and ForeverDB records were read through the built-in browser.
