@@ -602,3 +602,17 @@ nodes a tree. **No Adaptability (free respec) node.**
 at 60), Mage 25 and Alchemy 150 / 225 / 300 on Glas's path, Field of Honor weeks and rank 3 with battleground play.
 That is 7 + 13 or more, past the cap of 16, without a detour. The one cheap detour is Novice Spelunker (VanCleef and
 Mutanus): best done by Glas at 20-24 in groups, where those runs are also her leveling.
+
+## 14. Outside healing material read Dec 29 (`notes-2026-12-29-guides/README.md`)
+- **Trinkets**: Mindtap Talisman (DM, 56), Burst of Knowledge and Second Wind (both BRD, wearable now) beat Serenity Field
+  and the Royal Seal whenever mana runs out. At 55, Second Wind + Burst is about +9% over his two trinkets on a 3-minute
+  boss, +6.5% on 5 minutes (model). The three share a 10-second on-use lockout.
+- **Raiding Holy priests** (5,305 with 5+ raid bosses, armory data Dec 29) wear most of his path: Bad Hat is their most
+  worn head; Animated Chain, Robes of the Exalted, Fordring's Seal, Blessed Band, Gift + Penelope's Rose lead their slots.
+- **Not learnable yet**: Greater Heal 5, Renew 10, Prayer of Healing 5 (Ahn'Qiraj books, T). The model had them;
+  the 5-minute weights do not change without them. Bar at 60: Greater Heal 2 and 4, Renew 7 and 9, Flash Heal 7, Prayer
+  of Healing 4.
+- **Inner Focus**: the cooldown starts when the buff is spent (wowsims EV-0346, 4,333 recasts). Press it right before the
+  heal, early in the fight, never hold it.
+- The level-60 stat block behind section 12's weights is close to what raiders wear (485 / 270 / 312 assumed, about 492 /
+  273 / 325 from the most-worn set with buffs).
