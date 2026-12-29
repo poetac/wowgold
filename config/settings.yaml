@@ -182,7 +182,9 @@ capital:
   goals:
     leveling:
       target_level: 60
-      by: 2027-01-12          # Tuesday, the first raid week he can make (config/shopping.yaml need_by)
+      # No date (owner, Dec 29: "No rush to first raid"). It was 2027-01-12, the first raid week he could make. With no
+      # `by` the bar shows the date his pace reaches 60 and no on-track verdict. Set a date again once he has a raid night.
+      by: null
       # Counted in XP, not levels (wowgold/xp.py: Forever keeps Classic's table; level 59 takes 2.3x the XP of 40).
       # The date is the hours he plays at his XP an hour: his own, from the addon's XP samples, once they hold
       # `measured_min_hours` over `measured_min_days` (the bar config/measured_rates.yaml sets for a live line; Dec 17:
@@ -256,7 +258,9 @@ capital:
       # sums and no verdict on his pace or gold a day to find. `spare: true` would add what the supplies he holds
       # beyond his kits would sell for; off, they are his leveling stock.
       budget:
-        by: 2027-01-12
+        # A horizon for the order and sums, not a deadline (owner, Dec 29: "No rush to first raid"; was 2027-01-12).
+        # Feb 9 matches the raid shopping list's horizon (config/shopping.yaml). Move it to his first raid night.
+        by: 2027-02-09
         pressing: false
         spare: false
         lines:
@@ -278,9 +282,12 @@ capital:
     # Runecloth Belts to 253 any time (about 11g net when disenchanted), the rest (about 200g; 213g in all at Dec
     # 27 prices, owner's yes Dec 27, 2026) after the first raid week is paid for (the same study, section 7). The mage takes Tailoring only to Mooncloth (230, at level 35)
     # and waits until the priest is 60.
+    # Dec 29 (owner, Dec 28 5:38 pm Phoenix: "Enchanting to 300 is super attainable if we plan around next weeks
+    # mooncloth"): Enchanting is no longer held. 225-300 (about 70g: Artisan 5g, 132 Vision Dust, 218 Dream Dust,
+    # two formulas) is paid by the Mooncloth casts of Jan 1 and Jan 5; the 56 and 58 training (7g 11s) stays kept.
     professions_wait:
       until_level: 60
-      names: [Enchanting]
+      names: []
     # The profession switch, DONE Dec 24 (reserve goal tailoring230; Skinning was dropped Dec 23). Kept because the
     # coach and the income plan read the key. As planned: drop Skinning for Tailoring and train it to 230 for the
     # Mooncloth cooldown once this much gold is in hand. 40g (owner approved, Dec 14, PR 87): the 1-230 route buys about 70g of materials but in

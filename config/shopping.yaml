@@ -26,7 +26,10 @@
 lists:
   - id: raid-week-1
     name: First raid week
-    need_by: 2027-01-12          # Tuesday, the first of two raid nights that week
+    # Dec 29 (owner: "No rush to first raid"): Jan 12 is no longer a target. The date is a far horizon, not a raid
+    # night: the page keeps watching prices and says "buy now" only on a day a line is at its cheapest, with weeks
+    # to spare. Set it to the real first raid night once he has a group.
+    need_by: 2027-02-09
     # Dec 19 (research/studies/2026-12-19-gold-order.md): nothing from this list before the Tailoring switch. On
     # Dec 19 the page said "Buy now" for 28g of raid potions to a level 47 with 2g 59s, whose level 60 was forecast
     # for February. The switch pays for the kit (a Mooncloth nets about 42g); the kit does not pay for the switch.
@@ -34,10 +37,15 @@ lists:
     # Dec 25 (research/studies/2026-12-25-gold-to-raiding.md): the Tailoring switch is done, so the list now waits for
     # level 60 (`goal done level60`): the kit halved between Dec 16 and Dec 25 (10g 46s a night for the core) and
     # was still falling, and he was 53. Buy it the week of the first raid, not ahead.
-    after: level60
+    # Dec 29 (owner, at 55: "Let's keep an eye on raid potions early"): the list no longer waits for level 60. Every
+    # line is usable at 55 (Greater Mageblood and Greater Cleric's need 55; the rest 49 or less), so the page says
+    # "buy now" on a line the day it is at the cheapest the forecast sees before the list's date, and "wait" otherwise. Buy
+    # what is cheap, not the whole kit. `after` names a goal that is done (the gate this list had before Dec 25).
+    after: tailoring230
     # Source: the owner's document "Raid shopping list, bought cheap" (Dec 5, 2026). Holy priest. Per night: 4 Major
     # Mana Potion, 2 Greater Mageblood Elixir, 2 Dark Rune, 2 Sage's Tea, 1 Lesser Mana Oil. The quantities below are
-    # for the two nights. Flask of Distilled Wisdom is left out on purpose (about 28 gold each). No gear from the
+    # for the two nights. Flask of Distilled Wisdom is left out on purpose (about 28 gold each on Dec 5; 17g 40s to
+    # 19g 50s on Dec 28; owner, Dec 29: only if a guild requires one). No gear from the
     # auction house.
     # Dec 14 (owner: "add whatever potions people are actually using in the raids"): raid reports after the Dec 9
     # unlock (Blizzard's forums: healers "slamming mana pots and runes on CD and still OOMing"; "full consumes" called
@@ -66,6 +74,9 @@ lists:
       - {item: Greater Cleric's Elixir, qty: 4, group: extra, note: 2 a night}
       - {item: Elixir of the Mongoose, qty: 2, group: extra, note: 1 a night; +2% spell crit, the same crit as the Owl and Whale for about a quarter of the price}
       - {item: Major Healing Potion, qty: 2, group: extra, note: 1 a night for a bad pull}
+      # Dec 28: Elixir of Fortitude adds to Power Word: Fortitude (owner, in game); Greater Intellect stays off, since a
+      # raid's Arcane Brilliance wipes it (research/priest/buff-stacking.md).
+      - {item: Elixir of Fortitude, qty: 2, group: extra, note: 1 a night; +200 health that adds to Fortitude (you tested it)}
       - {item: Greater Nature Protection Potion, qty: 1, group: extra, note: "Barrow Deeps' spider bosses (poison); Hyjal's nature bosses"}
       - {item: Greater Frost Protection Potion, qty: 1, group: extra, note: Chillhowl's Blizzard (Barrow Deeps)}
       # Dec 25 (the min-max pass, notes-2026-12-25-minmax/07-raids.md, from boss guides: unchecked in a raid): one
@@ -74,7 +85,11 @@ lists:
       # he has Prayer of Fortitude 2 or Prayer of Spirit) and a second Fire potion a kill (Onyxia's line holds 3).
       - {item: Greater Arcane Protection Potion, qty: 1, group: extra, note: Amethrax's geode pulses (Barrow Deeps)}
       # once attuned for Onyxia (late January): its own date, so its own trip
-      - {item: Greater Fire Protection Potion, qty: 3, group: later, need_by: 2027-01-26, note: For Onyxia}
+      - {item: Greater Fire Protection Potion, qty: 3, group: later, need_by: 2027-02-23, note: For Onyxia}
+      # Dec 29 (owner: "it would be smart to have a couple flasks on hand eventually but low priority"): two flasks,
+      # not part of a night's kit. Its own far date, so it is its own trip and the page says "buy now" only on the
+      # cheapest day it sees; buy after class training, Enchanting and Tailoring are paid for.
+      - {item: Flask of Distilled Wisdom, qty: 2, group: someday, need_by: 2027-03-31, note: "Low priority: two on hand for a hard night, after training and professions are paid"}
       # named in the document, not on your auction house on Dec 5: watched until they are listed, then give them a qty.
       # Demonic Rune binds when picked up, so the page says it never comes to the house.
       - {item: Brilliant Mana Oil, group: watch}

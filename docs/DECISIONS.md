@@ -2122,3 +2122,89 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   bought, still shown in the kit check while he holds some). Greater Cleric's and Greater Mageblood already took over
   at 55. Crit stays the Mongoose (the level 55 Sages/Owl/Whale give the same crit aura for about 1.2g). Checked in game
   by the owner the same day: the Greater stacks with Power Word: Fortitude ("i tested that greater fortitude works").
+
+## 2026-12-28: one healing gear set, judged on boss fights
+- **Asked** (Andrew, Dec 28 2:40 am Phoenix): "i don't want to be swapping gear between 'this is good for bosses' and
+  'this is good for trash'. i just want the best overall gear (which will be the one based on boss fights)", start from
+  the published lists, and "i thought bad hat was pre raid BiS".
+- **Found**: ten Forever pre-raid lists agree slot for slot with our boss-fight math once cost is set aside; Bad Hat ties
+  the best heads; the night's "judge dungeon gear on healing first, mana lasts" rule was wrong (a 45-second all-out pull
+  empties his pool), and it produced two bad picks (Duskwoven Branch of Magic, Councillor's Pants of Healing).
+- **Changed**: `gear.py` has one profile, `boss` (Spirit 1.06, Intellect 0.63, mp5 2.00), at every level; the
+  `dungeon` profile (Spirit 0.25, Intellect 0.14) is gone. Path and evidence: `research/priest/preraid-path.md`.
+- **Undo**: revert the PR.
+
+## 2026-12-28: dungeon plan from 54 to pre-raid (research/priest/dungeon-plan-preraid.md)
+- **Why**: owner, Dec 28: "i only care about healing dungeons and getting pre raid". The pre-raid gear plan (PR 236)
+  said what to wear; this says which dungeon to run for it, how many runs each piece costs and when to stop.
+- **What changed**: a new research page and its scripts (`notes-2026-12-28-dungeon-plan/`), and the route's dungeon
+  order (`route-53-60.md`, Dec 28 section): Sunken Temple once (Embrace of the Wind Serpent is a 1.93% drop, not a
+  target), Blackrock Depths' deep half repeated, Lower Spire at 57-59, Blackmaw optional, Stratholme and Scholomance
+  added at 58-60. Reals needed: 200 (Serenity Field, Blessed Band), not 375.
+- **Sources**: Forever tooltips (drop chances), EG Link players' loot and the server's quest records, wowsims/forever.
+- **Undo**: revert the PR; no code or settings change.
+
+## Dec 29, 2026: protection potions on the leveling kit
+- **Asked** (owner): "We should add the protection pots to our list now since we can use them in dungeons".
+- **What changed**: Greater Fire (2), Nature, Frost and Arcane (1 each) Protection Potions are tier 3 lines from 48 in
+  both specs, so the refill list asks for them; the raid list's 3 Fire for Onyxia stay as they were. No `slot`: they
+  share the potion cooldown, which the kit check's potion row already reads from any potion. Prices house 114, Dec 28
+  23:16 UTC.
+
+## Dec 29, 2026: the raid list stops waiting for level 60
+- **Asked** (owner, at 55): "Let's keep an eye on raid potions early".
+- **What changed**: `raid-week-1` in config/shopping.yaml no longer waits for `level60` (its `after` is the done
+  Tailoring switch, the gate it had before Dec 25). The Shopping page now says "buy now" on a line on a day it is at
+  the cheapest the forecast sees before the list's date, instead of "Level 60 first". The same night (owner: "No rush to
+  first raid") the date moved from Jan 12 to Feb 9 (Onyxia's Fire line from Jan 26 to Feb 23): a far horizon for
+  watching prices, not a raid night. Flasks (owner, Dec 29): not part of a night's kit unless a guild requires one, but
+  "a couple flasks on hand eventually but low priority": two Flasks of Distilled Wisdom on their own far date (Mar 31,
+  group `someday`), about 17-20g each on Dec 28. Every line is usable at 55. The in-game
+  raid kit (config/consumables.yaml `raid`) still starts at 60, so his bag panel does not ask for the raid kit yet.
+
+## Dec 29, 2026: no date for the first raid
+- **Asked** (owner, Dec 28 5:45 pm Phoenix): "No rush to first raid". Raiding at 60 stays the goal; Jan 12 is no longer
+  a deadline.
+- **What changed**: `capital.goals.leveling.by` is empty (the level bar shows the date his pace reaches 60 and no
+  on-track verdict); the gold budget's `by` is a Feb 9 horizon, the same as the raid shopping list's (PR 245), not a
+  deadline; `config/raid_ready.yaml` `raid_start` is empty and the readiness lines name no raid week. The two
+  `scout_wagers.yaml` entries dated Jan 12 are left as they are (bets wait for his word). Set real dates once he has a
+  raid night.
+- **Also decided that evening** (his card answers, thread "Prioritize my WoW to-do list"): relaxed raid guild; Enchanting
+  to 300 before 60 if it fits, paid by the Jan 1 and Jan 5 Mooncloth; then 8 Mooncloth saved for Truefaith Vestments;
+  flasks only if a guild requires them; second spec decided at 60; PvP after raiding settles; on Glas no Leatherworking
+  or Blacksmithing (Engineering, then Alchemy kept with Tailoring); epic mount low priority; play plans only when he asks.
+## 2026-12-29: stock enchant and profession mats ahead of time
+- **Asked** (owner, Dec 28 5:14 pm Phoenix): collect the mats for the enchants on the gear he keeps mid/long term, so an
+  item gets its enchant the day it drops, and begin collecting the Tailoring and Enchanting mats and recipes to 300.
+  Also: the buddy's gear is checked on demand only (the daily scheduled task is off).
+- **Advice given** (a Claude Doc, his to edit): first the Insight formula (45 Favor, he has 90; about +48 Spirit
+  averaged on a boss, the best weapon enchant in reach) and one set of its mats, four Mystic Thick Armor Kits, the
+  bracer and cloak mats, and the Truefaith Vestments pattern (about 2g, listed daily). Then Runecloth Belts in batches
+  of 10, keeping the Dream Dust: the belts' disenchants (about 220 Dream Dust) cover Enchanting 267-300. Mooncloth keeps
+  selling now (it loses about 1.5% a day); the last 8 casts before Tailoring 295 are banked for Truefaith. Enchanting
+  still waits for 60 and the Tailoring Cuffs leg still waits for the first raid week (the gold plan); only the
+  stockpile starts now.
+- **Found**: Necklace - Healing Power takes 2 Large Radiant Shards on its Forever tooltip (README corrected);
+  Bracer - Lesser Healing Power's formula needs Gelkis Clan Honored (tooltip), so it is not a cheap pick.
+- **Undo**: revert the PR; no code or settings change.
+
+## 2026-12-29: Enchanting 225-300 now, paid by the Jan 1 and Jan 5 Mooncloth
+- **Asked** (owner, Dec 28 5:38 pm Phoenix): "Enchanting to 300 is super attainable if we plan around next weeks
+  mooncloth". `capital.goals.professions_wait` no longer holds Enchanting until 60.
+- **Plan**: the Jan 1 cast (ready 10:15 am Phoenix) pays Artisan (Annora, Uldaman, 5g), the two formulas and 132 Vision
+  Dust (225-267); the Jan 5 cast (ready 9:15 am) pays the 218 Dream Dust (267-300). About 70g against about 62g
+  net from the two casts plus his free gold; the 56 and 58 training (7g 11s) stays kept. Dream Dust is bought, not made
+  from Runecloth Belts: the belts need about 97g of cash first and stay on the Tailoring budget.
+- **Then** (owner's pick on a card, Dec 28 5:47 pm Phoenix, "Save 8 for Truefaith"; and "No rush to first raid"): the
+  next eight casts (Jan 9 to Feb 6) are banked for Truefaith Vestments, not sold. Without Mooncloth sales that month,
+  questing and dungeon gold pays 16 Felcloth (about 26g), level 60 training (10g 08s), Tailoring 232-295 (about 150g net)
+  and the robe's other mats (about 16g 60s). The Dec 29 advice to keep selling and bank only near 295 is replaced.
+- **Then** (owner's pick, Dec 28 5:58 pm, "Make 4, buy 4"; replaces banking all eight): casts Jan 9-21 are kept,
+  four Mooncloth are bought at Tailoring 285 (the price falls about 1.5% a day), and the casts from Jan 25 are sold to
+  pay for Tailoring 232-295. Truefaith binds on pickup and is priest-only (Forever tooltip, Dec 29).
+- **Then** (owner, Dec 28 6:08 pm; replaces "make 4, buy 4"): sell every cast and keep a Truefaith fund from each sale
+  (20g from Jan 9-25, 15g from Jan 29-Feb 10: 160g), then buy all 8 at Tailoring 285. At -1.5% a day from 40g, eight cost
+  about 155g in mid-February. Safeguard: if Mooncloth is dearer than a week earlier on two weekly checks running, buy
+  from the fund at once. The casts leave about 37g for Tailoring through Feb 10; the rest comes from play gold.
+- **Undo**: put `names: [Enchanting]` back.

@@ -18,6 +18,8 @@ is unknown in Forever: do not fill it in from Classic.
 **The leveling route** from 53 to 60 (dungeon quests with their Forever XP and minimum levels, the pickup order, and the
 quest rewards worth taking, each from its tooltip) is in `route-53-60.md`. **Priest-only quests** (what each unlocks, which
 he has done, what is not in Forever yet) are in `class-quests.md` (Dec 26).
+**Which dungeon to run for which drop** from 54 to pre-raid (drop chances, runs per piece, quests to carry, when to stop,
+Reals, keys) is `dungeon-plan-preraid.md` (Dec 28).
 
 **Best in slot at 60** (every item he can wear, scored per raid zone on the game data of Dec 25, Holy and Shadow full
 sets, loot priority, trinkets by raid): `bis-60.md` (Dec 26). Raid items were upgraded around Dec 15: tooltips and guides
@@ -32,9 +34,10 @@ from before then show the old numbers.
 | Spiritual Guidance: 25% of Spirit as healing, **8%** as spell damage (not 25% for both, as our older notes said) | T (spell 14901) |
 | Meditation: 50% of mana regeneration while casting. Spirit Tap: +100% Spirit for 15 s after a kill that gives XP, and 50% regeneration while casting for that time; a target dying under Vampiric Embrace also triggers it | T |
 | Shadowform: +10% Shadow damage, Shadow spells cost 50% less, Shadow crits hit twice as hard, 15% less physical damage, no healing spells | T |
+| **All stacking in one table: `buff-stacking.md` (Dec 28: his tests, a raid log, Blizzard's camp hotfix); it wins over the rows below.** | |
 | Elixirs: the game files hold no stacking table. An elixir's kind is the first aura of its spell, one elixir per kind, and each stat counts once at the strongest amount (healing, mana regeneration, Intellect, Spirit, armor, max health, spell damage, each school's damage, the 2% crit). No battle/guardian split | B-sim (simulator ruling R-0054 and EV-0185: in-game reads, no combat log) |
 | Only three class buffs overwrite an elixir's stat: Arcane Intellect, Divine Spirit and Power Word: Fortitude (Stamina only). Mark of the Wild, Inner Fire, food, flasks, oils and camp buffs stack. The second effect (the 2% crit) still counts. At 53 the buff ranks are: Arcane Intellect +22 from a mage of 42-55 and +31 from 56 on, his Divine Spirit +33, Fortitude +56, Inner Fire 1,170 armor (game data); whether a +25 Intellect elixir adds 3 over a rank 4 Arcane Intellect is unknown. Dec 28, his client: cancelling Elixir of the Sages under Divine Spirit left his Spirit unchanged | B-sim for the rule, OWN for Divine Spirit over Sages (Dec 28), game data for the ranks |
-| Elixir of Fortitude raises max health, not Stamina, so Power Word: Fortitude should not cancel it | T for the wording; B-sim for the stacking (Fortitude overwrites Stamina only); untested in game |
+| Elixir of Fortitude raises max health, not Stamina, and adds to Power Word: Fortitude | T for the wording; OWN (his in-game test, Dec 28) |
 | Elixir of Greater Defense (+450 armor) works beside Inner Fire | OWN (his in-game test, Dec 25) |
 | One Well Fed. The teas and smoothies are drinks that also give Well Fed, so they replace a food buff. The +5% kill XP is a separate buff (Well Fed XP Boost, spell 1243969); the tooltips of Sage's Tea and Lobster Stew both carry its line (read Dec 26); other foods are unchecked | T |
 | Food, alcohol and Blasted Lands buffs do stack with class buffs | B |
@@ -176,8 +179,8 @@ Honored for its last stage: `research/endgame/README.md`); the free route is dun
 
 - He is at Enchanting 225/225 with a Runed Truesilver Rod; Artisan is Annora in Uldaman (5g). He knows few useful
   formulas beyond Bracer Greater Spirit and Boots Minor Speed, both already on.
-- Read (T): Necklace Spell Power +6 (Truesilver rod), Necklace Healing Power +11 / +4 (5 Large Radiant Shards, not 2
-  as `config/gear.yaml` says), Boots Speed 8%, Weapon Insight (chance on cast: +100% Spirit for 10 s; Runed Silver Rod,
+- Read (T): Necklace Spell Power +6 (Truesilver rod), Necklace Healing Power +11 / +4 (2 Large Radiant Shards on the
+  Forever tooltip read Dec 29, 2026; an earlier read said 5), Boots Speed 8%, Weapon Insight (chance on cast: +100% Spirit for 10 s; Runed Silver Rod,
   skill 140; formula from the Merchant's Favor vendor), Bracer Greater Spellpower +16 and 2H Mighty Spell Power +55
   (both Runed Arcanite Rod, about 103g of materials), Gloves Minor Haste +1% attack and casting speed (250).
 - Chest enchants at 60: pay another enchanter (the Greater Stats formula is 390g on our house).
@@ -198,7 +201,8 @@ Honored for its last stage: `research/endgame/README.md`); the free route is dun
   of Mending before the pull; no Renew before the tank has the pack; Fear Ward on the tank and Will of the Forsaken
   for himself; wand between heals.
 - **Stat priority for healing**: four guides give four orders and none shows its working. Ours is the script
-  `/mnt/project-files/analysis/priest-stat-weights.py` (in `gear.py` as two profiles): when mana lasts the fight,
+  `/mnt/project-files/analysis/priest-stat-weights.py` (in `gear.py`, since Dec 28 one boss-fight profile: see
+  `preraid-path.md`): when mana lasts the fight,
   healing 1, Spirit 0.25; when it runs out, Spirit 2.0, Intellect 1.6, 1 mp5 5.7. (Superseded: section 11's weights
   on his own unbuffed stats.)
 - **Shadow questing**: Shield, Mind Blast, Shadow Word: Pain, Devouring Plague on a tough mob, Mind Flay to the end

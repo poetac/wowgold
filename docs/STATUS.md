@@ -73,8 +73,18 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-Open after his Dec 28 2:32 am message (not covered by it; their own threads and the usual rules): 233 (which buffs
-add and which cancel for the healing priest) and 234 (a STATUS note).
+Merged Dec 29: 247 (no date for the first raid, his "No rush to first raid"; dungeon rerun limit 3 to 5 runs).
+Open after his Dec 28 3:03 pm message (not covered by it; its own thread and the usual rules): 240 (Greater
+Fortitude: stacking checked in game).
+243 (his Dec 28 asks: stock enchant and profession mats; Enchanting no longer held until 60, settings
+`professions_wait`; the necklace shard count). Gold-plan change on his word; merges once he has seen it.
+
+Merged Dec 28 evening on his word ("install all updates after you merge any open changes", 3:03 pm Phoenix), each
+brought up to date with main and the full suite run on the result: 238 first (Rumsey Rum Black Label on the regular
+kit, addon 0.16.1; main's Goblin Ledger matches addon-test/GoblinLedger-0.16.1-test-build.zip file for file), then
+233 (which buffs add and which cancel; its conflict with 238 in config/consumables.yaml kept 238's rum and Greater
+Fortitude lines and 233's Arcane Intellect note), 236 (pre-raid healing path) and 237 (dungeon plan 54 to
+pre-raid). 234 was closed by its own thread.
 
 Merged Dec 28 on his word ("permission to merge any open work and continue working through the night", 2:32 am
 Phoenix), each brought up to date with main and the full suite run on the result: the addon stack 227 (consumables

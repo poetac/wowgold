@@ -123,7 +123,7 @@ facts:
     checked: 2026-12-16
   - id: flasks
     plan: raid_kit
-    fact: "Flasks work only in the Hyjal raids and take a third fewer herbs (Dec 11); Distilled Wisdom is left out of the kit (about 28g)"
+    fact: "Flasks work only in the Hyjal raids and take a third fewer herbs (Dec 11); Distilled Wisdom is left out of the kit (17-20g on Dec 28; owner, Dec 29: only if a guild requires one)"
     status: confirmed
     source: https://us.forums.blizzard.com/en/wow/t/2447585
     terms: ["flasks?", "distilled wisdom", "gromsblood", "stonescale oil"]
