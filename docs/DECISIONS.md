@@ -2161,3 +2161,16 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   "a couple flasks on hand eventually but low priority": two Flasks of Distilled Wisdom on their own far date (Mar 31,
   group `someday`), about 17-20g each on Dec 28. Every line is usable at 55. The in-game
   raid kit (config/consumables.yaml `raid`) still starts at 60, so his bag panel does not ask for the raid kit yet.
+
+## Dec 29, 2026: no date for the first raid
+- **Asked** (owner, Dec 28 5:45 pm Phoenix): "No rush to first raid". Raiding at 60 stays the goal; Jan 12 is no longer
+  a deadline.
+- **What changed**: `capital.goals.leveling.by` is empty (the level bar shows the date his pace reaches 60 and no
+  on-track verdict); the gold budget's `by` is a Feb 9 horizon, the same as the raid shopping list's (PR 245), not a
+  deadline; `config/raid_ready.yaml` `raid_start` is empty and the readiness lines name no raid week. The two
+  `scout_wagers.yaml` entries dated Jan 12 are left as they are (bets wait for his word). Set real dates once he has a
+  raid night.
+- **Also decided that evening** (his card answers, thread "Prioritize my WoW to-do list"): relaxed raid guild; Enchanting
+  to 300 before 60 if it fits, paid by the Jan 1 and Jan 5 Mooncloth; then 8 Mooncloth saved for Truefaith Vestments;
+  flasks only if a guild requires them; second spec decided at 60; PvP after raiding settles; on Glas no Leatherworking
+  or Blacksmithing (Engineering, then Alchemy kept with Tailoring); epic mount low priority; play plans only when he asks.

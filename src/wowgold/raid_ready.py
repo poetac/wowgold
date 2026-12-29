@@ -141,7 +141,7 @@ def lines(r: dict) -> list[str]:
     else:
         out.append(f"- Level {lv}: all three raids need {LEVEL_CAP}"
                    + (f"; at your pace about {_day(r['level60'])}" if r.get("level60") else "")
-                   + f", raid week {_day(r.get('raid_start'))}.")
+                   + (f", raid week {_day(r['raid_start'])}" if r.get("raid_start") else "") + ".")
     for raid in r["raids"]:
         head = f"- **{raid['name']}** ({raid['size']} players): {raid['gate']}."
         rep = raid.get("rep")
