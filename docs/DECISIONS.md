@@ -2179,4 +2179,8 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Then** (owner's pick, Dec 28 5:58 pm, "Make 4, buy 4"; replaces banking all eight): casts Jan 9-21 are kept,
   four Mooncloth are bought at Tailoring 285 (the price falls about 1.5% a day), and the casts from Jan 25 are sold to
   pay for Tailoring 232-295. Truefaith binds on pickup and is priest-only (Forever tooltip, Dec 29).
+- **Then** (owner, Dec 28 6:08 pm; replaces "make 4, buy 4"): sell every cast and keep a Truefaith fund from each sale
+  (20g from Jan 9-25, 15g from Jan 29-Feb 10: 160g), then buy all 8 at Tailoring 285. At -1.5% a day from 40g, eight cost
+  about 155g in mid-February. Safeguard: if Mooncloth is dearer than a week earlier on two weekly checks running, buy
+  from the fund at once. The casts leave about 37g for Tailoring through Feb 10; the rest comes from play gold.
 - **Undo**: put `names: [Enchanting]` back.
