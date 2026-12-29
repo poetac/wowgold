@@ -605,8 +605,8 @@ Mutanus): best done by Glas at 20-24 in groups, where those runs are also her le
 
 ## 14. Outside healing material read Dec 29 (`notes-2026-12-29-guides/README.md`)
 - **Trinkets**: Mindtap Talisman (DM, 56), Burst of Knowledge and Second Wind (both BRD, wearable now) beat Serenity Field
-  and the Royal Seal whenever mana runs out. At 55, Second Wind + Burst is about +9% over his two trinkets on a 3-minute
-  boss, +6.5% on 5 minutes (model). The three share a 10-second on-use lockout.
+  and the Royal Seal whenever mana runs out. At 55, Second Wind + Burst is +7.3% over his two trinkets on a 3-minute
+  boss, +5.2% on 5 minutes (model; order and figures in `preraid-path.md` section 6). The three share a 10-second on-use lockout.
 - **Raiding Holy priests** (5,305 with 5+ raid bosses, armory data Dec 29) wear most of his path: Bad Hat is their most
   worn head; Animated Chain, Robes of the Exalted, Fordring's Seal, Blessed Band, Gift + Penelope's Rose lead their slots.
 - **Not learnable yet**: Greater Heal 5, Renew 10, Prayer of Healing 5 (Ahn'Qiraj books, T). The model had them;

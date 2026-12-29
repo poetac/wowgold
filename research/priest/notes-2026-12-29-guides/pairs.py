@@ -1,4 +1,5 @@
-"""Trinket pairs against Serenity Field + Royal Seal at 60, and against his worn pair at 55 (Dec 29, 2026).
+"""Trinket pairs against Serenity Field + Royal Seal at 60 (Dec 29, 2026).
+Five casts inside Burst's 10 s, second uses counted in 8 minutes. At 55: ../preraid/trinket_pairs.py.
 Run: python pairs.py"""
 import trinkets as trink
 from trinkets import hm,tal,sc0,rows
@@ -30,11 +31,3 @@ if __name__=='__main__':
             h0,_=total(b,[short[x] for x in ('Serenity','Seal')],T); r.append('%+5.1f%%'%(100*(h/h0-1)))
         hb=total(b,[short[x] for x in p],300)[1]; hb0=total(b,[short[x] for x in ('Serenity','Seal')],300)[1]
         print('%-24s'%'+'.join(p),*r,' mana never matters %+5.1f%%'%(100*(hb/hb0-1)))
-  # his own sheet at 55 (the Dec 28 set without its trinkets, model/w.py), one mana potion, Prayer of Mending in use
-  T54=dict(hm.TALENTS_55,inner_focus=True,mental_agility=0.0,holy_spec=1.0)
-  S55=dict(level=55,heal=436.0,int=210.0,spirit=259.0,mp5=2.0,crit_extra=0.0,base_mana=997.0,base_crit=1.40,int_per_crit=52.4)
-  sc=dict(hm.SC_DUNGEON,potion=1200.0)
-  print("\n## at 55 on his own gear, against Blessed Prayer Beads + Theka's; fights of 60, 120, 180, 300 s")
-  for p in (('Beads','Serenity'),('Burst','Beads'),('SecondWind','Beads'),('SecondWind','Burst'),('SecondWind','Burst3')):
-    r=[total(S55,[short[x] for x in p],T,sc,T54)[0]/total(S55,[short[x] for x in ('Beads','Theka')],T,sc,T54)[0]-1 for T in (60,120,180,300)]
-    print('%-24s'%'+'.join(p),*('%+5.1f%%'%(100*x) for x in r))

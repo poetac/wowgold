@@ -60,10 +60,3 @@ Mindtap+Serenity          +4.7%  +3.6%  +2.2%  +3.2%  mana never matters  -1.1%
 Mindtap+SealCave          +5.2%  +4.4%  +3.3%  +4.3%  mana never matters  -0.9%
 Mindtap+Burst             +7.0%  +5.4%  +3.4%  +4.9%  mana never matters  -2.1%
 Mindtap+SecondWind        +6.6%  +5.1%  +3.1%  +3.4%  mana never matters  -1.4%
-
-## at 55 on his own gear, against Blessed Prayer Beads + Theka's; fights of 60, 120, 180, 300 s
-Beads+Serenity            +1.8%  +1.2%  +0.9%  +0.6%
-Burst+Beads               +8.4%  +6.3%  +5.1%  +3.6%
-SecondWind+Beads          +7.2%  +5.0%  +3.7%  +2.3%
-SecondWind+Burst         +15.4% +11.6%  +9.4%  +6.5%
-SecondWind+Burst3        +12.2%  +9.3%  +7.5%  +5.3%

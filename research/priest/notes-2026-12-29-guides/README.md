@@ -27,7 +27,8 @@ independent run that agrees with it. Tooltips (T):
 
 These three mana trinkets share a 10-second on-use lockout in the simulator's data; Serenity Field is separate.
 
-More healing than the pair Serenity Field + Royal Seal at 60 (M, one mana potion or more, mana runs out):
+More healing than the pair Serenity Field + Royal Seal at 60 (M, mana runs out; five casts
+inside Burst's 10 seconds, second uses counted in 8 minutes):
 | Pair | 2 min | 3 min | 5 min | 8 min | mana never runs out |
 |---|---|---|---|---|---|
 | Mindtap + Burst | +7.2% | +5.7% | +3.6% | +5.1% | -2.1% |
@@ -35,10 +36,12 @@ More healing than the pair Serenity Field + Royal Seal at 60 (M, one mana potion
 | Mindtap + Royal Seal in caves | +5.3% | +4.6% | +3.5% | +4.5% | -0.9% |
 | Second Wind + Burst | +5.0% | +3.9% | +2.4% | +2.3% | -1.3% |
 
-**At 55 on his own gear**, against Blessed Prayer Beads + Theka's Last Breath, for 1 / 2 / 3 / 5 minutes of healing as
-hard as his mana allows: Burst for Theka's +8.4 / +6.3 / +5.1 / +3.6%; Second Wind + Burst +15.4 / +11.6 / +9.4 /
-+6.5%. Easy pulls that never empty his mana gain nothing. Burst is counted with five casts in its 10 seconds; three
-casts give about three quarters of its gain.
+**At 55 on his own gear**, against the Blessed Prayer Beads + Theka's Last Breath he wears, for 2 / 3 / 5 minutes: Second
+Wind + Burst +9.1 / +7.3 / +5.2%; Burst for Theka's +5.2 / +4.2 / +3.0%. These are the settled figures of
+`../preraid-path.md` section 6 (`../preraid/trinket_pairs.py`, PR 251): four Burst casts in its 10 seconds, and the heal on
+the Beads' own use counted, both of which this note's first run got wrong. The order is settled there too: Mindtap, Burst,
+Second Wind (a tie with Burst in fights of 2 minutes or less), then Dormant Heart and Royal Seal in caves about level, Serenity
+Field, Royal Seal elsewhere, Beads, Theka's. Easy pulls that never empty his mana gain nothing.
 
 **How to press them** (arithmetic): Mindtap when about 2,200 mana is missing (1,250 back, and the Intellect loss takes
 about 990 off the maximum), Second Wind when 630 is missing, Burst just before several heals in a row.
