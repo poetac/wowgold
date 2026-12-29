@@ -78,7 +78,7 @@ Open after his Dec 28 3:03 pm message (not covered by it; its own thread and the
 Fortitude: stacking checked in game).
 243 (his Dec 28 asks: stock enchant and profession mats; Enchanting no longer held until 60, settings
 `professions_wait`; the necklace shard count). Gold-plan change on his word; merges once he has seen it.
-PRNUM (docs only: healing guides, raider gear and book-only ranks read Dec 29; 24-hour veto ends Dec 30, VEND
+250 (docs only: healing guides, raider gear and book-only ranks read Dec 29; 24-hour veto ends Dec 30, 12:45 pm
 Phoenix, then it merges).
 
 Merged Dec 28 evening on his word ("install all updates after you merge any open changes", 3:03 pm Phoenix), each
