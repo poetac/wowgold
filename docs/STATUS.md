@@ -75,6 +75,8 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
 ## Open pull requests (keep this list true)
 Open after his Dec 28 3:03 pm message (not covered by it; its own thread and the usual rules): 240 (Greater
 Fortitude: stacking checked in game).
+Opened Dec 29 (docs only, 24-hour veto ends Dec 29 ~5:30 pm Phoenix): the three gear sets, Holy, Shadow and PvP
+(`research/priest/three-sets.md`).
 
 Merged Dec 28 evening on his word ("install all updates after you merge any open changes", 3:03 pm Phoenix), each
 brought up to date with main and the full suite run on the result: 238 first (Rumsey Rum Black Label on the regular
