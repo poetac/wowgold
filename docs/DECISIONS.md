@@ -2174,3 +2174,37 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   to 300 before 60 if it fits, paid by the Jan 1 and Jan 5 Mooncloth; then 8 Mooncloth saved for Truefaith Vestments;
   flasks only if a guild requires them; second spec decided at 60; PvP after raiding settles; on Glas no Leatherworking
   or Blacksmithing (Engineering, then Alchemy kept with Tailoring); epic mount low priority; play plans only when he asks.
+## 2026-12-29: stock enchant and profession mats ahead of time
+- **Asked** (owner, Dec 28 5:14 pm Phoenix): collect the mats for the enchants on the gear he keeps mid/long term, so an
+  item gets its enchant the day it drops, and begin collecting the Tailoring and Enchanting mats and recipes to 300.
+  Also: the buddy's gear is checked on demand only (the daily scheduled task is off).
+- **Advice given** (a Claude Doc, his to edit): first the Insight formula (45 Favor, he has 90; about +48 Spirit
+  averaged on a boss, the best weapon enchant in reach) and one set of its mats, four Mystic Thick Armor Kits, the
+  bracer and cloak mats, and the Truefaith Vestments pattern (about 2g, listed daily). Then Runecloth Belts in batches
+  of 10, keeping the Dream Dust: the belts' disenchants (about 220 Dream Dust) cover Enchanting 267-300. Mooncloth keeps
+  selling now (it loses about 1.5% a day); the last 8 casts before Tailoring 295 are banked for Truefaith. Enchanting
+  still waits for 60 and the Tailoring Cuffs leg still waits for the first raid week (the gold plan); only the
+  stockpile starts now.
+- **Found**: Necklace - Healing Power takes 2 Large Radiant Shards on its Forever tooltip (README corrected);
+  Bracer - Lesser Healing Power's formula needs Gelkis Clan Honored (tooltip), so it is not a cheap pick.
+- **Undo**: revert the PR; no code or settings change.
+
+## 2026-12-29: Enchanting 225-300 now, paid by the Jan 1 and Jan 5 Mooncloth
+- **Asked** (owner, Dec 28 5:38 pm Phoenix): "Enchanting to 300 is super attainable if we plan around next weeks
+  mooncloth". `capital.goals.professions_wait` no longer holds Enchanting until 60.
+- **Plan**: the Jan 1 cast (ready 10:15 am Phoenix) pays Artisan (Annora, Uldaman, 5g), the two formulas and 132 Vision
+  Dust (225-267); the Jan 5 cast (ready 9:15 am) pays the 218 Dream Dust (267-300). About 70g against about 62g
+  net from the two casts plus his free gold; the 56 and 58 training (7g 11s) stays kept. Dream Dust is bought, not made
+  from Runecloth Belts: the belts need about 97g of cash first and stay on the Tailoring budget.
+- **Then** (owner's pick on a card, Dec 28 5:47 pm Phoenix, "Save 8 for Truefaith"; and "No rush to first raid"): the
+  next eight casts (Jan 9 to Feb 6) are banked for Truefaith Vestments, not sold. Without Mooncloth sales that month,
+  questing and dungeon gold pays 16 Felcloth (about 26g), level 60 training (10g 08s), Tailoring 232-295 (about 150g net)
+  and the robe's other mats (about 16g 60s). The Dec 29 advice to keep selling and bank only near 295 is replaced.
+- **Then** (owner's pick, Dec 28 5:58 pm, "Make 4, buy 4"; replaces banking all eight): casts Jan 9-21 are kept,
+  four Mooncloth are bought at Tailoring 285 (the price falls about 1.5% a day), and the casts from Jan 25 are sold to
+  pay for Tailoring 232-295. Truefaith binds on pickup and is priest-only (Forever tooltip, Dec 29).
+- **Then** (owner, Dec 28 6:08 pm; replaces "make 4, buy 4"): sell every cast and keep a Truefaith fund from each sale
+  (20g from Jan 9-25, 15g from Jan 29-Feb 10: 160g), then buy all 8 at Tailoring 285. At -1.5% a day from 40g, eight cost
+  about 155g in mid-February. Safeguard: if Mooncloth is dearer than a week earlier on two weekly checks running, buy
+  from the fund at once. The casts leave about 37g for Tailoring through Feb 10; the rest comes from play gold.
+- **Undo**: put `names: [Enchanting]` back.

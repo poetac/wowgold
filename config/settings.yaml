@@ -282,9 +282,12 @@ capital:
     # Runecloth Belts to 253 any time (about 11g net when disenchanted), the rest (about 200g; 213g in all at Dec
     # 27 prices, owner's yes Dec 27, 2026) after the first raid week is paid for (the same study, section 7). The mage takes Tailoring only to Mooncloth (230, at level 35)
     # and waits until the priest is 60.
+    # Dec 29 (owner, Dec 28 5:38 pm Phoenix: "Enchanting to 300 is super attainable if we plan around next weeks
+    # mooncloth"): Enchanting is no longer held. 225-300 (about 70g: Artisan 5g, 132 Vision Dust, 218 Dream Dust,
+    # two formulas) is paid by the Mooncloth casts of Jan 1 and Jan 5; the 56 and 58 training (7g 11s) stays kept.
     professions_wait:
       until_level: 60
-      names: [Enchanting]
+      names: []
     # The profession switch, DONE Dec 24 (reserve goal tailoring230; Skinning was dropped Dec 23). Kept because the
     # coach and the income plan read the key. As planned: drop Skinning for Tailoring and train it to 230 for the
     # Mooncloth cooldown once this much gold is in hand. 40g (owner approved, Dec 14, PR 87): the 1-230 route buys about 70g of materials but in

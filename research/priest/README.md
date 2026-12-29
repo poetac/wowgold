@@ -179,8 +179,8 @@ Honored for its last stage: `research/endgame/README.md`); the free route is dun
 
 - He is at Enchanting 225/225 with a Runed Truesilver Rod; Artisan is Annora in Uldaman (5g). He knows few useful
   formulas beyond Bracer Greater Spirit and Boots Minor Speed, both already on.
-- Read (T): Necklace Spell Power +6 (Truesilver rod), Necklace Healing Power +11 / +4 (5 Large Radiant Shards, not 2
-  as `config/gear.yaml` says), Boots Speed 8%, Weapon Insight (chance on cast: +100% Spirit for 10 s; Runed Silver Rod,
+- Read (T): Necklace Spell Power +6 (Truesilver rod), Necklace Healing Power +11 / +4 (2 Large Radiant Shards on the
+  Forever tooltip read Dec 29, 2026; an earlier read said 5), Boots Speed 8%, Weapon Insight (chance on cast: +100% Spirit for 10 s; Runed Silver Rod,
   skill 140; formula from the Merchant's Favor vendor), Bracer Greater Spellpower +16 and 2H Mighty Spell Power +55
   (both Runed Arcanite Rod, about 103g of materials), Gloves Minor Haste +1% attack and casting speed (250).
 - Chest enchants at 60: pay another enchanter (the Greater Stats formula is 390g on our house).
