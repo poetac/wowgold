@@ -107,6 +107,10 @@ kits:
       - {item: Elixir of the Mongoose, slot: elixir-crit, qty: 2, min: 1, from: 46, tier: 3, note: "Both specs. +2% crit to spells for an hour, about 31s: the same crit as the 1.2g Owl (game data)"}
       - {item: Sweetpaw Jam, slot: food, spec: shadow, qty: 15, min: 6, from: 55, tier: 3, note: "Questing in Hyjal. Well Fed, +5% kill XP, 15% run speed there. About 5s"}
       - {item: Camp Tent, qty: 6, min: 2, tier: 3, note: "Not yours to place (Leatherworking). Hand one to a leatherworker in your group: rested XP worth 10 min of play. About 2s"}
+      - {item: Greater Fire Protection Potion, qty: 2, min: 1, from: 48, tier: 3, note: "Both specs. Absorbs 1,950-3,250 fire, 2 min, about 80s. BRD, LBRS and UBRS fire bosses (Incendius, Magmus)"}
+      - {item: Greater Nature Protection Potion, qty: 1, min: 1, from: 48, tier: 3, note: "Both specs. Absorbs 1,950-3,250 nature, about 1g 16s. Acid Breath (ST dragons), Blackmaw and Alzzin's Wither"}
+      - {item: Greater Frost Protection Potion, qty: 1, min: 1, from: 48, tier: 3, note: "Both specs. Absorbs 1,950-3,250 frost, about 52s. Frost casters' volleys; Chillhowl's Blizzard"}
+      - {item: Greater Arcane Protection Potion, qty: 1, min: 1, from: 48, tier: 3, note: "Both specs. Absorbs 1,950-3,250 arcane, about 60s. Arcane Explosion packs; Amethrax's pulses"}
       # Probably don't need: use what you hold, do not restock.
       - {item: Elixir of Shadow Power, slot: elixir-shadow, spec: shadow, from: 40, tier: 4, note: "Shadow. +40 Shadow damage for an hour, about 50s: +1.2% XP an hour. Elites, dense camps. Counts beside an Arcane elixir"}
       - {item: Greater Arcane Elixir, slot: elixir-spell, spec: shadow, from: 47, tier: 4, note: "Shadow. +35 spell damage for an hour, about 82s: about +1.1% XP an hour"}
