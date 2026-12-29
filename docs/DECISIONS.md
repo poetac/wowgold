@@ -2176,4 +2176,7 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   next eight casts (Jan 9 to Feb 6) are banked for Truefaith Vestments, not sold. Without Mooncloth sales that month,
   questing and dungeon gold pays 16 Felcloth (about 26g), level 60 training (10g 08s), Tailoring 232-295 (about 150g net)
   and the robe's other mats (about 16g 60s). The Dec 29 advice to keep selling and bank only near 295 is replaced.
+- **Then** (owner's pick, Dec 28 5:58 pm, "Make 4, buy 4"; replaces banking all eight): casts Jan 9-21 are kept,
+  four Mooncloth are bought at Tailoring 285 (the price falls about 1.5% a day), and the casts from Jan 25 are sold to
+  pay for Tailoring 232-295. Truefaith binds on pickup and is priest-only (Forever tooltip, Dec 29).
 - **Undo**: put `names: [Enchanting]` back.
