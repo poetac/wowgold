@@ -73,7 +73,7 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-Open Dec 29: the no-date-for-the-first-raid config change (his own ask, "No rush to first raid"; merges when CI is green).
+Merged Dec 29: 247 (no date for the first raid, his "No rush to first raid"; dungeon rerun limit 3 to 5 runs).
 Open after his Dec 28 3:03 pm message (not covered by it; its own thread and the usual rules): 240 (Greater
 Fortitude: stacking checked in game).
 243 (his Dec 28 asks: stock enchant and profession mats; Enchanting no longer held until 60, settings
