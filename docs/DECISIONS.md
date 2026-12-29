@@ -2173,7 +2173,7 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   net from the two casts plus his free gold; the 56 and 58 training (7g 11s) stays kept. Dream Dust is bought, not made
   from Runecloth Belts: the belts need about 97g of cash first and stay on the Tailoring budget.
 - **Then** (owner's pick on a card, Dec 28 5:47 pm Phoenix, "Save 8 for Truefaith"; and "No rush to first raid"): the
-  next eight casts (Jan 9 to Feb 2) are banked for Truefaith Vestments, not sold. Without Mooncloth sales that month,
+  next eight casts (Jan 9 to Feb 6) are banked for Truefaith Vestments, not sold. Without Mooncloth sales that month,
   questing and dungeon gold pays 16 Felcloth (about 26g), level 60 training (10g 08s), Tailoring 232-295 (about 150g net)
   and the robe's other mats (about 16g 60s). The Dec 29 advice to keep selling and bank only near 295 is replaced.
 - **Undo**: put `names: [Enchanting]` back.
