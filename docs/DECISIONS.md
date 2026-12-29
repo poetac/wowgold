@@ -2158,3 +2158,12 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Found**: Necklace - Healing Power takes 2 Large Radiant Shards on its Forever tooltip (README corrected);
   Bracer - Lesser Healing Power's formula needs Gelkis Clan Honored (tooltip), so it is not a cheap pick.
 - **Undo**: revert the PR; no code or settings change.
+
+## 2026-12-29: Enchanting 225-300 now, paid by the Jan 1 and Jan 5 Mooncloth
+- **Asked** (owner, Dec 28 5:38 pm Phoenix): "Enchanting to 300 is super attainable if we plan around next weeks
+  mooncloth". `capital.goals.professions_wait` no longer holds Enchanting until 60.
+- **Plan**: the Jan 1 cast (ready 10:15 am Phoenix) pays Artisan (Annora, Uldaman, 5g), the two formulas and 132 Vision
+  Dust (225-267); the Jan 5 cast (ready about 6:15 am) pays the 218 Dream Dust (267-300). About 70g against about 62g
+  net from the two casts plus his free gold; the 56 and 58 training (7g 11s) stays kept. Dream Dust is bought, not made
+  from Runecloth Belts: the belts need about 97g of cash first and stay on the Tailoring budget.
+- **Undo**: put `names: [Enchanting]` back.
