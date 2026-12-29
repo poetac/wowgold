@@ -2143,3 +2143,18 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   added at 58-60. Reals needed: 200 (Serenity Field, Blessed Band), not 375.
 - **Sources**: Forever tooltips (drop chances), EG Link players' loot and the server's quest records, wowsims/forever.
 - **Undo**: revert the PR; no code or settings change.
+
+## 2026-12-29: stock enchant and profession mats ahead of time
+- **Asked** (owner, Dec 28 5:14 pm Phoenix): collect the mats for the enchants on the gear he keeps mid/long term, so an
+  item gets its enchant the day it drops, and begin collecting the Tailoring and Enchanting mats and recipes to 300.
+  Also: the buddy's gear is checked on demand only (the daily scheduled task is off).
+- **Advice given** (a Claude Doc, his to edit): first the Insight formula (45 Favor, he has 90; about +48 Spirit
+  averaged on a boss, the best weapon enchant in reach) and one set of its mats, four Mystic Thick Armor Kits, the
+  bracer and cloak mats, and the Truefaith Vestments pattern (about 2g, listed daily). Then Runecloth Belts in batches
+  of 10, keeping the Dream Dust: the belts' disenchants (about 220 Dream Dust) cover Enchanting 267-300. Mooncloth keeps
+  selling now (it loses about 1.5% a day); the last 8 casts before Tailoring 295 are banked for Truefaith. Enchanting
+  still waits for 60 and the Tailoring Cuffs leg still waits for the first raid week (the gold plan); only the
+  stockpile starts now.
+- **Found**: Necklace - Healing Power takes 2 Large Radiant Shards on its Forever tooltip (README corrected);
+  Bracer - Lesser Healing Power's formula needs Gelkis Clan Honored (tooltip), so it is not a cheap pick.
+- **Undo**: revert the PR; no code or settings change.
