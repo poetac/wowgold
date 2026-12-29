@@ -44,7 +44,8 @@ lists:
     after: tailoring230
     # Source: the owner's document "Raid shopping list, bought cheap" (Dec 5, 2026). Holy priest. Per night: 4 Major
     # Mana Potion, 2 Greater Mageblood Elixir, 2 Dark Rune, 2 Sage's Tea, 1 Lesser Mana Oil. The quantities below are
-    # for the two nights. Flask of Distilled Wisdom is left out on purpose (about 28 gold each). No gear from the
+    # for the two nights. Flask of Distilled Wisdom is left out on purpose (about 28 gold each on Dec 5; 17g 40s to
+    # 19g 50s on Dec 28; owner, Dec 29: only if a guild requires one). No gear from the
     # auction house.
     # Dec 14 (owner: "add whatever potions people are actually using in the raids"): raid reports after the Dec 9
     # unlock (Blizzard's forums: healers "slamming mana pots and runes on CD and still OOMing"; "full consumes" called
