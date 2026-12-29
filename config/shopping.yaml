@@ -86,6 +86,10 @@ lists:
       - {item: Greater Arcane Protection Potion, qty: 1, group: extra, note: Amethrax's geode pulses (Barrow Deeps)}
       # once attuned for Onyxia (late January): its own date, so its own trip
       - {item: Greater Fire Protection Potion, qty: 3, group: later, need_by: 2027-02-23, note: For Onyxia}
+      # Dec 29 (owner: "it would be smart to have a couple flasks on hand eventually but low priority"): two flasks,
+      # not part of a night's kit. Its own far date, so it is its own trip and the page says "buy now" only on the
+      # cheapest day it sees; buy after class training, Enchanting and Tailoring are paid for.
+      - {item: Flask of Distilled Wisdom, qty: 2, group: someday, need_by: 2027-03-31, note: "Low priority: two on hand for a hard night, after training and professions are paid"}
       # named in the document, not on your auction house on Dec 5: watched until they are listed, then give them a qty.
       # Demonic Rune binds when picked up, so the page says it never comes to the house.
       - {item: Brilliant Mana Oil, group: watch}
