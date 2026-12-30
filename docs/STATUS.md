@@ -57,6 +57,8 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
 
 ## Open pull requests (keep this list true)
 254 (are battlegrounds broken? opened Dec 30) is with its own thread.
+The Dec 30 patch check (`research/news/2026-12-30-patch-check.md`, docs only) merges Dec 31 after about 2:30 pm
+Phoenix unless he says no.
 
 Merged Dec 30, each after its 24-hour veto: 249 (DoubleZug's public pages read; no priest calculator is
 public), 250 (healing guides, raider gear, book-only ranks), 251 (trinkets scored, Reals cap 165), 253 (old plans brought in line with his Dec 28 answers). Merged Dec 28 and 29:
