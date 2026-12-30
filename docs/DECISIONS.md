@@ -2210,6 +2210,16 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   from the fund at once. The casts leave about 37g for Tailoring through Feb 10; the rest comes from play gold.
 - **Undo**: put `names: [Enchanting]` back.
 
+## 2026-12-30: Enchanting 300 by the oil route, on the Jan 1 and Jan 5 Mooncloth
+- **Asked** (owner, Dec 29): research and update what can be updated while he is away.
+- **Found**: the oil route to Enchanting 300 costs about 57g net against 61g (47g against 58g a day earlier, before Illusion
+  Dust jumped). The profession tool hid it because it counted the two oil formulas as a Silithus trip; both are sold on our
+  house. His Dec 28 late save (43g 88s) would have paid 225-275 before Jan 1, but by Dec 30 he held 12g 48s (armor kits,
+  consumables, a ring), so the timing goes back to both casts.
+- **What changed**: Lesser Mana Oil and Wizard Oil are `auction` recipes in `config/professions/enchanting.yaml`, so the
+  default plan uses them. The gold study's section 10 has the dated steps. His rules hold: 5g cushion on top of training money.
+- **Undo**: revert the PR.
+
 ## 2026-12-29: three gear sets, Holy, Shadow and PvP (research only)
 - **Asked** (Dec 28, 5:12 pm Phoenix): "maybe 3 sets: holy, shadow dps, PvP (not sure if I'll go shadow or disc or holy
   for PvP but the gear will need stam)". Answer in `research/priest/three-sets.md`.
@@ -2258,6 +2268,14 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Docs**: CLAUDE.md's plan section, STATUS, ROADMAP, FOREVER-SYSTEMS, the priest README and the Arcanite study's banner.
   Gold numbers were left to the gold plan.
 - **Undo**: revert the PR.
+
+## 2026-12-30: PvP this season is the Field of Honor chain only (owner's tap)
+Battleground queues and matchups rechecked (`research/endgame/notes-2026-12-30-pvp-queues.md`): Horde solo Arathi
+and Darkspear at 60 wait about an hour, the premade split is not working per players, and no fix is announced. Rank
+14 would be about 300-385 games before the season's end (about March, estimate) and rank resets then. Owner chose
+"Field of Honor chain only": at 60 the chain (three Legacy points, Greater Insignia at rank 2, about rank 6-7), solo
+Warsong and Alterac, Arathi/Darkspear weeks queued while doing other things or in a group. A real rank push is
+decided at the spring season refresh, if the queues are fixed by then.
 
 ### Dec 30: Stratholme and Scholomance quests are part of the dungeon plan
 The sweep of forums and guides (`research/priest/tricks-2026-12-30.md`) found the dungeon plan sent him to both for gear
