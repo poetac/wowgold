@@ -2268,3 +2268,11 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Docs**: CLAUDE.md's plan section, STATUS, ROADMAP, FOREVER-SYSTEMS, the priest README and the Arcanite study's banner.
   Gold numbers were left to the gold plan.
 - **Undo**: revert the PR.
+
+## 2026-12-30: PvP this season is the Field of Honor chain only (owner's tap)
+Battleground queues and matchups rechecked (`research/endgame/notes-2026-12-30-pvp-queues.md`): Horde solo Arathi
+and Darkspear at 60 wait about an hour, the premade split is not working per players, and no fix is announced. Rank
+14 would be about 300-385 games before the season's end (about March, estimate) and rank resets then. Owner chose
+"Field of Honor chain only": at 60 the chain (three Legacy points, Greater Insignia at rank 2, about rank 6-7), solo
+Warsong and Alterac, Arathi/Darkspear weeks queued while doing other things or in a group. A real rank push is
+decided at the spring season refresh, if the queues are fixed by then.

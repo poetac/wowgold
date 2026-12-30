@@ -64,6 +64,15 @@ public), 250 (healing guides, raider gear, book-only ranks), 251 (trinkets score
 enchant and profession mats; Enchanting no longer held until 60), 244 and 245 (protection potions, raid potions watched
 early), 246 (raid guilds for Mon, Thu and Sun nights), 247 (no date for the first raid; 3 to 5 runs for a wanted drop).
 
+Open Dec 30: 254 (docs only: battleground queues and matchups rechecked, `research/endgame/notes-2026-12-30-pvp-queues.md`;
+24-hour veto ends Dec 31 about 1:30 pm Phoenix).
+Merged Dec 29 (Phoenix): 242 (three gear sets, Holy, Shadow and PvP, `research/priest/three-sets.md`; after its
+24-hour veto), 247 (no date for the first raid, his "No rush to first raid"; dungeon rerun limit 3 to 5 runs).
+Open after his Dec 28 3:03 pm message (not covered by it; its own thread and the usual rules): 240 (Greater
+Fortitude: stacking checked in game).
+243 (his Dec 28 asks: stock enchant and profession mats; Enchanting no longer held until 60, settings
+`professions_wait`; the necklace shard count). Gold-plan change on his word; merges once he has seen it.
+
 Merged Dec 28 evening on his word ("install all updates after you merge any open changes", 3:03 pm Phoenix), each
 brought up to date with main and the full suite run on the result: 238 first (Rumsey Rum Black Label on the regular
 kit, addon 0.16.1; main's Goblin Ledger matches addon-test/GoblinLedger-0.16.1-test-build.zip file for file), then
