@@ -62,8 +62,8 @@ Merged Dec 30 on his tap ("Merge them now", 3:50 pm Phoenix), each brought up to
 run on the result: 254 (are battlegrounds broken? `research/endgame/notes-2026-12-30-pvp-queues.md`), 255 (patch
 check, `research/news/2026-12-30-patch-check.md`), 256 (gold and profession tips), 257 (leveling and system tricks,
 `research/priest/tricks-2026-12-30.md`) and 258 (priest forum pass: Weapon - Insight on hold, a shield build, Mending
-clashes; the talent reset in it is not planned). Also merged Dec 30: 252 (Enchanting to 300 by the oil route, on his
-word), 249, 250, 251 and 253 (after their 24-hour veto). Merged Dec 28 and 29: 240, 242 (three gear sets), 243 (stock
+clashes; the talent reset in it is not planned). Also merged Dec 30: 252 (Enchanting to 300 by the oil route), and
+249, 250, 251 and 253 (after their 24-hour veto). Merged Dec 28 and 29: 240, 242 (three gear sets), 243 (stock
 enchant and profession mats), 244 and 245 (protection and raid potions), 246 (raid guilds), 247 (no date for the
 first raid).
 
