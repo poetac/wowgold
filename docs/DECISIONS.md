@@ -2120,8 +2120,8 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **What changed**: Elixir of Greater Fortitude (250335, +400 health, level 55, about 35s Dec 28) replaces Elixir of
   Fortitude from 55; Cleric's Elixir, Lesser Mageblood and Elixir of Fortitude stay from 55 as tier 4 lines (never
   bought, still shown in the kit check while he holds some). Greater Cleric's and Greater Mageblood already took over
-  at 55. Crit stays the Mongoose (the level 55 Sages/Owl/Whale give the same crit aura for about 1.2g). Unchecked: that
-  the Greater stacks with Power Word: Fortitude as the 200 one did.
+  at 55. Crit stays the Mongoose (the level 55 Sages/Owl/Whale give the same crit aura for about 1.2g). Checked in game
+  by the owner the same day: the Greater stacks with Power Word: Fortitude ("i tested that greater fortitude works").
 
 ## 2026-12-28: one healing gear set, judged on boss fights
 - **Asked** (Andrew, Dec 28 2:40 am Phoenix): "i don't want to be swapping gear between 'this is good for bosses' and
@@ -2208,6 +2208,19 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   about 155g in mid-February. Safeguard: if Mooncloth is dearer than a week earlier on two weekly checks running, buy
   from the fund at once. The casts leave about 37g for Tailoring through Feb 10; the rest comes from play gold.
 - **Undo**: put `names: [Enchanting]` back.
+
+## 2026-12-29: three gear sets, Holy, Shadow and PvP (research only)
+- **Asked** (Dec 28, 5:12 pm Phoenix): "maybe 3 sets: holy, shadow dps, PvP (not sure if I'll go shadow or disc or holy
+  for PvP but the gear will need stam)". Answer in `research/priest/three-sets.md`.
+- **Holy**: unchanged (`preraid-path.md`). **Shadow**: a free pre-raid set from the dungeons on his route (7 Forever
+  guides agree on 7 pieces); buy nothing for Shadow; keep questing in the healing set until 60. **PvP**: gear as a healer
+  (Holy and Discipline wear the same pieces): his Holy set plus 8 Silken honor pieces, Battle Healer's Cloak, Greater
+  Insignia and Defiler's Talisman, about +3,100 health for -13% healing. Silken Mantle + Walkers first after the
+  Insignia: their 2-piece is also a raid upgrade.
+- **Found**: ConquestCapped's healer PvP weapon (Hammer of Divine Might) is a two-hand mace, which the game data does
+  not allow a priest. Jewel of the Guard Captain is gone from his records since the Prayer Beads went on.
+- **Sources**: Forever tooltips (29 items), wowsims/forever game data, guides named in the note.
+- **Undo**: revert the PR; no code or settings change.
 
 ## 2026-12-29: outside healing priest material read (research only)
 - **Asked** (owner, Dec 29): "please take time to research and update anything you can within the project". Written up in
