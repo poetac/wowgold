@@ -73,6 +73,7 @@ differ from this one (the level-60 date, the professions, the War Chest), this o
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
+Merged Dec 30: 250 (healing guides, raider gear and book-only ranks, docs only; after its 24-hour veto).
 Merged Dec 29 (Phoenix): 242 (three gear sets, Holy, Shadow and PvP, `research/priest/three-sets.md`; after its
 24-hour veto), 247 (no date for the first raid, his "No rush to first raid"; dungeon rerun limit 3 to 5 runs).
 Open after his Dec 28 3:03 pm message (not covered by it; its own thread and the usual rules): 240 (Greater
