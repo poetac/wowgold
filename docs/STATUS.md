@@ -56,31 +56,16 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
+None open (Dec 30, 4 pm Phoenix).
 
-The Dec 30 leveling and systems tricks sweep (`research/priest/tricks-2026-12-30.md`): docs only, merges after its
-24-hour veto ends Dec 31, 2:30 pm Phoenix, unless he says no.
-Waiting for his word: 252 (Enchanting to 300 by the oil route; it changes the gold plan).
-254 (are battlegrounds broken? opened Dec 30) is with its own thread.
-The Dec 30 patch check (`research/news/2026-12-30-patch-check.md`, docs only) merges Dec 31 after about 2:30 pm
-Phoenix unless he says no.
-
-258 (priest forum pass: Insight on hold, a shield build, Mending clashes; docs only) merges after its 24-hour veto,
-Dec 31 2:15 pm, unless he says no. The talent reset in it is not planned (Dec 30).
-
-Merged Dec 30, each after its 24-hour veto: 249 (DoubleZug's public pages read; no priest calculator is
-public), 250 (healing guides, raider gear, book-only ranks), 251 (trinkets scored, Reals cap 165), 253 (old plans brought in line with his Dec 28 answers). Merged Dec 28 and 29:
-240 (Greater Fortitude: stacking checked in game), 242 (three gear sets, `research/priest/three-sets.md`), 243 (stock
-enchant and profession mats; Enchanting no longer held until 60), 244 and 245 (protection potions, raid potions watched
-early), 246 (raid guilds for Mon, Thu and Sun nights), 247 (no date for the first raid; 3 to 5 runs for a wanted drop).
-
-Open Dec 30: 254 (docs only: battleground queues and matchups rechecked, `research/endgame/notes-2026-12-30-pvp-queues.md`;
-24-hour veto ends Dec 31 about 1:30 pm Phoenix).
-Merged Dec 29 (Phoenix): 242 (three gear sets, Holy, Shadow and PvP, `research/priest/three-sets.md`; after its
-24-hour veto), 247 (no date for the first raid, his "No rush to first raid"; dungeon rerun limit 3 to 5 runs).
-Open after his Dec 28 3:03 pm message (not covered by it; its own thread and the usual rules): 240 (Greater
-Fortitude: stacking checked in game).
-243 (his Dec 28 asks: stock enchant and profession mats; Enchanting no longer held until 60, settings
-`professions_wait`; the necklace shard count). Gold-plan change on his word; merges once he has seen it.
+Merged Dec 30 on his tap ("Merge them now", 3:50 pm Phoenix), each brought up to date with main and the full suite
+run on the result: 254 (are battlegrounds broken? `research/endgame/notes-2026-12-30-pvp-queues.md`), 255 (patch
+check, `research/news/2026-12-30-patch-check.md`), 256 (gold and profession tips), 257 (leveling and system tricks,
+`research/priest/tricks-2026-12-30.md`) and 258 (priest forum pass: Weapon - Insight on hold, a shield build, Mending
+clashes; the talent reset in it is not planned). Also merged Dec 30: 252 (Enchanting to 300 by the oil route, on his
+word), 249, 250, 251 and 253 (after their 24-hour veto). Merged Dec 28 and 29: 240, 242 (three gear sets), 243 (stock
+enchant and profession mats), 244 and 245 (protection and raid potions), 246 (raid guilds), 247 (no date for the
+first raid).
 
 Merged Dec 28 evening on his word ("install all updates after you merge any open changes", 3:03 pm Phoenix), each
 brought up to date with main and the full suite run on the result: 238 first (Rumsey Rum Black Label on the regular
