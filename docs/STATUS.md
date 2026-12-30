@@ -15,8 +15,8 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
 - **What changed on Dec 28** (his answers, DECISIONS.md, Dec 29): no raid deadline; Enchanting 225 to 300 before 60;
   every Mooncloth cast sold; Glas stays at about 20 with trades to 225 only; one healing set judged on boss fights;
   buddy gear on demand only; 5g kept in bags on top of training money.
-- **Enchanting to 300** before 60 (owner, Dec 28), around the Jan 1 and Jan 5 Mooncloth casts. The cheaper oil route
-  and its dates are PR 252, which waits for his word.
+- **Enchanting to 300** before 60 (owner, Dec 28) by the oil route, about 57g net at Dec 30 prices: the Jan 1 Mooncloth
+  pays 225 to 276, the Jan 5 one 276 to 300; training at 60 comes from the Jan 9 cast (gold study, section 10).
 - **Mooncloth**: the next casts are ready Jan 1, 10:15 am and Jan 5, 9:15 am Phoenix, then every 95 hours. The price
   falls about 1.5% a day.
 - **Legacy points**: 7 earned of 65, spent as Well Rested 5 and Talented 2. 16 is the cap a character can spend.
@@ -56,7 +56,6 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-Waiting for his word: 252 (Enchanting to 300 by the oil route; it changes the gold plan).
 254 (are battlegrounds broken? opened Dec 30) is with its own thread.
 
 Merged Dec 30, each after its 24-hour veto: 249 (DoubleZug's public pages read; no priest calculator is

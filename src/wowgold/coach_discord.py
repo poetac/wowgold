@@ -69,14 +69,18 @@ ENCHANT_STAGES: list[dict[str, Any]] = [
     {"to": 130, "note": "Journeyman at 50 (Undercity or Orgrimmar), Expert at 125 (Hgarth, Sun Rock Retreat)",
      "mats": [("Copper Rod", 1), ("Mote of Magic", 31), ("Simple Wood", 118), ("Lesser Magic Essence", 168),
               ("Silver Rod", 1), ("Strange Dust", 3), ("Shadowgem", 1)]},
-    {"to": 200, "note": "then Artisan from Annora in Uldaman",
+    {"to": 200, "note": "then on to 225",
      "mats": [("Soul Dust", 77), ("Golden Rod", 1), ("Iridescent Pearl", 1), ("Greater Astral Essence", 1)]},
-    {"to": 250, "note": "then on to 300 before level 60 (owner, Dec 28)",
-     "mats": [("Vision Dust", 59), ("Stranglethorn Seed", 34), ("Leaded Vial", 17), ("Truesilver Rod", 1),
+    # The guide's Vision Dust for 200 to 250 is left out here: from 225 our own route below counts it.
+    {"to": 225, "note": "then Artisan from Annora in Uldaman",
+     "mats": [("Stranglethorn Seed", 34), ("Leaded Vial", 17), ("Truesilver Rod", 1),
               ("Black Pearl", 1), ("Greater Mystic Essence", 1)]},
-    {"to": 300, "note": "keep your class training money first",
-     "mats": [("Dream Dust", 91), ("Purple Lotus", 37), ("Crystal Vial", 61), ("Illusion Dust", 72),
-              ("Firebloom", 48)]},
+    # 225 to 300 with bad luck allowed for (gold study, section 10): Gloves - Agility to 258, Lesser Mana Oil to
+    # 276, Wizard Oil to 294, Shield - Greater Stamina to 300.
+    {"to": 276, "note": "paid by the Jan 1 Mooncloth; train Artisan first (Annora, Uldaman)",
+     "mats": [("Vision Dust", 61), ("Dream Dust", 41), ("Purple Lotus", 41), ("Crystal Vial", 41)]},
+    {"to": 300, "note": "paid by the Jan 5 Mooncloth; keep your class training money first",
+     "mats": [("Illusion Dust", 70), ("Firebloom", 47), ("Crystal Vial", 23), ("Dream Dust", 65)]},
 ]
 
 CALL_WORDS = {hold_sell.SELL_DAILY: "sell it on every trip", hold_sell.SELL_WEEKLY: "sell it within the week"}
