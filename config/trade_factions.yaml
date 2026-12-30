@@ -101,7 +101,7 @@ receipt: {name: "Forged Delivery Receipt", favor: 15, rep: 50, needs: friendly,
 # the recipe needs; `standing` the trade faction's.
 favor_targets:
   - {name: "Enchant Weapon - Insight", favor: 45, standing: neutral, profession: Enchanting, skill: 140,
-     why: "chance on cast: +100% Spirit for 10 s; no standing needed, his cheapest useful Favor buy"}
+     why: "HOLD (Dec 30): players report heals no longer trigger it; was +100% Spirit for 10 s, no standing needed"}
   - {name: "Enchant Necklace - Healing Power", favor: 120, standing: friendly, profession: Enchanting, skill: 210,
      why: "+11 healing on the neck: no other source"}
   - {name: "Twisting Essence Jar", favor: 120, standing: friendly, profession: Enchanting, skill: 220,

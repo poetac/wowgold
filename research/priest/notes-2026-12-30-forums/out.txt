@@ -1,0 +1,6 @@
+56 dungeon, 18/31 vs plan   2 min: 1 shielded +2.1%, 2 shielded +5.9%, 3 shielded +9.7%, 6 shielded +14.3%
+56 dungeon, 18/31 vs plan   5 min: 1 shielded +3.2%, 2 shielded +8.1%, 3 shielded +9.0%, 6 shielded +5.1%
+58 dungeon, 18/33 vs plan   2 min: 1 shielded +2.9%, 2 shielded +6.7%, 3 shielded +10.5%, 6 shielded +14.8%
+58 dungeon, 18/33 vs plan   5 min: 1 shielded +3.5%, 2 shielded +8.3%, 3 shielded +9.2%, 6 shielded +5.5%
+60 raid, 18/33 vs 16/35     2 min: 1 shielded +1.1%, 2 shielded +3.8%, 3 shielded +6.5%, 6 shielded +14.7%
+60 raid, 18/33 vs 16/35     5 min: 1 shielded +1.5%, 2 shielded +5.1%, 3 shielded +8.8%, 6 shielded +14.3%

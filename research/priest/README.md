@@ -180,7 +180,7 @@ Honored for its last stage: `research/endgame/README.md`); the free route is dun
 - He is at Enchanting 225/225 with a Runed Truesilver Rod; Artisan is Annora in Uldaman (5g). He knows few useful
   formulas beyond Bracer Greater Spirit and Boots Minor Speed, both already on.
 - Read (T): Necklace Spell Power +6 (Truesilver rod), Necklace Healing Power +11 / +4 (2 Large Radiant Shards on the
-  Forever tooltip read Dec 29, 2026; an earlier read said 5), Boots Speed 8%, Weapon Insight (chance on cast: +100% Spirit for 10 s; Runed Silver Rod,
+  Forever tooltip read Dec 29, 2026; an earlier read said 5), Boots Speed 8%, Weapon Insight (**on hold Dec 30: heals reported not to trigger it, section 15**; chance on cast: +100% Spirit for 10 s; Runed Silver Rod,
   skill 140; formula from the Merchant's Favor vendor), Bracer Greater Spellpower +16 and 2H Mighty Spell Power +55
   (both Runed Arcanite Rod, about 103g of materials), Gloves Minor Haste +1% attack and casting speed (250).
 - Chest enchants at 60: pay another enchanter (the Greater Stats formula is 390g on our house).
@@ -571,7 +571,8 @@ checks this line first.
 - Shadow group 14/0/33: the Dec 26 build plus **Blackout 2** (2% stun a rank, unmodelled, under 0.5%): the same.
 - Points left: one a level at 55-58 (cap 51 at 58; 59 and 60 give none).
 
-**Order from here (no reset; section 12's model puts every choice here within 2%).**
+**Order from here (no reset; section 12's model puts every choice here within 2%).** Dec 30: a reset to 18/33/0 with Soul
+Warding models better if he shields two or more people (section 15); his choice.
 | Level | Holy group | Shadow group |
 |---|---|---|
 | 55 | Mental Agility 1 | Mental Agility 1 |
@@ -617,3 +618,14 @@ Mutanus): best done by Glas at 20-24 in groups, where those runs are also her le
   heal, early in the fight, never hold it.
 - The level-60 stat block behind section 12's weights is close to what raiders wear (485 / 270 / 312 assumed, about 492 /
   273 / 325 from the most-worn set with buffs).
+
+## 15. Forum pass, Dec 30 (`notes-2026-12-30-forums/README.md`; player reports there are unconfirmed)
+- **Weapon - Insight**: about 8 players report that heals stopped triggering it around Dec 8-10; it worked in November logs.
+  Do not spend the 45 Favor or the materials until it is fixed or tested.
+- **18/33/0 with Soul Warding and Prayer of Mending** models 6-8% above the no-reset plan in dungeons when two people are
+  shielded, 2-4% with one. It needs one Holy reset (a player says 1g; read it at the trainer). From level 56: 18/31/0.
+- **Two Holy priests' Mendings eat each other** on the same target (many reports): start on different targets.
+- **A stuck Mending** moves on with Rank 1 Lesser Heal; Renew does not move it (tooltip).
+- **Burst of Knowledge** takes its 150 off the cost before talents: use the 10 seconds for Greater Heal, Flash Heal or
+  Prayer of Healing. The trinket order is unchanged.
+- **Quest rewards** can be missing from the window: close and reopen it before accepting.

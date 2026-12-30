@@ -140,7 +140,7 @@ enchants:
   - name: Weapon - Insight
     effect: "chance on cast: +100% Spirit for 10 s"
     skill: 140
-    formula: "vendor, 45 Merchant's Favor"
+    formula: "vendor, 45 Merchant's Favor"   # Dec 30: on hold, heals reported not to trigger it (research/priest README section 15)
     reagents: {Strange Dust: 10, Large Glimmering Shard: 4, Greater Astral Essence: 4, Pyrite: 4, Frilled Lichen: 4}
   - name: Bracer - Lesser Healing Power
     effect: +16 healing
