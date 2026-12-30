@@ -1,0 +1,50 @@
+What the model casts with no trinket (share of the fight):
+  55 2m      394/s mana  1 mana = 4.19 healing; (idle) 47%, Greater Heal 1 38%, Prayer of Mending 2 15%
+  55 5m      307/s mana  1 mana = 4.19 healing; (idle) 65%, Greater Heal 1 20%, Prayer of Mending 2 15%
+  60 2m      523/s mana  1 mana = 4.20 healing; (idle) 42%, Greater Heal 2 33%, Prayer of Mending 3 15%, Renew 7 10%
+  60 5m      403/s mana  1 mana = 4.20 healing; (idle) 62%, Prayer of Mending 3 15%, Greater Heal 2 13%, Renew 7 10%
+  raid 5m    423/s mana  1 mana = 3.72 healing; (idle) 49%, Greater Heal 2 36%, Prayer of Mending 3 15%
+  raid 8m    407/s mana  1 mana = 3.72 healing; (idle) 52%, Greater Heal 2 33%, Prayer of Mending 3 15%
+
+Mana never runs out (raid): % more healing a second
+  Dormant Heart of the Mountain                  +1.72%
+  Royal Seal, cavernous area                     +1.12%
+  Royal Seal, elsewhere                          +0.95%
+  Serenity Field (125 Reals)                     +0.95%
+  Mindtap Talisman                               -0.13%
+  Burst of Knowledge                             +0.00%
+  Second Wind                                    +0.65%
+  Second Wind, mountainous area                  +0.65%
+  Theka's Last Breath (has it)                   +0.00%
+  Blessed Prayer Beads (has it)                  +0.48%
+  Jewel of the Guard Captain, elsewhere          +0.35%
+  Jewel of the Guard Captain, forest/grassland   +1.04%
+  Darkspear Voodoo Seal, elsewhere               +0.00%
+  Darkspear Voodoo Seal, forest/grassland        +0.00%
+  Darkmoon Card: Blue Dragon                     +0.30%
+
+Dormant Heart up 95% of the fight; % more healing than an empty slot
+                                                  55 2m    55 5m    60 2m    60 5m  raid 5m  raid 8m
+Second Wind, mountainous area                   +11.72%   +6.74%   +8.89%   +5.16%   +4.40%   +3.20%
+Mindtap Talisman                                +11.10%   +6.67%   +8.33%   +5.06%   +4.25%   +3.14%
+Burst of Knowledge                               +6.49%   +4.56%   +4.92%   +3.48%   +2.94%   +2.42%
+Royal Seal, cavernous area                       +3.44%   +4.05%   +2.66%   +3.12%   +2.93%   +2.98%
+Second Wind                                      +6.50%   +4.06%   +4.95%   +3.11%   +2.67%   +2.07%
+Darkspear Voodoo Seal, forest/grassland          +2.95%   +3.80%   +2.23%   +2.90%   +2.45%   +2.55%
+Darkmoon Card: Blue Dragon                       +2.76%   +3.61%   +2.05%   +2.72%   +2.29%   +2.36%
+Dormant Heart of the Mountain                    +3.20%   +3.41%   +2.55%   +2.70%   +2.85%   +2.88%
+Serenity Field (125 Reals)                       +2.54%   +2.27%   +1.99%   +1.78%   +1.70%   +1.62%
+Jewel of the Guard Captain, forest/grassland     +2.04%   +2.17%   +1.61%   +1.70%   +1.69%   +1.70%
+Royal Seal, elsewhere                            +1.87%   +1.99%   +1.48%   +1.56%   +1.52%   +1.54%
+Blessed Prayer Beads (has it)                    +2.46%   +1.79%   +1.87%   +1.37%   +1.23%   +1.04%
+Theka's Last Breath (has it)                     +1.18%   +1.52%   +0.89%   +1.16%   +0.98%   +1.02%
+Darkspear Voodoo Seal, elsewhere                 +0.98%   +1.27%   +0.74%   +0.97%   +0.82%   +0.85%
+Jewel of the Guard Captain, elsewhere            +0.70%   +0.75%   +0.54%   +0.57%   +0.49%   +0.49%
+
+Dormant Heart up 75% of the fight; % more healing than an empty slot
+                                                  55 2m    55 5m    60 2m    60 5m  raid 5m  raid 8m
+Dormant Heart of the Mountain                    +2.54%   +2.70%   +2.01%   +2.13%   +2.18%   +2.21%
+
+Dormant Heart up 50% of the fight; % more healing than an empty slot
+                                                  55 2m    55 5m    60 2m    60 5m  raid 5m  raid 8m
+Dormant Heart of the Mountain                    +1.70%   +1.81%   +1.34%   +1.42%   +1.36%   +1.37%

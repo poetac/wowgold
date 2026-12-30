@@ -2120,8 +2120,8 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **What changed**: Elixir of Greater Fortitude (250335, +400 health, level 55, about 35s Dec 28) replaces Elixir of
   Fortitude from 55; Cleric's Elixir, Lesser Mageblood and Elixir of Fortitude stay from 55 as tier 4 lines (never
   bought, still shown in the kit check while he holds some). Greater Cleric's and Greater Mageblood already took over
-  at 55. Crit stays the Mongoose (the level 55 Sages/Owl/Whale give the same crit aura for about 1.2g). Unchecked: that
-  the Greater stacks with Power Word: Fortitude as the 200 one did.
+  at 55. Crit stays the Mongoose (the level 55 Sages/Owl/Whale give the same crit aura for about 1.2g). Checked in game
+  by the owner the same day: the Greater stacks with Power Word: Fortitude ("i tested that greater fortitude works").
 
 ## 2026-12-28: one healing gear set, judged on boss fights
 - **Asked** (Andrew, Dec 28 2:40 am Phoenix): "i don't want to be swapping gear between 'this is good for bosses' and
@@ -2209,12 +2209,45 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   from the fund at once. The casts leave about 37g for Tailoring through Feb 10; the rest comes from play gold.
 - **Undo**: put `names: [Enchanting]` back.
 
-## 2026-12-29: Enchanting 300 by the oil route, on the Jan 1 Mooncloth
+## 2026-12-30: Enchanting 300 by the oil route, on the Jan 1 and Jan 5 Mooncloth
 - **Asked** (owner, Dec 29): research and update what can be updated while he is away.
-- **Found**: his Dec 28 late save holds 43g 88s (17g 72s when the evening's plans were made): 29g 77s of auction sales, a
-  one-time clear-out. The oil route to Enchanting 300 costs about 47g net against 58g; the profession tool hid it because
-  it counted the two oil formulas as a Silithus trip, and both are sold on our house.
+- **Found**: the oil route to Enchanting 300 costs about 57g net against 61g (47g against 58g a day earlier, before Illusion
+  Dust jumped). The profession tool hid it because it counted the two oil formulas as a Silithus trip; both are sold on our
+  house. His Dec 28 late save (43g 88s) would have paid 225-275 before Jan 1, but by Dec 30 he held 12g 48s (armor kits,
+  consumables, a ring), so the timing goes back to both casts.
 - **What changed**: Lesser Mana Oil and Wizard Oil are `auction` recipes in `config/professions/enchanting.yaml`, so the
-  default plan uses them. The gold study's section 10 has the dated steps: 225-275 from gold in hand, 275-300 from the Jan 1
-  Mooncloth, and the Jan 5 cast goes to training at 60 first. His rules hold: 5g cushion on top of training money.
+  default plan uses them. The gold study's section 10 has the dated steps. His rules hold: 5g cushion on top of training money.
 - **Undo**: revert the PR.
+
+## 2026-12-29: three gear sets, Holy, Shadow and PvP (research only)
+- **Asked** (Dec 28, 5:12 pm Phoenix): "maybe 3 sets: holy, shadow dps, PvP (not sure if I'll go shadow or disc or holy
+  for PvP but the gear will need stam)". Answer in `research/priest/three-sets.md`.
+- **Holy**: unchanged (`preraid-path.md`). **Shadow**: a free pre-raid set from the dungeons on his route (7 Forever
+  guides agree on 7 pieces); buy nothing for Shadow; keep questing in the healing set until 60. **PvP**: gear as a healer
+  (Holy and Discipline wear the same pieces): his Holy set plus 8 Silken honor pieces, Battle Healer's Cloak, Greater
+  Insignia and Defiler's Talisman, about +3,100 health for -13% healing. Silken Mantle + Walkers first after the
+  Insignia: their 2-piece is also a raid upgrade.
+- **Found**: ConquestCapped's healer PvP weapon (Hammer of Divine Might) is a two-hand mace, which the game data does
+  not allow a priest. Jewel of the Guard Captain is gone from his records since the Prayer Beads went on.
+- **Sources**: Forever tooltips (29 items), wowsims/forever game data, guides named in the note.
+- **Undo**: revert the PR; no code or settings change.
+
+## 2026-12-29: outside healing priest material read (research only)
+- **Asked** (owner, Dec 29): "please take time to research and update anything you can within the project". Written up in
+  `research/priest/notes-2026-12-29-guides/README.md`; the priest reference has it as section 14.
+- **Found**: on-use mana trinkets beat Serenity Field and the Royal Seal (an independent run of the trinket scores in the
+  gear path); his free path is close to what 5,305 raiding Holy priests wear; three top healing ranks our model used are
+  not learnable yet (weights unchanged); Inner Focus should be pressed right before the heal, never held.
+- **Unchanged**: talents, stat weights, consumable kit, gold plan.
+- **Undo**: revert the PR; no code or settings change.
+
+## 2026-12-29: open gear facts settled; Mindtap and Burst of Knowledge are the pre-raid trinkets
+- **Asked** (owner, Dec 29): research and update anything in the project while he is not playing.
+- **Found** (Forever tooltips, the server's quest records, players' loot records, his own synced records): the Reals cap is
+  165, not the 250 we told him, and Reals drop below 60. The Royal Seal quest takes only the book. The Dormant Heart
+  formula drops from Mother Smolderweb (16.4%) at Enchanting 265. Torch of Light needs Enchanting 300, drop place still
+  unknown. Desert Bloom Gloves are obtainable, but one step is a raid quest.
+- **Advice changed**: trinkets are scored with their effects on boss fights (`research/priest/preraid-path.md` section 6).
+  Dire Maul West becomes a wanted dungeon for Mindtap Talisman; Serenity Field and the Royal Seal book drop out of the
+  buys; the first 75 Reals go to Blessed Band of Light.
+- **Undo**: revert the PR; no forecasts, bets or gold goals change.

@@ -1,5 +1,8 @@
 # 03: Reals, Merchant's Favor and the weekly "In Demand" quest (Dec 25, 2026)
 
+**DEC 29 CORRECTION: the Reals cap is 165, not 250** (the currency 3469 tooltip and his synced currency window), and
+Reals drop below 60. Every "250" below is wrong.
+
 Grades: measured (his own records), T (Forever tooltip, client or simulator data read today), A (Blizzard post),
 B (Forever guides, with the count), C (one site or a player post), unknown.
 

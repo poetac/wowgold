@@ -24,7 +24,7 @@ quest records, which separate `items` (all given) from `choices` (pick one). Clo
 | Character level for Expert and Artisan ranks | **Journeyman 10, Expert 20, Artisan 35** for the crafting trades (gathering ranks have no level) | measured: players' trainer windows (Daryl Stack, Rogvar, Shurome, Hahrana Ironhide, Brikk Keencraft, Kaylaena Springwhisper all show Artisan at 35; every Expert at 20) | the mage notes called the 20 and 35 gates "guide-only" |
 | Enchant Cloak - Fire Resistance (+12, for Onyxia) | **A trainer recipe, not learned yet.** Hgarth (Sun Rock Retreat) teaches it at Enchanting 175 for 27s at Honored (30s elsewhere); it takes a Runed Golden Rod, a Lesser Mystic Essence and an Elemental Fire. His Dec 26 recipe list has Cloak - Resistance (+3 all) but not this one | measured (trainer windows; his sync); sourced (tooltip, spell 13657) | the raid playbook's open check "is it learned" |
 | Commander Gor'shak's prerequisite | Disharmony of Flame (3906) only. It is in his log, not handed in | measured (PR 211) | an older route line called it disputed |
-| Reals cap | **250** | sourced (the item's own row) | route and min-max notes asked "165 or 250" |
+| Reals cap | **165** (corrected Dec 29; this table said 250) | measured (his currency window; the currency's Forever tooltip "Total cap: 165"). 250 was the old item's row | route and min-max notes asked "165 or 250" |
 | Timbermaw Hold standing | **-3,125** (Hostile; 125 to Unfriendly) on Dec 26 | measured (his sync) | one note said about -3,300 |
 | Kill XP below his level | Z = 14 at 45 to 54, **15 at 55 to 59** | measured (players' records, PR 211) | the Dec 25 table said 15 at 50-54 and 16 at 55-59 (PR 211 corrects `leveling-xp-rules.md`) |
 | Mount Hyjal's size | 97 Horde quests, 377,800 quest XP with his 3%, about 600,000 with kills | measured (PR 211) | 93 quests / 370,000 (Dec 25), 120 quests / 438,000 (Dec 26), "160 quests" (all factions, Dec 25) |
@@ -50,7 +50,7 @@ quest records, which separate `items` (all given) from `choices` (pick one). Clo
    **2 Malleable Essence of Nature, 1 Nexus Crystal, 6 Large Brilliant Shards, 5 Lesser Eternal Essence**, binds when
    equipped, level 60, item level 65, +17 healing, +11 Spirit. At house 114 prices that is about 250g of materials:
    two essences at about 94g (PR 212's Dec 27 price), a Nexus Crystal about 49g, the shards about 12g, the
-   Eternal Essences about 5g (Dec 25 daily rows). Its skill level and where the formula comes from are still **unknown** (no trainer window has it).
+   Eternal Essences about 5g (Dec 25 daily rows). Its formula needs Enchanting 300 and binds on pickup (tooltip, Dec 29); where it drops is still **unknown**.
 5. **Class training at 60 is likely more than the budget's table** (measured, players' trainer windows). The table in
    `capital.goals.gold.budget` matches the windows at 54 (Power Word: Shield 9, 2g 25s at Honored), 56 (Flash Heal 7 and
    Renew 9, 4g 68s) and 58 (Greater Heal 4, 2g 43s). At 60 it counts two spells (5g 4s), but the windows list four
@@ -78,9 +78,8 @@ display-only change for a later code PR).
 
 ## 4. Still open (most useful first, for a level 53 priest heading to raids)
 1. The class trainer at 54: the real bill to 60 (section 2, item 5). In game, one minute.
-2. Do Undermine Reals drop from bosses below 60? His first Sunken Temple boss settles it; no player data found
-   (EG Link's loot has no Real).
-3. Torch of Light's skill and formula source (section 2, item 4).
+2. Settled Dec 29: Undermine Reals do drop below 60 (he holds 6 at level 55).
+3. Where Torch of Light's formula drops (section 2, item 4; skill 300 settled Dec 29).
 4. Will of the Forsaken on the Ravus and Darlissa charm, Kathris's mind control and Onyxia's roar (PR 208: spell data
    says no, no, yes).
 5. Whether the hourly dungeon cap is per account (PR 212; his one-minute test).

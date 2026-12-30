@@ -19,9 +19,9 @@ Warcraft Tavern's pages for the old 58-60 dungeons say they are based on the ori
 
 | Was believed | Now | Grade | Note |
 |---|---|---|---|
-| Reals cap 165 or 250 | **250** ("Unique (250), Max Stack: 250") | T | 03 |
+| Reals cap 165 or 250 | **165** (corrected Dec 29: the currency's tooltip and his own currency window; 250 was the old item's row) | T, measured | 03 |
 | A Real from each level 55+ dungeon boss, after the quest Show Me the Money! | A per-boss list, once a day per character: Sunken Temple 6, Blackrock Depths 11, Blackmaw Hold 7, Dire Maul East 5 / West 5 / North 3, Lower Spire 10, Upper Spire 6. The quest only asks him to bring one Real. Raid bosses pay none (C) | B (Method's table) | 03, 06 |
-| Bank 150 Reals before 60 | Whether a character below 60 loots Reals is **unknown**; if they do, about 60 by level 60 (estimate) | unknown | 03 |
+| Bank 150 Reals before 60 | They drop below 60 (he holds 6 at 55, sync Dec 29); about 60 by level 60 (estimate) | measured | 03 |
 | The weekly In Demand satchel gives Reals and gear | Gold and a material stack only, about 17g on average (three sources against Method) | B, C | 03 |
 | Three Waylaid Crates in his bags, about 170 Favor | He sold them on Dec 25. He has 90 Favor and needs three new crates. 87 Mageweave in hand makes two Expert Textiles crates | measured | 03 |
 | Tier 0.5: level 58, Argent Dawn Honored, about 220g | 220g is the fees alone. Whole chain about **496g** at Dec 24 house prices (3 Mooncloth are 129g of it). Honored gates only the last stage (Hallowed Brazier). Cost by stage: 20g, 142g, 360g, 496g | T + measured prices | 04 |
