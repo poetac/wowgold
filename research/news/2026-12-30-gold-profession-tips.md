@@ -59,3 +59,22 @@ raised supply, so a further fall is the likelier direction (a guess).
 - No XP-to-gold at 60 (EU forum, Dec 28, quoting Blizzard's Nov 10 post). Hyjal quests keep only their listed gold.
 - Runecloth Bag pattern resale (guides say +5g) is dead: 1.03g on 114 against 1g 20s at Qia.
 - Crafted wands, Arcane Salvagers and Enchanted Lutes to sell: 2s to 2g each on thin or slow sales, or a formula that binds. Skip.
+
+## Taldramir staff parts: not worth planning for (asked from PR 257)
+House 114, measured by item id. Shroud of Stars: 1 to 3 listed, cheapest 950g on Dec 24, 750g on Dec 30 (one at 600g on Dec 29).
+Wisplight Lantern: 1 to 4 listed, 999g on Dec 20, 701g on Dec 30.
+
+| Part | Main materials, Dec 30 | Left after the 5% cut at today's asking price |
+|---|---|---|
+| Shroud of Stars | 12 Mooncloth, 32 Bolt of Runecloth: about 488g | about 224g |
+| Wisplight Lantern | 12 Nexus Crystal, 8 Greater Eternal: about 586g | about 80g |
+
+- **Sales: none certain.** `sold_sure` is 0 on every day. Listings that vanish fit 8-hour posts running out and being reposted; the
+  600g Shroud was gone about 7 to 8 hours after it appeared, which fits a sale or an expiry.
+- **Demand is tiny**: a staff takes one of each part, and it starts from a bough seen in 3 of 266 raid caches (timesaver, Dec 24);
+  no finished staff was reported by Dec 29 (conquestcapped). Both unchecked.
+- **The price should fall**: the 1.60.2 test build cuts the 12 Mooncloth and 12 Nexus Crystal to 8 (guides reading the test
+  build; no live date). At today's prices that is about 160g and 187g less material, so a part made now could lose its margin.
+- **Cost to him**: 12 casts is 47 days of his only steady income, held for one unsold item, plus Tailoring 300 and two rare
+  dungeon drops a part (one to learn, one to craft).
+- Look again only if he is at 300 anyway, has both drops, 1.60.2 is live, and a sale can be shown.
