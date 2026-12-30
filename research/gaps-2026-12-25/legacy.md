@@ -80,7 +80,7 @@ The priest's 16 (3+2+3+2+1+5) and the mage's 15 are both legal orders of spendin
 Perks that touch gold or professions (all in the Professions tree)
 | Perk | Max, needs | Effect | Worth to him |
 |---|---|---|---|
-| Working Overtime | 5, 0 | skill-up chance from any tradeskill +4% a rank (20%) | only helps on yellow/green crafts; not priced (our Tailoring path cost is not split by colour) |
+| Working Overtime | 5, 0 | skill-up chance from any tradeskill +4% a rank (20%) | priced Dec 30: Tailoring 232-300 is 160g without it, 149g if it multiplies the chance (likelier), 83g if it adds 20 points; a player's 25 green crafts showed no effect. Not worth 5 points (`research/news/2026-12-30-gold-profession-tips.md`) |
 | Bountiful Harvest | 5, 0 | +20% a rank chance of Scarce materials from Mining, Herbalism, Skinning | none: he has no gathering skill |
 | Bartering | 2, 5 | vendor item prices -5% / -10% | 10% of what he buys from vendors (thread, vials, vendor recipes); "items", so trainer fees are not named |
 | Master Chef | 5, 5 | cooking: 10% a rank chance of an extra result | consumables only |
