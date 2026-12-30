@@ -119,22 +119,22 @@ Shadow tier pieces come from the same token, so each token buys one or the other
 
 ## Things this pass found
 - **Torch of Light is an Enchanting wand** (2 Malleable Essence of Nature, Nexus Crystal, 6 Large Brilliant Shards,
-  5 Lesser Eternal Essence; binds when equipped). It is the best healing wand in the game. Its skill level is not on
-  the tooltip: unchecked. Enchanting stays at 225 until 60 (his plan), so check this before then.
+  5 Lesser Eternal Essence; binds when equipped). It is the best healing wand in the game. Its formula
+  (279295) needs Enchanting 300 and binds on pickup (tooltip, Dec 29); no source read names where it drops.
 - **Lei of the Lifegiver and Tome of Shadow Force need Frostwolf Clan Exalted** (Alterac Valley). He wants
   battleground healing at 60, so this is a reason to pick Alterac Valley.
-- **Desert Bloom Gloves** score 60 but come from "Armaments of War", an Ahn'Qiraj war-effort quest: no sign it is
-  open in Forever. Left out of the sets.
+- **Desert Bloom Gloves** score 60 but come from "Armaments of War", a Silithus quest. **Open** (Dec
+  29: 67 priests seen wearing them, simulator evidence EV-0260), but the step before it is a raid quest. Not in the sets below.
 - **The tier chest is the one Holy tier piece to pass** (Truefaith is 19 better). Same as the Dec 25 note said.
 - Dec 25 note listed Moonwoven Leggings, Votive Ring, Last Seer's Handwraps etc. from Method as "stats unknown":
   all are now scored in the tables below.
 
 ## Open checks (his client or a fresh tooltip)
-1. Torch of Light's Enchanting skill and where the formula comes from.
+1. Where Formula: Torch of Light drops (skill settled Dec 29: 300).
 2. Darkmoon Card: Blue Dragon: can the deck or card be bought; and its real uptime.
 3. Virtuous 4-piece's mana proc in practice (it decides T0.5 vs tier).
 4. Drop chances for the items without one (the Barrow Deeps back half, Onyxia's non-weapon drops).
-5. Whether Armaments of War exists in Forever.
+5. Settled Dec 29: Armaments of War is live in Forever.
 
 ## Every slot, ranked (Holy)
 Top 7 per slot; one "of Healing" world drop per slot stands for the whole family. Hyjal and BD/Ony columns differ
@@ -217,7 +217,7 @@ only where a zone bonus applies. The full list (top 25 per slot and spec) is `re
 | # | Item (id) | Hyjal | BD/Ony | Stats | Source | Drop | Checked | Note |
 |---|---|---|---|---|---|---|---|---|
 | 1 | Handguards of Conviction (280913) | 60 | 60 | 14 Int, 26 heal, 9 dmg, 13 Spi, 5 mp5 | Ravus, The Barrow Deeps |  | tooltip |  set: Vestments of Conviction |
-| 2 | Desert Bloom Gloves (20717) | 60 | 60 | 5 Int, 51 heal, 17 dmg, 5 Spi | quest Armaments of War |  | tooltip | quest Armaments of War (AQ war effort): not known to be open |
+| 2 | Desert Bloom Gloves (20717) | 60 | 60 | 5 Int, 51 heal, 17 dmg, 5 Spi | quest Armaments of War |  | tooltip | quest Armaments of War: open (Dec 29), needs a raid for The Calling |
 | 3 | Last Seer's Handwraps (278508) | 58 | 58 | 21 Int, 33 heal, 11 dmg, 10 Spi | Old Gloomlurker, Hyjal Summit |  | data |  |
 | 4 | Hands of the Exalted Herald (12554) | 52 | 52 | 13 Int, 31 heal, 10 dmg, 12 Spi | Princess Moira Bronzebeard , Blackrock Depths |  | data |  |
 | 5 | Virtuous Mitts (226950) | 51 | 51 | 11 Int, 24 heal, 8 dmg, 18 Spi | T0.5 chain (Mokvar) |  | tooltip |  set: Vestments of the Virtuous |

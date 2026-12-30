@@ -52,18 +52,19 @@ those can be had by an Undead.
   - **Circle of Hope**, ring, priest only: Holy damage +21, +6 Shadow resistance. Smite and Holy Fire only: no use to
     either of his specs. Vendor it (1g 27s 22c, T) if the quest gives all three.
 
-## 2. Royal Seal of Eldre'Thalas: the one quest-only trinket worth a price
+## 2. Royal Seal of Eldre'Thalas: settled Dec 29, not worth its price now
 
 - The book **Holy Bologna: What the Light Won't Tell You** (18362) drops in Dire Maul and is **not bound**: the tooltip
-  says Unique, priest only, requires level 54, begins a quest (T). On 114 now: 12 listed, cheapest **44g** (35-48g
+  says Unique, priest only, requires level 54, begins a quest (T). On 114 on Dec 26: 12 listed, cheapest **44g** (35-48g
   Dec 20-26, 60-70g Dec 10-12).
-- Turn the book in to Lorekeeper Javon in Dire Maul's library (Polestar). In Classic the quest also took a Pristine
-  Black Diamond and 2 Large Brilliant Shards; Forever's quest data does not list its objectives, so that is unchecked.
-  If it holds, the parts cost about 9.2g + 2 x 2.0g on 114 now: about **57g in all**.
+- Turn the book in to Lorekeeper Javon in Dire Maul's library (Polestar). **The book is all it takes** (settled Dec
+  29: the server's quest record has one objective, the book; min level 54). On Dec 28 the cheapest
+  book was 29g (average 34g).
 - **Royal Seal of Eldre'Thalas** (T): trinket, priest only, BoP, healing +22, damage +7, +15 Nature resistance, and
   **+16 Spirit in Cavernous or Underground areas**. Barrow Deeps and Onyxia's Lair are Cavernous (see
   `research/endgame/`), so it is near its best in two of his three raids.
-- Verdict: worth it at 60, **after the raid kit is paid for** (the gold plan's order). If the book drops on his Dire
+- Verdict (Dec 29, scored in `preraid-path.md` section 6): **skip the book**; free Mindtap Talisman and Burst of Knowledge do
+  as much or more. Buy it only if neither drops. If the book drops on his Dire
   Maul East run, keep it, do not sell it. Not before 54 in any case.
 
 ## 3. Keep the Devout pieces: Forever's tier 0.5 runs through them
@@ -85,13 +86,14 @@ those can be had by an Undead.
   and the rest are QuestieDB's, not yet confirmed on Forever.
 - Priest rewards, both given (Polestar; tooltips read Dec 26, T): **Desert Bloom Gloves** (ilvl 63, BoP, healing +51,
   damage +17, +5 Sta, +5 Int, +5 Spi) and **Cenarion Reservist's Pants** (ilvl 63, BoP, healing +29, damage +10, +13 Sta,
-  +25 Nature resistance). The gloves are among the best healing gloves he can get before raids. Whether the Silithus
-  chain can be finished on Forever today is not confirmed; it overlaps the thread on level 58+ quest rewards.
+  +25 Nature resistance). The gloves are among the best healing gloves he can get before raids. **It can be
+  finished** (Dec 29: 67 priests seen wearing the gloves in the simulator's logs, EV-0260; 2% of level 60 Holy priests on
+  RankedBoost), but The Calling is a raid quest: its text says "Assemble an army". Do it only with a guild or zone group.
 
 ## 5. Not quests, but priest-only and seen on the way
 
 - **Penitent's Cinch** (priest only, level 60 belt: healing +23, damage +8, Sta 14, Spi 24; T) is sold by Pix Xizzix,
-  the Undermine Trader (Reals). Not checked against the Reals list in `research/endgame/`.
+  the Undermine Trader, for 100 Reals (players' recorded vendor window).
 - **Twisted Bough of the World Tree** (priest, shaman, druid; healing +176 staff; T) drops from Nythus the Dreambound in
   Hyjal Summit. Its use: "Commune with slumbering druids within the Stormrage Barrow Dens" (T), so it is upgraded in
   Barrow Deeps into Bough of the World Tree (healing +184) and then Taldramir, the Whispering Wood (healing +188, and a

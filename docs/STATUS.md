@@ -56,11 +56,11 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-Waiting for his word: 252 (Enchanting to 300 by the oil route; it changes the gold plan). 251 (gear facts:
-trinkets scored, Reals cap 165) is with its own thread under the 24-hour veto.
+Waiting for his word: 252 (Enchanting to 300 by the oil route; it changes the gold plan).
+254 (are battlegrounds broken? opened Dec 30) is with its own thread.
 
 Merged Dec 30, each after its 24-hour veto: 249 (DoubleZug's public pages read; no priest calculator is
-public), 250 (healing guides, raider gear, book-only ranks), 253 (old plans brought in line with his Dec 28 answers). Merged Dec 28 and 29:
+public), 250 (healing guides, raider gear, book-only ranks), 251 (trinkets scored, Reals cap 165), 253 (old plans brought in line with his Dec 28 answers). Merged Dec 28 and 29:
 240 (Greater Fortitude: stacking checked in game), 242 (three gear sets, `research/priest/three-sets.md`), 243 (stock
 enchant and profession mats; Enchanting no longer held until 60), 244 and 245 (protection potions, raid potions watched
 early), 246 (raid guilds for Mon, Thu and Sun nights), 247 (no date for the first raid; 3 to 5 runs for a wanted drop).
