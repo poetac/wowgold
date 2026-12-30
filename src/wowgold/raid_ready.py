@@ -1,4 +1,4 @@
-"""Raid readiness for the first raid week (config/raid_ready.yaml), kept live for the coach page.
+"""Raid readiness for his first raid (config/raid_ready.yaml), kept live for the coach page.
 
 ROADMAP "Now" 1 (Dec 13): besides level 60, each of Forever's three raids asks something of him. `assess()` reads the
 plan against his synced character:

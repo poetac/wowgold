@@ -2174,6 +2174,7 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   to 300 before 60 if it fits, paid by the Jan 1 and Jan 5 Mooncloth; then 8 Mooncloth saved for Truefaith Vestments;
   flasks only if a guild requires them; second spec decided at 60; PvP after raiding settles; on Glas no Leatherworking
   or Blacksmithing (Engineering, then Alchemy kept with Tailoring); epic mount low priority; play plans only when he asks.
+
 ## 2026-12-29: stock enchant and profession mats ahead of time
 - **Asked** (owner, Dec 28 5:14 pm Phoenix): collect the mats for the enchants on the gear he keeps mid/long term, so an
   item gets its enchant the day it drops, and begin collecting the Tailoring and Enchanting mats and recipes to 300.
@@ -2209,6 +2210,16 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   from the fund at once. The casts leave about 37g for Tailoring through Feb 10; the rest comes from play gold.
 - **Undo**: put `names: [Enchanting]` back.
 
+## 2026-12-30: Enchanting 300 by the oil route, on the Jan 1 and Jan 5 Mooncloth
+- **Asked** (owner, Dec 29): research and update what can be updated while he is away.
+- **Found**: the oil route to Enchanting 300 costs about 57g net against 61g (47g against 58g a day earlier, before Illusion
+  Dust jumped). The profession tool hid it because it counted the two oil formulas as a Silithus trip; both are sold on our
+  house. His Dec 28 late save (43g 88s) would have paid 225-275 before Jan 1, but by Dec 30 he held 12g 48s (armor kits,
+  consumables, a ring), so the timing goes back to both casts.
+- **What changed**: Lesser Mana Oil and Wizard Oil are `auction` recipes in `config/professions/enchanting.yaml`, so the
+  default plan uses them. The gold study's section 10 has the dated steps. His rules hold: 5g cushion on top of training money.
+- **Undo**: revert the PR.
+
 ## 2026-12-29: three gear sets, Holy, Shadow and PvP (research only)
 - **Asked** (Dec 28, 5:12 pm Phoenix): "maybe 3 sets: holy, shadow dps, PvP (not sure if I'll go shadow or disc or holy
   for PvP but the gear will need stam)". Answer in `research/priest/three-sets.md`.
@@ -2221,6 +2232,42 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   not allow a priest. Jewel of the Guard Captain is gone from his records since the Prayer Beads went on.
 - **Sources**: Forever tooltips (29 items), wowsims/forever game data, guides named in the note.
 - **Undo**: revert the PR; no code or settings change.
+
+## 2026-12-29: outside healing priest material read (research only)
+- **Asked** (owner, Dec 29): "please take time to research and update anything you can within the project". Written up in
+  `research/priest/notes-2026-12-29-guides/README.md`; the priest reference has it as section 14.
+- **Found**: on-use mana trinkets beat Serenity Field and the Royal Seal (an independent run of the trinket scores in the
+  gear path); his free path is close to what 5,305 raiding Holy priests wear; three top healing ranks our model used are
+  not learnable yet (weights unchanged); Inner Focus should be pressed right before the heal, never held.
+- **Unchanged**: talents, stat weights, consumable kit, gold plan.
+- **Undo**: revert the PR; no code or settings change.
+
+## 2026-12-29: open gear facts settled; Mindtap and Burst of Knowledge are the pre-raid trinkets
+- **Asked** (owner, Dec 29): research and update anything in the project while he is not playing.
+- **Found** (Forever tooltips, the server's quest records, players' loot records, his own synced records): the Reals cap is
+  165, not the 250 we told him, and Reals drop below 60. The Royal Seal quest takes only the book. The Dormant Heart
+  formula drops from Mother Smolderweb (16.4%) at Enchanting 265. Torch of Light needs Enchanting 300, drop place still
+  unknown. Desert Bloom Gloves are obtainable, but one step is a raid quest.
+- **Advice changed**: trinkets are scored with their effects on boss fights (`research/priest/preraid-path.md` section 6).
+  Dire Maul West becomes a wanted dungeon for Mindtap Talisman; Serenity Field and the Royal Seal book drop out of the
+  buys; the first 75 Reals go to Blessed Band of Light.
+- **Undo**: revert the PR; no forecasts, bets or gold goals change.
+
+## 2026-12-29: old plans brought in line with his Dec 28 answers
+- **Asked** (owner, Dec 29): "research and update anything you can within the project". This pass looked for everything
+  that still said what he had since changed.
+- **Corrects** the Dec 29 entry above on Glas ("no Leatherworking or Blacksmithing ... Engineering, then Alchemy kept with
+  Tailoring"): his later word, Dec 28 6:28 pm Phoenix, is "I'm not going to get glas to 35 any time soon. Assume we only
+  have him at 20". So no Mooncloth, Arcanite or Artisan rank on Glas; trades stop at 225. Which trades is still open.
+- **Screens**: Nixxle no longer names Jan 12 or an open War Chest. The coach page's "First raid week, Feb 9" tile (a
+  pricing horizon, not a raid night) reads "Raid kit" until `config/raid_ready.yaml` `raid_start` holds a date, and
+  "buy two weeks of the raid kit" needs that date too. The Enchanting steps to 250 and 300 no
+  longer pause until 60; the cheaper oil route is PR 252 and waits for his word.
+- **Gear**: the coach's "upgrades you can wear" ranked by healing alone and put a costly auction staff first. It now uses the
+  boss-fight score of `gear.py` and leaves auction pieces to the section that prices them.
+- **Docs**: CLAUDE.md's plan section, STATUS, ROADMAP, FOREVER-SYSTEMS, the priest README and the Arcanite study's banner.
+  Gold numbers were left to the gold plan.
+- **Undo**: revert the PR.
 
 ## 2026-12-30: PvP this season is the Field of Honor chain only (owner's tap)
 Battleground queues and matchups rechecked (`research/endgame/notes-2026-12-30-pvp-queues.md`): Horde solo Arathi

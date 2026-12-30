@@ -785,7 +785,7 @@ def callouts(r: dict) -> list[str]:
     if gold is not None and gold >= epic * C and (r.get("level") or 0) >= LEVEL_CAP:
         out.append(f"Epic mount affordable: {g(gold)} saved ({epic:,}g, {epic_words(r)}).")
     if r.get("level") is not None and r["level"] >= LEVEL_CAP:
-        out.append("Level 60 reached: decide the last 50 points of Enchanting and Tailoring.")
+        out.append("Level 60 reached: train the healing ranks, then pick your second spec.")
     trig = r.get("trigger_gold", TAILORING_TRIGGER_G)
     if gold is not None and gold >= trig * C and not r.get("main_tailor"):
         out.append(f"Tailoring trigger reached: {g(gold)} saved (trigger {trig}g). "
@@ -888,7 +888,7 @@ def render(r: dict) -> str:
     a(f"- **Epic mount** ({r['epic_gold']:,}g, {epic_words(r)}).{flag}")
     a("")
     a(f"| income | no raid | raid kit {g(kit, 0) if kit is not None else UNKNOWN}/week from "
-      f"{say_short(r['raid_start'])} |")
+      f"{say_short(r['raid_start'])}{'' if (r.get('raid_ready') or {}).get('raid_start') else ' (assumed)'} |")
     a("|---|---|---|")
     for cs in r["cases"]:
         rate = f"{g(cs['per_day'])}/day" if cs["per_day"] is not None else UNKNOWN

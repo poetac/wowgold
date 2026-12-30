@@ -162,7 +162,7 @@ facts:
     affects: [config/shopping.yaml, config/professions]
     checked: 2026-12-18
 
-  # ---------------------------------------------------------------- raids (from about Jan 12)
+  # ---------------------------------------------------------------- raids (once he is 60; no date set)
   - id: raid-tuning
     plan: raids
     fact: "Barrow Deeps and Hyjal Summit enemy melee is 25% lower and several bosses have 10-20% less health (Dec 10-11); Hyjal's Underdusk Frenzies hit far softer and most raid gear is modestly better (Dec 14); trash has 15% less health and a dozen boss abilities hit 9-33% softer (Dec 15); every boss but Umbrinoth 10-40% less health and 10-40% less melee, Onyxia 33% less health (Dec 16; The Wild King's 60% was a typo for 40%, Dec 17)"
@@ -314,7 +314,7 @@ facts:
     affects: [config/settings.yaml, config/income60.yaml]
     checked: 2026-12-16
 
-  # ---------------------------------------------------------------- leveling (60 by Jan 12)
+  # ---------------------------------------------------------------- leveling (to 60, no deadline)
   - id: leveling-xp
     plan: leveling
     fact: "No experience change since launch beyond quest gold at 48+ (Nov 10); his pace is about 0.36-0.5 levels a day"

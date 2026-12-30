@@ -25,7 +25,8 @@ Grades: **T** Forever tooltip (`nether.wowhead.com/forever/tooltip/item/<id>`, r
 - **58 to 60: Stratholme and Scholomance.** The Undead side (Robes of the Exalted with Animated Chain Necklace, 12
   runs on average, 16 for 3 in 4) is the longest chase; Penelope's Rose (one Scholomance quest chain) is the biggest
   single step (+19.4 over the Tankard).
-- **Reals: 200 are needed, not 375** (section 4), so the 250 cap never bites.
+- **Dire Maul West is a real stop** (Dec 29): Mindtap Talisman is his best pre-raid trinket (`preraid-path.md` section 6).
+- **Reals: 75 to 150 are needed** (section 4), under the cap of **165** (not 250: corrected Dec 29).
 - **Blackmaw Hold has no Holy piece** worth a roll: XP and Reals only.
 
 ## 2. Targets, in the order they come
@@ -42,12 +43,12 @@ Jewel of the Guard Captain 10.1, Theka's Last Breath 12.0, Charstone Dirk 126.9 
 | 54 | ST, Eranikus | Dragon's Eye (10829) | 51 | 28.75% | 3.5, 5 | 28.9, +3.9 |
 | 54 | BRD, Fineous | Senior Designer's Pantaloons (11841) | 50 | 21.39% | 4.7, 6 | 60.5, +6.5 |
 | 54 | BRD, quest The Last Element (7201) | Lagrave's Seal (12038) | - | quest | 1 | 19.8, +7.0 over Bloodmaster's |
-| 54 | BRD, Flamelash | Burst of Knowledge (11832) | 53 | 23.92% | 4.2, 6 | 16.0 + use, +5.9 |
+| 54 | BRD, Flamelash | Burst of Knowledge (11832) | 53 | 23.92% | 4.2, 6 | +3.5% on a 5-min boss with its use (beads +1.4%, Theka's +1.2%) |
 | 54 | BRD, Roccor | Mantle of Lost Hope (22234) | 48 | 22.24% | 4.5, 6 | 40.9, +2.2 |
 | 55 | BRD, quest The Princess Saved? (4004) | Eye of Orgrimmar (12545) | - | quest | 1 | 22.4, +4.4 over Crimson |
 | 55 | BRD, Moira (after The Royal Rescue) | Hands of the Exalted Herald (12554) | 54 | 22.05% | 4.5, 6 | 51.9, +12.6 (pair rule) |
 | 55 | BRD, Emperor | Emperor's Seal of Healing (11934) | 55 | 18.23% | 5.5, 7 | 37.0, +17.2 over Lagrave's |
-| 55 | BRD, Argelmach | Second Wind (11819) | 54 | 22.03% | 4.5, 6 | 15.0 + use, +3.0 |
+| 55 | BRD, Argelmach | Second Wind (11819) | 54 | 22.03% | 4.5, 6 | +3.1% with its use |
 | 55 | BRD, Verek (rare) | Verek's Loyal Wraps (276884) | 51 | 29.71% | 3.4, 4 | 34.8, +8.2 (pair rule) |
 | 56 | DME, quest Lethtendris's Web (7489) | Lorespinner (18491) | - | quest | 1 | 139.1, +12.2 over the Dirk |
 | 56 | DME, Alzzin | Whipvine Cord (18327) | 54 | 16.81% | 5.9, 8 | 46.7, +13.6 (pair rule) |
@@ -55,12 +56,14 @@ Jewel of the Guard Captain 10.1, Theka's Last Breath 12.0, Charstone Dirk 126.9 
 | 57 | LBRS, Spirestone Lord Magus | Ogreseer Tower Boots (13282) | 54 | 29.64% | 3.4, 4 | 48.0, +6.0 |
 | 57 | LBRS, Urok Doomhowl | Rosewine Circle (13178) | 55 | 23.68% | 4.2, 6 | 36.0, +13.6 over Eye of Orgrimmar |
 | 56 | DMW, Illyanna (only without Senior Designer's) | Padre's Trousers (18386) | 56 | 21.15% | 4.7, 6 | 63.6, +3.1 over Senior Designer's |
+| 56 | DMW, Kalendris | **Mindtap Talisman** (18371) | 56 | 18.59% | 5.4, 7 | +5.1% on a 5-min boss with its use: the best pre-raid trinket |
+| 57 | LBRS, Mother Smolderweb | Formula: Dormant Heart of the Mountain (249521), Enchanting 265 | - | 16.44% | 6.1, 8 | +2.7% (up to +2.9% in raids); about 8g to make |
 | 58 | Strat Scarlet, Dathrohan | Gift of the Elven Magi (13360) | 58 | 17.22% | 5.8, 8 | 148.7, +9.6 over Lorespinner |
 | 58 | Strat Scarlet, Galford | Archivist Cape of Healing (13386) | 56 | 18.81% | 5.3, 7 | 41.0, +10.0 |
 | 58 | Strat Undead, Baron | Robes of the Exalted (13346) | 58 | 14.14% | 7.1, 10 | 71.5, +13.5 |
 | 58 | Strat Undead, Ramstein | Animated Chain Necklace (18723) | 57 | 10.91% | 9.2, 13 | 40.4, +15.4 |
 | 55+ | Scholo, quest Kirtonos the Herald (5384) | Penelope's Rose (15805) | - | quest | 1-2 | 39.5, +19.4 over the Tankard |
-| 60 | Reals, quest In Dreams, the priest book | Serenity Field, Blessed Band of Light, Fordring's Seal, Royal Seal | 60 | - | - | 21, 39.5, 40.8, 22 (+16 Spirit in caves) |
+| 60 | Reals, quest In Dreams | Blessed Band of Light, Fordring's Seal | 60 | - | - | 39.5, 40.8 |
 
 Together (simulated, `runs.py`): BRD Senior Designer's + Herald + Emperor's Seal 8.6 runs (median 7, 3 in 4 by 11),
 with Burst and Second Wind too 10.1 (13); LBRS Ogreseer + Rosewine 5.4 (7); Strat Scarlet Gift + Cape 8.1 (11); Strat
@@ -89,16 +92,16 @@ Dirk and Tankard), Soot Encrusted Footwear 40.5, Cloak of the Cosmos 28.8, Mantl
 Lost Hope), Hands of Power 37.1, Faith Healer's Boots 44.3 (under Ogreseer).
 
 ## 4. Undermine Reals
-- **200, not 375.** Serenity Field (125) and Blessed Band of Light (75) are the two buys. Drape of Recovery (75, 39.0)
-  only if Archivist Cape (41.0) has not dropped. Penitent's Cinch (100, 48.4) gains 1.7 over Whipvine Cord: last, or
-  sooner only if Whipvine never dropped. So the cap of 250 (T) never holds Reals back.
+- **Corrected Dec 29: the cap is 165** (T, the currency's tooltip; his own currency window), and Serenity Field (125) is
+  out: Mindtap, Burst of Knowledge, Second Wind and the Dormant Heart all beat it (`preraid-path.md` section 6). Order:
+  Blessed Band of Light (75), then Drape of Recovery (75, 39.0) if Archivist Cape (41.0) has not dropped, then
+  Penitent's Cinch (100, 48.4) if Whipvine never dropped. Serenity Field only if none of those trinkets dropped.
 - **Per full clear** (R, `reals.py`: Reals in boss loot windows; each boss pays once a day per character): Sunken
   Temple 6, BRD 11 (Emperor 2), Blackmaw 7, Dire Maul 12 over three wings (East 5, King Gordok 2-3), Blackrock Spire
   about 12 (Wyrmthalak 2-3, Drakkisath 3), Stratholme about 12 (Baron 1-2), Scholomance about 12, Shaper's Terrace 10.
-- **Below 60**: very likely paid (`../player-data-2026-12-27/README.md`); his first Sunken Temple boss settles it.
+- **Below 60: paid.** He holds 6 at level 55 (sync Dec 29), one Sunken Temple clear's worth.
   The route above banks about 50 to 80 by 60 (E: one clear of ST and DME, 3-6 BRD days, 1-2 LBRS). At 60 one clear of
-  each Stratholme side and Scholomance a day is about 35, so 200 comes in about four play days at 60 (E), the days the
-  Stratholme chase needs anyway.
+  each Stratholme side and Scholomance a day is about 35, so the Band is payable on the day he reaches 60 (E).
 - Show Me the Money! (83934, Q: min 55, bring one Real to Pix Xizzix, Booty Bay). The vendor's items need 60.
 
 ## 5. Changes to the route (`route-53-60.md`)
@@ -109,8 +112,8 @@ Lost Hope), Hands of Power 37.1, Faith Healer's Boots 44.3 (under Ogreseer).
 3. **Lower Blackrock Spire moves up to 57-59**, before Stratholme, for the Shackles and Ogreseer; it was "last, at 59
    or 60".
 4. **Blackmaw Hold is optional**: no Holy piece. Its quests are XP only.
-5. **New at 58-60: Stratholme (both sides), Scholomance (Penelope's Rose) and Dire Maul West (Padre's, only without
-   Senior Designer's)**. The route used to stop at Lower Spire.
+5. **New at 58-60: Stratholme (both sides), Scholomance (Penelope's Rose) and, from 56, Dire Maul West (Mindtap Talisman;
+   Padre's Trousers on the same run)**. The route used to stop at Lower Spire.
 6. Mount Hyjal stays the solo filler between groups (`hyjal.md`); its Work Well Done ring (Ring of Nature's Cycles,
    34.8) is not needed once Fordring's Seal and Blessed Band are worn.
 
@@ -128,14 +131,13 @@ Lost Hope), Hands of Power 37.1, Faith Healer's Boots 44.3 (under Ogreseer).
 - **Fordring's Seal**: Of Forgotten Memories (5781), Of Lost Honor (5845), Of Love and Family (5846, then 5848: the
   painting in Stratholme's Scarlet Bastion), steps between (B), In Dreams (5944, min 52, level 60, escort out of
   Hearthglen; choice includes 16058). Start at 57-58, before the first Stratholme run.
-- **Royal Seal of Eldre'Thalas**: Holy Bologna (7504, min 54, starts from the book 18362); Q lists only "Return the
-  book"; the diamond and shards of Classic are unchecked (`class-quests.md` section 2).
+- **Royal Seal of Eldre'Thalas**: Holy Bologna (7504, min 54, starts from the book 18362); Q's one
+  objective is the book: no diamond, no shards. Not needed for this set since Dec 29 (`preraid-path.md` section 6).
 - **Stratholme**: no key needed through the front gate (B).
 - **Seal of Ascension** (4742, 4743, min 57): not needed for this set; the Onyxia chain wants one holder per group.
 
 ## 7. Limits
-- Points are linear in stats on one weighting; trinket uses (Burst of Knowledge, Second Wind, the beads) are not
-  scored. Stamina is not scored.
+- Points are linear in stats on one weighting; trinkets are scored with their uses in `preraid-path.md` section 6. Stamina is not scored.
 - A tooltip shows one "Dropped by"; Senior Designer's also drops from Angerforge (R: 0/4) and is counted at Fineous's
   rate only.
 - Runs assume he wins the roll and the group kills the boss; partial runs (a deep BRD run that skips the front) are

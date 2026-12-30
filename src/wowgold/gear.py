@@ -1,6 +1,6 @@
 """Healing gear for the main on the way to 60 (config/gear.yaml), kept live for the coach page.
 
-The research of Dec 14, 2026 lists the healing items a Horde priest can reach from level 39 to the first raid week and
+The research of Dec 14, 2026 lists the healing items a Horde priest can reach from level 39 to his first raid and
 the healing enchants. `assess()` reads it against his synced level and Enchanting rank and the primary house's prices:
 
 - buy now: the auction house pieces (`get: ah`) he can wear today, the best per slot (two for rings and trinkets),
@@ -107,8 +107,13 @@ def profile(level: int | None) -> str:
 
 def score(it: Item, prof: str = "boss") -> float:
     """The item in healing-power equivalents under a WEIGHTS profile."""
+    return score_of(it.healing, it.spi, it.int_, it.mp5, prof)
+
+
+def score_of(healing: float, spi: float, int_: float, mp5: float, prof: str = "boss") -> float:
+    """The same score from bare stats (character.py reads the file its own way)."""
     w = WEIGHTS[prof]
-    return it.healing + w["spi"] * it.spi + w["int"] * it.int_ + w["mp5"] * it.mp5
+    return healing + w["spi"] * spi + w["int"] * int_ + w["mp5"] * mp5
 
 
 def stats(it: Item) -> str:

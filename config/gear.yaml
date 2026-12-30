@@ -1,4 +1,4 @@
-# Healing gear for the main (Holy priest, Horde, Normal), from level 46 to the first raid week (Jan 12, 2027).
+# Healing gear for the main (Holy priest, Horde, Normal), from level 46 to his first raid (no date set: owner, Dec 28).
 #
 # The research of Dec 14, 2026 (the gear doc "Pre-raid healing gear for poetac"): every stat, required level and
 # binding below was read from Wowhead's Forever tooltips (nether.wowhead.com/forever/tooltip/item/{id}) that day,
@@ -23,6 +23,18 @@
 #   extra    optional: other stats worth reading (Int, Spirit, mp5)
 # An enchant:
 #   name, effect, skill (Enchanting rank), formula (where the formula comes from), reagents {name: qty}
+
+# Boss-fight points of pieces he wears that are not upgrades to anything, so not in `items` (from
+# research/priest/dungeon-plan-preraid.md section 2). The Character section compares against these; a worn piece in
+# neither list is compared by its healing alone and marked so.
+worn_points:
+  Lapidis Tankard of Tidesippe: 20.1
+  Theka's Last Breath: 12.0
+  Blessed Prayer Beads: 11.0
+  Bloodmaster's Ring: 12.8
+  Band of Crimson Light: 18.0
+  Elegant Boots of Healing: 42.0
+  Glowstar Rod of the Elder: 10.0
 
 items:
   # ---- the auction house, levels 39 to 57 (house 114 prices on Dec 6-12 in the doc)
@@ -68,6 +80,8 @@ items:
   - {item: Verek's Loyal Wraps, slot: wrist, healing: 20, use_at: 51, get: drop, where: "Blackrock Depths, Verek", spi: 14}
   - {item: Hands of the Exalted Herald, slot: hands, healing: 31, use_at: 54, get: drop, where: "Blackrock Depths, Princess Moira Bronzebeard", int: 13, spi: 12}
   - {item: Second Wind, slot: trinket, healing: 15, use_at: 54, get: drop, where: "Blackrock Depths, Golem Lord Argelmach", extra: "use: mana over 10 s"}
+  - {item: Burst of Knowledge, slot: trinket, healing: 0, use_at: 53, get: drop, where: "Blackrock Depths, Ambassador Flamelash (about 24%)", mp5: 8, extra: "use: spells cost 150 less mana for 10 s"}
+  - {item: Mindtap Talisman, slot: trinket, healing: 0, use_at: 56, get: drop, where: "Dire Maul West, Magister Kalendris (about 19%)", mp5: 6, extra: "use: mana back; best pre-raid trinket on boss fights"}
   - {item: Whipvine Cord, slot: waist, healing: 29, use_at: 54, get: drop, where: "Dire Maul East, Alzzin the Wildshaper", mp5: 6}
   - {item: Hammer of Revitalization, slot: weapon, healing: 131, use_at: 56, get: drop, where: "Dire Maul East, Isalien", mp5: 5}
   - {item: Padre's Trousers, slot: legs, healing: 37, use_at: 56, get: drop, where: "Dire Maul West, Illyanna Ravenoak (about 20%)", int: 20, mp5: 7}
@@ -99,11 +113,11 @@ items:
   - {item: Chimaera Wing Cape, slot: back, healing: 22, use_at: 60, get: quest, where: "Mount Hyjal: Bait the Beast (group)"}
   - {item: Yashiro's Spirit Bead, slot: off-hand, healing: 15, use_at: 60, get: quest, where: "Mount Hyjal: Yashiro's Windwalk (elite, group)", spi: 12}
   - {item: Fordring's Seal, slot: ring, healing: 37, use_at: 60, get: quest, where: "In Dreams, the end of the Western Plaguelands chain", int: 6}
-  - {item: Royal Seal of Eldre'Thalas, slot: trinket, healing: 22, use_at: 60, get: quest, where: "Holy Bologna: What the Light Won't Tell You, Dire Maul (priest version)", extra: "+16 Spi in cavernous or underground areas"}
+  - {item: Royal Seal of Eldre'Thalas, slot: trinket, healing: 22, use_at: 54, get: quest, where: "Holy Bologna: What the Light Won't Tell You, Dire Maul (priest version)", extra: "+16 Spi in cavernous or underground areas"}
 
-  # ---- Pix Xizzix, Booty Bay: Tarnished Undermine Reals (cap 250; one a day from each boss on a list that
-  # starts in Sunken Temple; the quest Show Me the Money! only asks for one Real; whether a character below 60 loots
-  # them is unknown: research/endgame/README.md)
+  # ---- Pix Xizzix, Booty Bay: Tarnished Undermine Reals (cap 165; one a day from each boss on a list that
+  # starts in Sunken Temple; the quest Show Me the Money! only asks for one Real; they drop below 60 too: he held 6 at
+  # level 55 on Dec 29; the cap is the currency's own tooltip)
   - {item: Drape of Recovery, slot: back, healing: 31, use_at: 60, get: vendor, where: "Pix Xizzix, 75 Reals", mp5: 4}
   - {item: Blessed Band of Light, slot: ring, healing: 31, use_at: 60, get: vendor, where: "Pix Xizzix, 75 Reals", spi: 8}
   - {item: Penitent's Cinch, slot: waist, healing: 23, use_at: 60, get: vendor, where: "Pix Xizzix, 100 Reals", spi: 24}
