@@ -80,6 +80,7 @@ Open after his Dec 28 3:03 pm message (not covered by it; its own thread and the
 Fortitude: stacking checked in game).
 243 (his Dec 28 asks: stock enchant and profession mats; Enchanting no longer held until 60, settings
 `professions_wait`; the necklace shard count). Gold-plan change on his word; merges once he has seen it.
+Merged Dec 30 after its 24-hour window: 249 (docs only: DoubleZug's public pages read Dec 29; no priest calculator is public).
 
 Merged Dec 28 evening on his word ("install all updates after you merge any open changes", 3:03 pm Phoenix), each
 brought up to date with main and the full suite run on the result: 238 first (Rumsey Rum Black Label on the regular
