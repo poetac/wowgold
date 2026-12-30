@@ -371,7 +371,7 @@ numbers hidden in combat). Built-in click casting and mouseover keys; HealKit ha
 **Still open (his client).** The character sheet in Holy and unbuffed (talents, perks and the Shadow sheet sync since
 Dec 25: `wowgold quests`); ten kills each way for the rotation;
 hover Improved Mind Flay and Litany of Light; the Mongoose test; "of Healing" / "of Shadow Wrath" / Stormcloth prices;
-Greater Mageblood's duration (one tooltip copy says 30 minutes); Reals below 60 (the cap is 250: tooltip).
+Greater Mageblood's duration (one tooltip copy says 30 minutes).
 
 ## 10. Raid debuffs: what a priest can and cannot remove (checked Dec 25)
 
@@ -527,7 +527,8 @@ evidence notes, **U** still unknown. Where this section and an earlier one diffe
 - Crafted Conviction pieces are weaker than notes 05 and 06 said: Pauldrons 32 healing / 11 Intellect / 13 Spirit;
   Handguards 20 healing, 12 Intellect, 11 Spirit, 5 mp5. The tooltip says "Unique-Equipped: Artisan's Tier (1)"; the
   simulator's row says 2: the tooltip stands until he hovers one.
-- Tarnished Undermine Real: Unique (250) (T), not 165. Its items need 60. Prices and drop rules are U.
+- Tarnished Undermine Real: a currency with a total cap of **165** (T and his currency window, Dec 29; the 250 was the old
+  item's row). It drops below 60 (he holds 6 at 55). Its items need 60.
 - Felcloth Boots are +17 Fire, not Shadow (T). Satyr's Touch shows plain damage with no school (T). Woestave (Blood of
   Morphaz) is a 51.3 dps Shadow wand with +11 Shadow; Blessed Prayer Beads 11 healing and a 583-713 heal on use.
 - Mooncloth Shoulders need Tailoring 275. Stormcloth Vest's pattern has no known source and the vest was never

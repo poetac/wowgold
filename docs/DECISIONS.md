@@ -2230,3 +2230,14 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   not learnable yet (weights unchanged); Inner Focus should be pressed right before the heal, never held.
 - **Unchanged**: talents, stat weights, consumable kit, gold plan.
 - **Undo**: revert the PR; no code or settings change.
+
+## 2026-12-29: open gear facts settled; Mindtap and Burst of Knowledge are the pre-raid trinkets
+- **Asked** (owner, Dec 29): research and update anything in the project while he is not playing.
+- **Found** (Forever tooltips, the server's quest records, players' loot records, his own synced records): the Reals cap is
+  165, not the 250 we told him, and Reals drop below 60. The Royal Seal quest takes only the book. The Dormant Heart
+  formula drops from Mother Smolderweb (16.4%) at Enchanting 265. Torch of Light needs Enchanting 300, drop place still
+  unknown. Desert Bloom Gloves are obtainable, but one step is a raid quest.
+- **Advice changed**: trinkets are scored with their effects on boss fights (`research/priest/preraid-path.md` section 6).
+  Dire Maul West becomes a wanted dungeon for Mindtap Talisman; Serenity Field and the Royal Seal book drop out of the
+  buys; the first 75 Reals go to Blessed Band of Light.
+- **Undo**: revert the PR; no forecasts, bets or gold goals change.
