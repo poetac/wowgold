@@ -70,8 +70,8 @@ His answers on the evening of Dec 28 replaced much of the Dec 25 plan. Where an 
 - **Gold**: the cheapest thing for the gain comes first. 5g stays in his bags on top of training money, and no time is
   spent just making gold: quests, dungeons and a Mooncloth cast every 95 hours, every cast sold. Raid potions are bought
   early when cheap; flasks only if a guild asks for them; the epic mount is low priority.
-- **Professions**: Enchanting goes to 300 now by the oil route: 225 to 275 from gold in hand, 275 to 300 from the Jan 1
-  Mooncloth; the Jan 5 cast pays training at 60 first (`research/studies/2026-12-25-gold-to-raiding.md`, section 10). Tailoring goes to 300 on the priest as gold allows.
+- **Professions**: Enchanting goes to 300 before 60 (owner, Dec 28), around the Jan 1 and Jan 5 Mooncloth casts. The
+  cheaper oil route and its dates are PR 252, which waits for his word. Tailoring goes to 300 on the priest as gold allows.
 - **The mage**: "Assume we only have him at 20" (owner, Dec 28 6:28 pm Phoenix). No level 35, so no Mooncloth, Arcanite or
   Artisan rank on Glas for now: Legacy trades only, up to 225. Skinning is being dropped (`owner.leaving`): no leather
   farming, no Skinning ranks.

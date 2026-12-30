@@ -71,11 +71,12 @@ ENCHANT_STAGES: list[dict[str, Any]] = [
               ("Silver Rod", 1), ("Strange Dust", 3), ("Shadowgem", 1)]},
     {"to": 200, "note": "then Artisan from Annora in Uldaman",
      "mats": [("Soul Dust", 77), ("Golden Rod", 1), ("Iridescent Pearl", 1), ("Greater Astral Essence", 1)]},
-    # his route from 225 (research/studies/2026-12-25-gold-to-raiding.md, section 10; cash with bad luck): the oils
-    {"to": 275, "from": 225, "note": "the oil and shield formulas are extra; 275 to 300 comes with the next Mooncloth",
-     "mats": [("Vision Dust", 54), ("Dream Dust", 37), ("Purple Lotus", 37), ("Crystal Vial", 37)]},
+    {"to": 250, "note": "then on to 300 before level 60 (owner, Dec 28)",
+     "mats": [("Vision Dust", 59), ("Stranglethorn Seed", 34), ("Leaded Vial", 17), ("Truesilver Rod", 1),
+              ("Black Pearl", 1), ("Greater Mystic Essence", 1)]},
     {"to": 300, "note": "keep your class training money first",
-     "mats": [("Illusion Dust", 105), ("Firebloom", 70), ("Crystal Vial", 35), ("Dream Dust", 28)]},
+     "mats": [("Dream Dust", 91), ("Purple Lotus", 37), ("Crystal Vial", 61), ("Illusion Dust", 72),
+              ("Firebloom", 48)]},
 ]
 
 CALL_WORDS = {hold_sell.SELL_DAILY: "sell it on every trip", hold_sell.SELL_WEEKLY: "sell it within the week"}
@@ -147,7 +148,7 @@ def next_stage(skill: int | None, level: int | None) -> dict | None:
         return None
     for i, st in enumerate(ENCHANT_STAGES):
         if skill < st["to"]:
-            return {**st, "from": st.get("from") or (ENCHANT_STAGES[i - 1]["to"] if i else 1)}
+            return {**st, "from": ENCHANT_STAGES[i - 1]["to"] if i else 1}
     return None
 
 
