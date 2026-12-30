@@ -2258,3 +2258,8 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Docs**: CLAUDE.md's plan section, STATUS, ROADMAP, FOREVER-SYSTEMS, the priest README and the Arcanite study's banner.
   Gold numbers were left to the gold plan.
 - **Undo**: revert the PR.
+
+### Dec 30: Stratholme and Scholomance quests are part of the dungeon plan
+The sweep of forums and guides (`research/priest/tricks-2026-12-30.md`) found the dungeon plan sent him to both for gear
+and never counted their quest XP (about 167,000, players' recordings), which pays nothing at 60. Added to the plan; under
+the 24-hour veto.

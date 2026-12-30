@@ -56,6 +56,8 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
+The Dec 30 leveling and systems tricks sweep (`research/priest/tricks-2026-12-30.md`): docs only, merges after its
+24-hour veto ends Dec 31, 2:30 pm Phoenix, unless he says no.
 Waiting for his word: 252 (Enchanting to 300 by the oil route; it changes the gold plan).
 254 (are battlegrounds broken? opened Dec 30) is with its own thread.
 
