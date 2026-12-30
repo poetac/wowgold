@@ -532,7 +532,7 @@ def _base_and_last(hourly: pd.DataFrame, item: int, t: datetime) -> tuple[float,
 
 
 def plan_needs(r: dict, meta: dict) -> dict[int, int]:
-    """What the plan will buy: the Enchanting route to 250 and the raid kit's core and extra lines."""
+    """What the plan will buy: the Enchanting route and the raid kit's core and extra lines."""
     by_name: dict[str, int] = {}
     hourly = r.get("_hourly")
     listed = set(hourly["item"].unique()) if hourly is not None and not hourly.empty else set()
@@ -541,8 +541,6 @@ def plan_needs(r: dict, meta: dict) -> dict[int, int]:
             by_name.setdefault(m["name"], int(i))
     need: dict[int, int] = {}
     for st in coach_discord.ENCHANT_STAGES:
-        if st.get("from_level"):
-            continue
         for n, q in st["mats"]:
             if n in by_name:
                 need[by_name[n]] = need.get(by_name[n], 0) + q

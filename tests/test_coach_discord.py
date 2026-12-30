@@ -99,27 +99,26 @@ def test_enchanting_waits_for_the_tailoring_switch():
     assert "coach:enchant:130" not in keys(r_of(gold=25 * C))                  # 25g < 40g switch + 3g stage
     assert "coach:enchant:130" in keys(r_of(gold=45 * C))
     assert "coach:enchant:130" in keys(r_of(gold=25 * C, main_tailor=True))
-    late = r_of(chars=[{"level": 50, "profs": [("Enchanting", 260, 300)]}], level=50)
-    assert not any(x.startswith("coach:enchant") for x in keys(late))       # 250-300 waits for 60
-    sixty = r_of(chars=[{"level": 60, "profs": [("Enchanting", 260, 300)]}], level=60, gold=100_000 * C)
-    assert "coach:enchant:300" in keys(sixty)
+    late = r_of(chars=[{"level": 55, "profs": [("Enchanting", 280, 300)]}], level=55, main_tailor=True, gold=100 * C)
+    assert "coach:enchant:300" in keys(late)       # before 60 (owner, Dec 28); it waited for 60 until then
 
 
 def test_enchanting_stage_counts_the_rank_it_needs():
     """Dec 17: 200 to 250 was "affordable" at 9g 69s for 7g 12s of materials, though it can't pass 225 without the
-    5g Artisan rank the page listed beside it. The rank's fee is part of the stage's price."""
+    5g Artisan rank the page listed beside it. The rank's fee is part of the stage's price. (Since Dec 30 the stages
+    split at 225, so the stage that needs Artisan is 225 to 276.)"""
     from pathlib import Path
     cfg = Path(__file__).resolve().parents[1] / "config"
-    at200 = dict(chars=[{"level": 47, "profs": [("Enchanting", 200, 225)]}], level=47, _config=cfg)
+    at225 = dict(chars=[{"level": 47, "profs": [("Enchanting", 225, 225)]}], level=47, _config=cfg)
     cost = None
     for gold in (3 * C, 100 * C):
-        got = [c for c in cd.callouts(r_of(gold=gold, **at200), FakeStore(), META, Settings({}))
-               if c["key"] == "coach:enchant:250"]
+        got = [c for c in cd.callouts(r_of(gold=gold, **at225), FakeStore(), META, Settings({}))
+               if c["key"] == "coach:enchant:276"]
         if gold == 3 * C:
-            assert not got                    # 1s a material is about 1g 13s, under 3g, but Artisan is 5g more
+            assert not got                    # 1s a material is about 1g 84s, under 3g, but Artisan is 5g more
         else:
             cost = got[0]["claim"]["cost"]
-            assert "plus 5g for Artisan" in got[0]["text"] and "Then pause" in got[0]["text"]
+            assert "plus 5g for Artisan" in got[0]["text"] and "Jan 1 Mooncloth" in got[0]["text"]
     assert cost is not None and cost > 5 * C
 
 
@@ -194,6 +193,16 @@ def test_kit_cheap_once_a_raid_week():
     c = keys(r_of(kit_core=18 * C, price_day="2026-12-15"))     # Tuesday: a new week
     assert "coach:kit_cheap:2026-12-08" in a and "coach:kit_cheap:2026-12-08" in b
     assert "coach:kit_cheap:2026-12-15" in c
+
+
+def test_kit_cheap_names_two_weeks_only_with_a_raid_night():
+    """Owner, Dec 28: "No rush to first raid". With no raid night set, a cheap kit is a few potions, not two weeks."""
+    from datetime import date
+    def card(**kw):
+        got = cd.callouts(r_of(kit_core=18 * C, price_day="2026-12-12", **kw), FakeStore(), META, Settings({}))
+        return next(c for c in got if c["key"].startswith("coach:kit_cheap"))
+    assert "two weeks" not in card()["title"] + card()["text"] and "No raid night" in card()["text"]
+    assert "buy two weeks" in card(raid_ready={"raid_start": date(2027, 1, 14)})["text"]
 
 
 def test_rank_up_from_the_profession_files():

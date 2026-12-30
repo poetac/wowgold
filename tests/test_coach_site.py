@@ -79,7 +79,7 @@ def test_todo_affordable_stage_is_one_item():
 
 
 def test_glance_tiles_without_the_income_plan():
-    r = r_of(gold_day=date(2026, 12, 13), raid_start=date(2027, 1, 12), kit_full=30 * C,
+    r = r_of(gold_day=date(2026, 12, 13), raid_ready={"raid_start": date(2027, 1, 12)}, kit_full=30 * C,
              trigger={7: (date(2026, 12, 25), None)},
              cases=[{"name": "his 7-day pace", "per_day": 9 * C, "no_raid": date(2027, 3, 29)}])
     tiles = {t["id"]: t for t in coach_site.glance(r)}
@@ -88,6 +88,12 @@ def test_glance_tiles_without_the_income_plan():
     assert tiles["mount"]["date"] == "2027-03-29"
     assert tiles["tailoring"]["value"] == "Dec 25" and f"{coach.TAILORING_TRIGGER_G}g" in tiles["tailoring"]["sub"]
     assert tiles["raid"]["sub"].startswith("in 29 days")
+
+
+def test_glance_shows_no_raid_date_until_one_is_set():
+    """The kit's pricing horizon (r["raid_start"]) is not a raid night (owner, Dec 28: "No rush to first raid")."""
+    t = next(x for x in coach_site.glance(r_of(raid_start=date(2027, 2, 9), kit_full=30 * C)) if x["id"] == "raid")
+    assert t["label"] == "Raid kit" and t["sub"] == "no raid night set" and t["date"] is None
 
 
 def test_glance_follows_the_goal_numbers_when_the_build_carries_them():

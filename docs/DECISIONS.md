@@ -2174,6 +2174,7 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   to 300 before 60 if it fits, paid by the Jan 1 and Jan 5 Mooncloth; then 8 Mooncloth saved for Truefaith Vestments;
   flasks only if a guild requires them; second spec decided at 60; PvP after raiding settles; on Glas no Leatherworking
   or Blacksmithing (Engineering, then Alchemy kept with Tailoring); epic mount low priority; play plans only when he asks.
+
 ## 2026-12-29: stock enchant and profession mats ahead of time
 - **Asked** (owner, Dec 28 5:14 pm Phoenix): collect the mats for the enchants on the gear he keeps mid/long term, so an
   item gets its enchant the day it drops, and begin collecting the Tailoring and Enchanting mats and recipes to 300.
@@ -2251,3 +2252,19 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
   Dire Maul West becomes a wanted dungeon for Mindtap Talisman; Serenity Field and the Royal Seal book drop out of the
   buys; the first 75 Reals go to Blessed Band of Light.
 - **Undo**: revert the PR; no forecasts, bets or gold goals change.
+
+## 2026-12-29: old plans brought in line with his Dec 28 answers
+- **Asked** (owner, Dec 29): "research and update anything you can within the project". This pass looked for everything
+  that still said what he had since changed.
+- **Corrects** the Dec 29 entry above on Glas ("no Leatherworking or Blacksmithing ... Engineering, then Alchemy kept with
+  Tailoring"): his later word, Dec 28 6:28 pm Phoenix, is "I'm not going to get glas to 35 any time soon. Assume we only
+  have him at 20". So no Mooncloth, Arcanite or Artisan rank on Glas; trades stop at 225. Which trades is still open.
+- **Screens**: Nixxle no longer names Jan 12 or an open War Chest. The coach page's "First raid week, Feb 9" tile (a
+  pricing horizon, not a raid night) reads "Raid kit" until `config/raid_ready.yaml` `raid_start` holds a date, and
+  "buy two weeks of the raid kit" needs that date too. The Enchanting steps to 250 and 300 no
+  longer pause until 60; the cheaper oil route is PR 252 and waits for his word.
+- **Gear**: the coach's "upgrades you can wear" ranked by healing alone and put a costly auction staff first. It now uses the
+  boss-fight score of `gear.py` and leaves auction pieces to the section that prices them.
+- **Docs**: CLAUDE.md's plan section, STATUS, ROADMAP, FOREVER-SYSTEMS, the priest README and the Arcanite study's banner.
+  Gold numbers were left to the gold plan.
+- **Undo**: revert the PR.

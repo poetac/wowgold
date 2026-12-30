@@ -177,7 +177,7 @@ capital:
       gold: 0
       reserve: false
       done: false
-  # The goals after riding (owner, Dec 13): level fast to 60 for the first raid week, and make gold overall. The plan,
+  # The goals after riding (owner, Dec 13): level to 60 (no raid date: owner, Dec 28) and gold as a long-term goal. The plan,
   # the dashboard, the addon and Nixxle lead with these once no reserve goal is open.
   goals:
     leveling:
@@ -224,8 +224,8 @@ capital:
       #
       # Dec 25 (research/studies/2026-12-25-gold-to-raiding.md) is the current plan: the Tailoring switch (line 1) and
       # Enchanting to 225 (line 3) are done; what is left before 60 is class training by level and the raid kit's
-      # core in the week he first raids, both paid by the Mooncloth casts. Enchanting past 225 waits for 60
-      # (`professions_wait` below); Tailoring to 253 (the Runecloth Belts, about 11g net) can go any time, the rest after
+      # core in the week he first raids, both paid by the Mooncloth casts. Enchanting 225-300 no longer waits for 60 (owner,
+      # Dec 28; `professions_wait` below); Tailoring to 253 (the Runecloth Belts, about 11g net) can go any time, the rest after
       # the first raid week (231-300 about 213g with disenchanting at Dec 27 prices, owner's yes Dec 27, 2026;
       # research/gaps-2026-12-25/gold60-recheck-2026-12-27.md). The
       # Dec 19 order below is kept as the history of the lines.
@@ -276,7 +276,8 @@ capital:
           - {id: enchanting, name: Enchanting to 225, gold: 3.05, done: true}   # 225 on Dec 24 (his sync)
           - {id: raid-core, name: the raid kit's core, shopping: raid-week-1, groups: [core], from_level: 58}
     # Professions the plan holds until a level: the coach's to-do list offers no Enchanting stage and no rank to train
-    # for these names below `until_level`. Dec 25 (research/studies/2026-12-25-gold-to-raiding.md, section 4):
+    # for these names below `until_level`. Dec 25 (research/studies/2026-12-25-gold-to-raiding.md, section 4;
+    # kept as history, replaced by the Dec 29 lines below):
     # Enchanting past 225 (9g 63s to 250 with the Artisan rank, 43g to 300) does not pay before 60, and at 53 with
     # 7g his gold goes to class training. Tailoring is not held: owner, Dec 25, it goes to 300 on the priest, the
     # Runecloth Belts to 253 any time (about 11g net when disenchanted), the rest (about 200g; 213g in all at Dec
@@ -286,6 +287,8 @@ capital:
     # mooncloth"): Enchanting is no longer held. Dec 30: 225-300 by the two oils is about 57g net;
     # his Dec 30 save holds 12g 48s, so the Jan 1 Mooncloth pays 225-276 and the Jan 5 one 276-300. The 56 and 58
     # training (7g 11s) stays kept (research/studies/2026-12-25-gold-to-raiding.md, section 10).
+    # The mage: "Assume we only have him at 20" (owner, Dec 28 6:28 pm Phoenix), so no level 35, no Mooncloth or
+    # Arcanite on Glas for now; trades there stop at 225.
     professions_wait:
       until_level: 60
       names: []

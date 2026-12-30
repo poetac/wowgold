@@ -27,6 +27,7 @@ from typing import Any
 import yaml
 
 from . import farming
+from . import gear as healgear
 
 # inventory slot -> gear.yaml slot (11/12 rings and 13/14 trinkets share one; 16 main hand or staff is `weapon`)
 SLOT_NAMES = {1: "head", 2: "neck", 3: "shoulder", 15: "back", 5: "chest", 9: "wrist", 10: "hands", 6: "waist",
@@ -87,10 +88,21 @@ def load_gear_items(path: Path) -> list[dict]:
     for x in raw.get("items") or []:
         try:
             out.append({"item": str(x["item"]), "slot": str(x["slot"]), "healing": int(x["healing"]),
-                        "use_at": int(x["use_at"]), "get": str(x.get("get") or ""), "where": str(x.get("where") or "")})
+                        "use_at": int(x["use_at"]), "get": str(x.get("get") or ""), "where": str(x.get("where") or ""),
+                        "score": healgear.score_of(int(x["healing"]), int(x.get("spi") or 0), int(x.get("int") or 0),
+                                                   int(x.get("mp5") or 0))})
         except (KeyError, TypeError, ValueError):
             continue
     return out
+
+
+def load_worn_points(path: Path) -> dict[str, float]:
+    """config/gear.yaml's `worn_points`: boss-fight scores of worn pieces that are no upgrade candidates."""
+    try:
+        raw = (yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}).get("worn_points") or {}
+        return {str(k): float(v) for k, v in raw.items()}
+    except (OSError, yaml.YAMLError, AttributeError, TypeError, ValueError):
+        return {}
 
 
 def _day(t) -> str | None:
@@ -100,22 +112,29 @@ def _day(t) -> str | None:
     return f"{d:%b} {d.day}"
 
 
-def gear(ch: dict, items: list[dict]) -> dict[str, Any]:
-    """What he wears and the upgrades config/gear.yaml lists for his level."""
+def gear(ch: dict, items: list[dict], worn_points: dict[str, float] | None = None) -> dict[str, Any]:
+    """What he wears and the upgrades config/gear.yaml lists for his level.
+
+    Upgrades rank by the boss-fight score (gear.score: healing plus Spirit, Intellect and mp5 at their weights), not by
+    healing alone, which put greens over the Spirit pieces he wears (owner, Dec 28: one set, judged on boss fights). A
+    worn piece the file doesn't list has only its healing number, so it is marked. Auction house pieces are left to the
+    "Healing gear" section, which prices them."""
     raw = ch.get("gear") if isinstance(ch.get("gear"), dict) else {}
     by_name = {i["item"]: i["healing"] for i in items}
+    by_score = {**(worn_points or {}), **{i["item"]: i["score"] for i in items}}
     worn = []
     for slot in SLOT_ORDER:
         g = raw.get(str(slot))
         if not isinstance(g, dict):
-            worn.append({"slot": slot, "kind": SLOT_NAMES[slot], "name": None, "healing": 0})
+            worn.append({"slot": slot, "kind": SLOT_NAMES[slot], "name": None, "healing": 0, "score": 0, "scored": True})
             continue
         h = g.get("healing")
         if h is None:
             h = by_name.get(g.get("name") or "")
         dur = (g["dur"] / g["dur_max"]) if g.get("dur_max") and g.get("dur") is not None else None
         worn.append({"slot": slot, "kind": SLOT_NAMES[slot], "name": g.get("name") or f"item {g.get('item')}",
-                     "healing": h, "dur": dur})
+                     "healing": h, "dur": dur, "score": by_score.get(g.get("name") or "", h or 0),
+                     "scored": g.get("name") in by_score})
     r: dict[str, Any] = {"synced": bool(raw), "at": _day(ch.get("gearAt")), "worn": worn, "upgrades": [],
                          "worn_out": [w for w in worn if w.get("dur") is not None and w["dur"] <= WORN_OUT]}
     known = [w["healing"] for w in worn if w["name"] and w["healing"] is not None]
@@ -127,18 +146,19 @@ def gear(ch: dict, items: list[dict]) -> dict[str, Any]:
     names = {w["name"] for w in worn if w["name"]}
     # `get: craft` pieces are his own Tailoring's (they bind on pickup): only for a main who is a tailor
     tailor = any(isinstance(p, dict) and p.get("name") == "Tailoring" for p in (ch.get("professions") or []))
-    items = [i for i in items if tailor or i["get"] != "craft"]
+    items = [i for i in items if i["get"] != "ah" and (tailor or i["get"] != "craft")]
     two_hand = bool(raw.get("16")) and not raw.get("17")   # a staff in both hands: no off-hand to fill
     for kind in dict.fromkeys(SLOT_NAMES.values()):
         if kind == "off-hand" and two_hand:
             continue
-        mine = sorted((w for w in worn if w["kind"] == kind), key=lambda w: (w["healing"] or 0))
+        mine = sorted((w for w in worn if w["kind"] == kind), key=lambda w: w["score"])
         cand = sorted((i for i in items if i["slot"] == kind and i["use_at"] <= level and i["item"] not in names),
-                      key=lambda i: (-i["healing"], i["use_at"]))
+                      key=lambda i: (-i["score"], i["use_at"]))
         for w, it in zip(mine, cand):     # the weakest worn piece against the best listed one, then the next pair
-            gain = it["healing"] - (w["healing"] or 0)
+            gain = round(it["score"] - w["score"])
             if gain > 0:
-                r["upgrades"].append({"kind": kind, "worn": w["name"], "worn_h": w["healing"], "item": it, "gain": gain})
+                r["upgrades"].append({"kind": kind, "worn": w["name"], "worn_score": w["score"],
+                                      "scored": w["scored"], "item": it, "gain": gain})
     r["upgrades"].sort(key=lambda u: -u["gain"])
     return r
 
@@ -186,7 +206,8 @@ def build(inv: dict, repo: Path, config_dir: Path, settings=None) -> dict[str, A
     if ch is None:
         return r
     r["char"] = {"name": ch.get("name"), "level": ch.get("level")}
-    r["gear"] = gear(ch, load_gear_items(Path(config_dir) / "gear.yaml"))
+    r["gear"] = gear(ch, load_gear_items(Path(config_dir) / "gear.yaml"),
+                     load_worn_points(Path(config_dir) / "gear.yaml"))
     r["talents"] = talents(ch)
     r["rep"] = reputation(ch)
     r["favor"] = favor(ch)
@@ -229,11 +250,12 @@ def lines(r: dict[str, Any]) -> list[str]:
         for w in gr["worn_out"]:
             out.append(f"  - {w['name']} ({w['kind']}) is at {w['dur']:.0%} durability: repair before the next dungeon.")
         if gr["upgrades"]:
-            out.append("  - Upgrades you can wear now (config/gear.yaml; check the tooltip first):")
+            out.append("  - Free upgrades you can wear now, by boss-fight score (the slot plan is research/priest/preraid-path.md):")
             for u in gr["upgrades"][:MAX_UPGRADES]:
                 it = u["item"]
-                was = f"{u['worn']} (+{u['worn_h'] or 0})" if u["worn"] else "nothing"
-                out.append(f"    - {u['kind']}: {it['item']} +{it['healing']} instead of {was}, **+{u['gain']}**: "
+                was = (f"{u['worn']} ({u['worn_score']:.0f}{'' if u['scored'] else ', healing only'})" if u["worn"]
+                       else "nothing")
+                out.append(f"    - {u['kind']}: {it['item']} ({it['score']:.0f}) instead of {was}, **+{u['gain']}**: "
                            f"{it['get']}, {it['where']}")
         elif r["gear"]["worn"] and r["gear"]["healing"] is not None:
             out.append("  - No listed upgrade for your level (or no config/gear.yaml).")

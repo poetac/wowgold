@@ -135,7 +135,12 @@ def glance(r: dict) -> list[dict]:
                     "value": "reached" if reached else (coach.say_short(t7) if isinstance(t7, date) else coach._eta(t7)
                                                         if t7 else coach.UNKNOWN),
                     "sub": f"at {trig_g}g saved, this week's pace", "date": _iso(t7)})
-    rs = r.get("raid_start")
+    # the date tile only for a raid night he has set (config/raid_ready.yaml raid_start); r["raid_start"] is the shopping
+    # list's pricing horizon, which the tile showed as "First raid week" after he said there is no rush (Dec 28)
+    rs = (r.get("raid_ready") or {}).get("raid_start")
+    if not isinstance(rs, date) and r.get("kit_full") is not None:
+        out.append({"id": "raid", "label": "Raid kit", "value": f"{coach.g(r['kit_full'], 0)} a week",
+                    "sub": "no raid night set", "date": None})
     if isinstance(rs, date):
         days = (rs - r["as_of"]).days
         out.append({"id": "raid", "label": "First raid week", "value": coach.say_short(rs),

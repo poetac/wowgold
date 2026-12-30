@@ -44,9 +44,29 @@ def test_upgrades_are_the_best_listed_pieces_he_can_wear_against_what_he_wears(t
     # the crafted cuffs need Tailoring, which the main doesn't have
     assert ups == [("chest", "Grimlok's Tribal Vestments", 24), ("ring", "Band of Bossman", 22),
                    ("ring", "Other Ring", 10)]
+    assert "instead of Old Robe (5, healing only), **+24**" in "\n".join(character.lines(r))
     text = "\n".join(character.lines(r))
     assert "Old Robe (chest) is at 12% durability" in text and "Update Goblin Ledger" not in text
     assert "Train Journeyman Enchanting next time you're in town" in text
+
+
+def test_upgrades_rank_by_the_boss_score_and_leave_out_auction_pieces(tmp_path):
+    """Dec 29: the list put Cassandra's Grace (+44 healing, 42g and up) over the Bad Hat he keeps (+37, 17 Int, 17 Spi)."""
+    inv, cfg = setup(tmp_path, gear={"1": {"item": 1, "name": "Bad Hat", "healing": 37}})
+    (cfg / "gear.yaml").write_text("""
+items:
+  - {item: Bad Hat, slot: head, healing: 37, use_at: 40, get: quest, where: q, int: 17, spi: 17}
+  - {item: Cassandra's Grace, slot: head, healing: 44, use_at: 42, get: ah, where: w, spi: 9}
+  - {item: Plain Hood, slot: head, healing: 50, use_at: 42, get: drop, where: d}
+""", encoding="utf-8")
+    assert character.build(inv, tmp_path, cfg)["gear"]["upgrades"] == []
+    with (cfg / "gear.yaml").open("a", encoding="utf-8") as f:       # a worn piece outside `items` has its points
+        f.write("  - {item: Rose, slot: off-hand, healing: 40, use_at: 40, get: quest, where: q}\n"
+                "worn_points: {Old Tankard: 20.1}\n")
+    inv["chars"]["Edgarr"]["gear"].update({"16": {"item": 2, "name": "Dirk", "healing": 9},
+                                          "17": {"item": 3, "name": "Old Tankard"}})
+    ups = character.build(inv, tmp_path, cfg)["gear"]["upgrades"]
+    assert [(u["item"]["item"], u["gain"], u["scored"]) for u in ups] == [("Rose", 20, True)]
 
 
 def test_talents_reputation_and_merchants_favor(tmp_path):
