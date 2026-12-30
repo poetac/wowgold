@@ -18,6 +18,9 @@ both dropped, so "herbs gathered while questing" and "keeping Skinning" below ar
 stay open: paused Dec 15, and since Dec 25 until he says `goal done warchest_go`. At 60 he wants regular raiding and
 battleground healing; Tailoring goes to 300 on the priest after 60, and the mage waits until then.
 
+**Dec 29: his Dec 28 answers replace parts of the blocks above.** No raid date (Jan 12 is dropped), Enchanting to 300
+before 60, the mage stays at about 20 with trades to 225. The current plan is CLAUDE.md, "The plan as of Dec 28, 2026".
+
 Ordered by expected value for where he was on Dec 13: leveling 44 to 60 (first raid week Tue Jan 12), gold made overall, and
 gold work only where it beats what normal play pays an hour (owner, Dec 4). Move an item to STATUS.md's log when
 started. Refreshed Dec 13, 2026: riding at 40 is done (Dec 12); earlier items done since Nov 28 are struck below or

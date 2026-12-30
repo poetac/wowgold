@@ -1150,7 +1150,7 @@ def played_days(store, name: str | None) -> dict:
 
 def leveling_status(levels: list[list] | None, now: datetime | None, cfg: dict | None, char: dict | None = None,
                     progress: list[dict] | None = None, played: dict | None = None) -> dict | None:
-    """Fast leveling to the target level (60) by a date (the first raid week).
+    """Fast leveling to the target level (60) by a date, when one is set (none since Dec 29).
 
     Counted in experience, not levels: a level in the 50s takes up to 2.3 times the XP of level 40 (`wowgold.xp`), so
     a straight line through his levels promised dates the last levels can't keep.
