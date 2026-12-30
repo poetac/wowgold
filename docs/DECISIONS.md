@@ -2223,6 +2223,15 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Sources**: Forever tooltips (29 items), wowsims/forever game data, guides named in the note.
 - **Undo**: revert the PR; no code or settings change.
 
+## 2026-12-29: outside healing priest material read (research only)
+- **Asked** (owner, Dec 29): "please take time to research and update anything you can within the project". Written up in
+  `research/priest/notes-2026-12-29-guides/README.md`; the priest reference has it as section 14.
+- **Found**: on-use mana trinkets beat Serenity Field and the Royal Seal (an independent run of the trinket scores in the
+  gear path); his free path is close to what 5,305 raiding Holy priests wear; three top healing ranks our model used are
+  not learnable yet (weights unchanged); Inner Focus should be pressed right before the heal, never held.
+- **Unchanged**: talents, stat weights, consumable kit, gold plan.
+- **Undo**: revert the PR; no code or settings change.
+
 ## 2026-12-29: old plans brought in line with his Dec 28 answers
 - **Asked** (owner, Dec 29): "research and update anything you can within the project". This pass looked for everything
   that still said what he had since changed.
