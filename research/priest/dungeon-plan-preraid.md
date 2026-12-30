@@ -29,6 +29,9 @@ Grades: **T** Forever tooltip (`nether.wowhead.com/forever/tooltip/item/<id>`, r
 - **Reals: 75 to 150 are needed** (section 4), under the cap of **165** (not 250: corrected Dec 29).
 - **Blackmaw Hold has no Holy piece** worth a roll: XP and Reals only.
 
+**Quest XP, added Dec 30**: the Stratholme and Scholomance quests are worth about 167,000 XP and pay none at 60. Take
+them before the first run and go at 58-59, not at 60 (`tricks-2026-12-30.md`).
+
 ## 2. Targets, in the order they come
 Points = boss-fight points (healing 1, Spirit 1.06, Intellect 0.63, mp5 2, 1% crit 4.2; `preraid-path.md` section
 3). Gain = over what he wears then (Dec 28 save: Bad Hat 65.7, Glowing Eye 25.0, Earthenweave Mantle 38.7, Elegant

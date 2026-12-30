@@ -2276,3 +2276,8 @@ and Darkspear at 60 wait about an hour, the premade split is not working per pla
 "Field of Honor chain only": at 60 the chain (three Legacy points, Greater Insignia at rank 2, about rank 6-7), solo
 Warsong and Alterac, Arathi/Darkspear weeks queued while doing other things or in a group. A real rank push is
 decided at the spring season refresh, if the queues are fixed by then.
+
+### Dec 30: Stratholme and Scholomance quests are part of the dungeon plan
+The sweep of forums and guides (`research/priest/tricks-2026-12-30.md`) found the dungeon plan sent him to both for gear
+and never counted their quest XP (about 167,000, players' recordings), which pays nothing at 60. Added to the plan; under
+the 24-hour veto.
