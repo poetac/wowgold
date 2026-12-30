@@ -102,7 +102,8 @@ the rebuff mana), **Diplomat 5** (+10% on The Watchers, whose Honored opens the 
 Dawn), Reagent Economy 1 (no Sacred Candles) = 13. The last 3: Reinforce 3 (-24% repair on wipes). Order as points
 arrive: Gourmand 3, Quick and the Dead 2, Permanence 2, Diplomat 3, Reagent Economy 1, Diplomat 2 more, Reinforce 3.
 - If he still has to level Tailoring 231-300 and Enchanting 225-300 after 60 (about 290g of materials on Dec 19
-  prices, REPO), **Working Overtime 5/5 before those crafts** pays more gold than anything above; Bartering 2 after it
+  prices, REPO), Working Overtime 5/5 before those crafts was ranked first here. **Corrected Dec 30: skip it**, about 11g saved
+  if it multiplies the chance (`research/news/2026-12-30-gold-profession-tips.md`); Bartering 2 after it
   takes 10% off vendors. **Open check worth up to 90g**: does Bartering lower the 900g Journeyman Riding price? No
   source says. Read the trainer's price with and without it before buying riding.
 - One caution on Diplomat: Earthen Ring's paying repeatable stops at Honored (section 2), so more reputation per
