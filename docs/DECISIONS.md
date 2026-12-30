@@ -2281,3 +2281,13 @@ decided at the spring season refresh, if the queues are fixed by then.
 The sweep of forums and guides (`research/priest/tricks-2026-12-30.md`) found the dungeon plan sent him to both for gear
 and never counted their quest XP (about 167,000, players' recordings), which pays nothing at 60. Added to the plan; under
 the 24-hour veto.
+
+## 2026-12-30: priest forum pass; the Insight weapon enchant is on hold
+- **Asked** (owner, Dec 30): keep reading forums for the newest tips.
+- **Advice changed**: do not buy Weapon - Insight (45 Favor, about 5.4g of materials; first in the Dec 29 buy order). About
+  8 players report heals no longer trigger it since about Dec 8-10. Unconfirmed by Blizzard; November logs show it working.
+- **Considered, not planned**: one Holy talent reset at 56 for 18/31/0, then 18/33/0 (Soul Warding with Prayer of Mending). The model
+  gives 6-8% in dungeons with two people shielded, 2-4% with one. He has heard shields matter less than managing Prayer of Mending well, and cast for cast the
+  model agrees, so the no-reset order stands.
+- **Unchanged**: stat weights, trinket order, Shadow rotation.
+- **Source**: `research/priest/notes-2026-12-30-forums/README.md`. **Undo**: revert the PR; no settings change.

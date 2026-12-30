@@ -154,6 +154,8 @@ a fight. Stats and drop chances are Forever tooltips read Dec 29. % = more heali
   RankedBoost (Dec 29) shows Serenity Field worn by 45% of level 60 Holy and Discipline priests, Royal Seal 29%,
   Second Wind 24%, Burst 12%, Mindtap 4%. None of the pages read mentions the Dormant Heart.
 - **The pick: Mindtap + Burst of Knowledge**, both free drops. Wear Burst or Second Wind as soon as one drops in BRD.
+- **Burst rescored Dec 30**: the 150 comes off the cost before talents (wowsims EV-0347), so it is +3.2% on the 5-minute
+  dungeon boss, not +3.5%: a tie with Second Wind (`notes-2026-12-30-forums/README.md` section 4).
 - **The one order** (settled Dec 29 with the guides session's own run, PR 250): Mindtap, Burst of Knowledge, Second Wind,
   then Dormant Heart and Royal Seal in caves about level, Serenity Field, Royal Seal elsewhere, the Beads, Theka's. In
   fights of 2 minutes or less Burst and Second Wind are a tie.

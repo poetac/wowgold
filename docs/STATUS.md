@@ -64,6 +64,9 @@ Waiting for his word: 252 (Enchanting to 300 by the oil route; it changes the go
 The Dec 30 patch check (`research/news/2026-12-30-patch-check.md`, docs only) merges Dec 31 after about 2:30 pm
 Phoenix unless he says no.
 
+258 (priest forum pass: Insight on hold, a shield build, Mending clashes; docs only) merges after its 24-hour veto,
+Dec 31 2:15 pm, unless he says no. The talent reset in it is not planned (Dec 30).
+
 Merged Dec 30, each after its 24-hour veto: 249 (DoubleZug's public pages read; no priest calculator is
 public), 250 (healing guides, raider gear, book-only ranks), 251 (trinkets scored, Reals cap 165), 253 (old plans brought in line with his Dec 28 answers). Merged Dec 28 and 29:
 240 (Greater Fortitude: stacking checked in game), 242 (three gear sets, `research/priest/three-sets.md`), 243 (stock
