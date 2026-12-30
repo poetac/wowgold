@@ -36,6 +36,10 @@ Model (`shield_build.py`, output `out.txt`), against the plan without a reset:
   Holy Nova (or a free choice) at 58. It gives up Twilight Focus 3; a shield also stops pushback.
 - Reset price (P, 2439862, Dec 5): 1g the first time, active spec only, and the price then rises for **both** specs.
   Read it at the trainer before paying.
+- **Status: not planned** (Dec 30). The owner has heard shields matter less than managing Prayer of Mending well. Cast for
+  cast the model agrees; no source read compares the two directly. Healing per mana at 60, with four of five Mending
+  heals landing (assumed): Prayer of Mending about 10, Greater Heal 5, Shield 2.2 without Soul Warding and 6 with it. Mending
+  has a 10-second cooldown, so shields only fill the time between; both builds have Mending.
 - **The sites split.** For Soul Warding: talentsforever (Improved Shield in 60% and Soul Warding in 49% of 11,813
   Holy-leading builds), foreverspec, and as 20/31/0 wowforever.be (Dec 17) and warcraftmaps (Dec 27). Against: Method's
   16/35/0, ConquestCapped (Dec 30), damagemeters (Dec 23), theforeverguides (Dec 16). Most played on warcraftmaps's

@@ -572,7 +572,7 @@ checks this line first.
 - Points left: one a level at 55-58 (cap 51 at 58; 59 and 60 give none).
 
 **Order from here (no reset; section 12's model puts every choice here within 2%).** Dec 30: a reset to 18/33/0 with Soul
-Warding models better if he shields two or more people (section 15); his choice.
+Warding models better if he shields two or more people (section 15); not planned, the order below stands.
 | Level | Holy group | Shadow group |
 |---|---|---|
 | 55 | Mental Agility 1 | Mental Agility 1 |
@@ -623,7 +623,8 @@ Mutanus): best done by Glas at 20-24 in groups, where those runs are also her le
 - **Weapon - Insight**: about 8 players report that heals stopped triggering it around Dec 8-10; it worked in November logs.
   Do not spend the 45 Favor or the materials until it is fixed or tested.
 - **18/33/0 with Soul Warding and Prayer of Mending** models 6-8% above the no-reset plan in dungeons when two people are
-  shielded, 2-4% with one. It needs one Holy reset (a player says 1g; read it at the trainer). From level 56: 18/31/0.
+  shielded, 2-4% with one. It needs one Holy reset (a player says 1g; read it at the trainer). From level 56: 18/31/0. **Not planned** (Dec 30): the
+  no-reset order in section 13 stands, and Prayer of Mending on cooldown comes before any shield.
 - **Two Holy priests' Mendings eat each other** on the same target (many reports): start on different targets.
 - **A stuck Mending** moves on with Rank 1 Lesser Heal; Renew does not move it (tooltip).
 - **Burst of Knowledge** takes its 150 off the cost before talents: use the 10 seconds for Greater Heal, Flash Heal or

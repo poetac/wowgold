@@ -2263,7 +2263,8 @@ section 12 (renumbered Dec 27); the reports are `research/priest/notes-2026-12-2
 - **Asked** (owner, Dec 30): keep reading forums for the newest tips.
 - **Advice changed**: do not buy Weapon - Insight (45 Favor, about 5.4g of materials; first in the Dec 29 buy order). About
   8 players report heals no longer trigger it since about Dec 8-10. Unconfirmed by Blizzard; November logs show it working.
-- **Put to him**: one Holy talent reset at 56 for 18/31/0, then 18/33/0 (Soul Warding with Prayer of Mending). The model
-  gives 6-8% in dungeons with two people shielded, 2-4% with one. His choice; until he says so the no-reset order stands.
+- **Considered, not planned**: one Holy talent reset at 56 for 18/31/0, then 18/33/0 (Soul Warding with Prayer of Mending). The model
+  gives 6-8% in dungeons with two people shielded, 2-4% with one. He has heard shields matter less than managing Prayer of Mending well, and cast for cast the
+  model agrees, so the no-reset order stands.
 - **Unchanged**: stat weights, trinket order, Shadow rotation.
 - **Source**: `research/priest/notes-2026-12-30-forums/README.md`. **Undo**: revert the PR; no settings change.
