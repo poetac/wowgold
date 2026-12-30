@@ -15,8 +15,8 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
 - **What changed on Dec 28** (his answers, DECISIONS.md, Dec 29): no raid deadline; Enchanting 225 to 300 before 60;
   every Mooncloth cast sold; Glas stays at about 20 with trades to 225 only; one healing set judged on boss fights;
   buddy gear on demand only; 5g kept in bags on top of training money.
-- **Enchanting to 300** before 60 (owner, Dec 28), around the Jan 1 and Jan 5 Mooncloth casts. The cheaper oil route
-  and its dates are PR 252, which waits for his word.
+- **Enchanting to 300** before 60 (owner, Dec 28) by the oil route, about 57g net at Dec 30 prices: the Jan 1 Mooncloth
+  pays 225 to 276, the Jan 5 one 276 to 300; training at 60 comes from the Jan 9 cast (gold study, section 10).
 - **Mooncloth**: the next casts are ready Jan 1, 10:15 am and Jan 5, 9:15 am Phoenix, then every 95 hours. The price
   falls about 1.5% a day.
 - **Legacy points**: 7 earned of 65, spent as Well Rested 5 and Talented 2. 16 is the cap a character can spend.
@@ -56,8 +56,14 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
+
+The Dec 30 leveling and systems tricks sweep (`research/priest/tricks-2026-12-30.md`): docs only, merges after its
+24-hour veto ends Dec 31, 2:30 pm Phoenix, unless he says no.
 Waiting for his word: 252 (Enchanting to 300 by the oil route; it changes the gold plan).
 254 (are battlegrounds broken? opened Dec 30) is with its own thread.
+The Dec 30 patch check (`research/news/2026-12-30-patch-check.md`, docs only) merges Dec 31 after about 2:30 pm
+Phoenix unless he says no.
+
 258 (priest forum pass: Insight on hold, a shield build, Mending clashes; docs only) merges after its 24-hour veto,
 Dec 31 2:15 pm, unless he says no. The talent reset in it is not planned (Dec 30).
 
@@ -66,6 +72,15 @@ public), 250 (healing guides, raider gear, book-only ranks), 251 (trinkets score
 240 (Greater Fortitude: stacking checked in game), 242 (three gear sets, `research/priest/three-sets.md`), 243 (stock
 enchant and profession mats; Enchanting no longer held until 60), 244 and 245 (protection potions, raid potions watched
 early), 246 (raid guilds for Mon, Thu and Sun nights), 247 (no date for the first raid; 3 to 5 runs for a wanted drop).
+
+Open Dec 30: 254 (docs only: battleground queues and matchups rechecked, `research/endgame/notes-2026-12-30-pvp-queues.md`;
+24-hour veto ends Dec 31 about 1:30 pm Phoenix).
+Merged Dec 29 (Phoenix): 242 (three gear sets, Holy, Shadow and PvP, `research/priest/three-sets.md`; after its
+24-hour veto), 247 (no date for the first raid, his "No rush to first raid"; dungeon rerun limit 3 to 5 runs).
+Open after his Dec 28 3:03 pm message (not covered by it; its own thread and the usual rules): 240 (Greater
+Fortitude: stacking checked in game).
+243 (his Dec 28 asks: stock enchant and profession mats; Enchanting no longer held until 60, settings
+`professions_wait`; the necklace shard count). Gold-plan change on his word; merges once he has seen it.
 
 Merged Dec 28 evening on his word ("install all updates after you merge any open changes", 3:03 pm Phoenix), each
 brought up to date with main and the full suite run on the result: 238 first (Rumsey Rum Black Label on the regular

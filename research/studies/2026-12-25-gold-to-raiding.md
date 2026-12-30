@@ -247,6 +247,41 @@ replace the Dec 25 ones above where they differ. Rerun of this script on Dec 27 
 The order of the plan does not change: no farming is needed to raid; Mooncloth still pays training and the first
 raid week's core, with less to spare.
 
+## 10. Enchanting 225 to 300, replanned Dec 30 (his 4:20 am Phoenix save, 12g 48s)
+- **Dec 28, 10:58 pm**: 43g 88s, after a one-time clear-out of 26 auctions paid 29g 77s net (spare gear, old elixirs, cloth).
+  The Dec 29 version of this section spent that gold on 225 to 275 before Jan 1.
+- **Dec 30, 4:20 am**: 12g 48s. None of it went to Enchanting: two Mystic Rugged Armor Kits 15g 60s (on his gloves and
+  boots), kit consumables 11g 65s, Band of the Hierophant 6g. No Felcloth, dust or oil formula is in his bags or bank, no new recipe is
+  known, and Enchanting is 225 of 225 (Artisan not trained).
+- **Free gold**: 12g 48s less the 5g cushion and 7g 11s for the 56 and 58 trainers = 37s (2g 80s if only 56 is kept).
+
+**The route holds, by less.** `wowgold profession enchanting`, Dec 30 20:15 UTC: Gloves - Agility to 258, Lesser Mana Oil to
+276, Wizard Oil to 294, Shield - Greater Stamina to 300.
+
+| 225 to 300, Dec 30 prices | Average luck, net | Cash up front, bad luck |
+|---|---|---|
+| Vision and Dream Dust only | 61g 38s | about 72g |
+| With the two oils | 56g 61s | about 72g |
+
+Illusion Dust went from 20s to 31s in a day, which cut the saving from 11g to about 5g. The first half (to 276) uses none, so
+price the second half again before buying it. The tool had left the oils out because it counted both formulas as a Silithus
+trip; both are traded on house 114 (Kania in Cenarion Hold sells them for 1g and 2g), and
+`config/professions/enchanting.yaml` now prices them from the house. Each oil is counted at a merchant's 10s. Wizard Oil lists
+at about 93s, but our data cannot tell an oil's sale from a pulled listing, so nothing more is counted.
+
+**The timing does not hold: 300 is back to the Jan 5 cast.**
+
+| When | What | Gold |
+|---|---|---|
+| Before Jan 1 | 2 Felcloth, nothing else | 3g 10s, out of the training money for three days |
+| Fri Jan 1, 10:15 am | Mooncloth, about 37g after the cut; training money refilled; Artisan (Uldaman), Lesser Mana Oil formula, 61 Vision Dust, 41 each of Dream Dust, Purple Lotus and Crystal Vial; 225 to 276 | about 24g 50s |
+| Tue Jan 5, 9:15 am | Mooncloth, about 36g after the cut; Wizard Oil and Shield formulas, 70 Illusion Dust, 47 Firebloom, 23 Crystal Vial, 65 Dream Dust; 276 to 300 | about 42g on average luck, 48g on bad |
+| Sat Jan 9, 8:15 am | Mooncloth: training at 60 (10g 8s) first; the coach has 60 about Jan 8 | |
+
+- The Jan 5 step fits at average luck with no other income; bad luck is about 5g short, which play covers.
+- Anything else of 10g or more before Jan 5 moves 300 to the Jan 9 cast.
+- Insight's materials still wait for Gift of the Elven Magi, and the Truefaith decision is not assumed.
+
 ## What changed (this PR)
 - `config/settings.yaml`: `tailoring230` and `dualspec40` marked done on Dec 24 (his sync and his gold log). The War
   Chest does not reopen on that: `paused_until` now names `warchest_go`, a switch that waits for his word (he held 6g).

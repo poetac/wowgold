@@ -594,7 +594,8 @@ nodes a tree. **No Adaptability (free respec) node.**
   nothing in dungeons and his measured rest time is 0%: no reason to swap.
 - At 60: one reset (price U: a guide says 10g at the class trainer). Then Resourcefulness for a raiding healer, in
   this order: Quick and the Dead 2, Gourmand 3, Permanence 2, Reinforce 3, Reagent Economy 1, then Diplomat or For
-  Great Honor by whether reputations or PvP rank matter more then. Frequent Flier needs 10 Adventure points first:
+  Great Honor by whether reputations or PvP rank matter more then. (Dec 30: players report Permanence not
+  lengthening class buffs, unfixed on Dec 25; check before spending there, `tricks-2026-12-30.md`.) Frequent Flier needs 10 Adventure points first:
   not worth it for a 60.
 - Glas spends the same account points separately: if she levels again (no plan past about 20: owner, Dec 28), Thrill of Adventure 5
   first (solo mage drinking), then Well Rested.
