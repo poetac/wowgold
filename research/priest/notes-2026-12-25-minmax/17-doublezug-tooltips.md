@@ -205,3 +205,31 @@ Soul Warding, Twin Disciplines.
   ranks 402174 / 1240720 / 1240721 / 1316995, Prayer of Mending ranks 401859 / 1240826 / 1240827, Dark Sacrifice ranks
   1277324 to 1277328.
 - Mobalytics: `/wow-forever/classes/holy-priest-guide`, `/wow-forever/profile/doublezug/tier-lists/healer-tier-list`.
+
+---
+
+## Task A, read again on 2026-12-29 (owner's Mac, built-in browser)
+
+The pages that would not load on Dec 25 were opened in a real browser on the owner's Mac. What they hold:
+
+| Page | What it is | Grade |
+|---|---|---|
+| Mobalytics profile `doublezug`: Classes tab | Three guides only: **Priest Leveling Guide (Dec 17)**, Feral Druid leveling (Dec 17), Restoration Druid (Dec 17). Guides and BiS Lists tabs: **none published** | read |
+| Mobalytics Tier Lists tab | **Healer Tier List, updated Dec 9**. Text is the Oct 25 text (A.1 above) unchanged: Priest S in dungeons, A in 20-player, still calls the Power Infusion and Penance builds weak (before the Dec 15 tuning) | B, stale on Penance |
+| Wowhead gear set 217206 "DoubleZug Attainable" | **Not his**: made by user `sojoo1343`; an Undead Priest set with **no items filled in** | discard |
+| Wowhead gear set 216405 "double zug pre" | **Not his and not a priest set**: a Druid set by user `Brockoless` (Living Crown, Robes of the Exalted, Devout Skirt, Wildheart pieces, Royal Seal of Eldre'Thalas, Serenity Field...) | discard |
+
+**No calculator, sheet or Holy priest guide of his is public.** The owner says his guides and calculators are posted in
+DoubleZug's Discord (owner, Dec 29); that is members-only, so anything read there goes to private notes, not this repo.
+
+### The Dec 17 leveling guide against the Dec 4 read (section 2.2 of note 01)
+- Endgame variant is now **17/3/31**. Path: Spirit Tap 5 (10-14), Improved SW:Pain 2, Shadow Focus 5, Mind Flay, Improved
+  Mind Flay 2, Vampiric Embrace, Shadow Weaving 3, **Dark Inspiration 3**, Silence, Devouring Contagion 2, Darkness 5,
+  Shadowform (40); then Twilight Focus 3 (41-43), Wand Specialization 2, Twin Disciplines 5, Mental Strength 3,
+  Meditation 3 (54-56), Inner Focus (57), Mental Agility 3 (58-60). Readers' comments point out that the prose still
+  describes the older path (Shadow Reach, Improved Mind Blast) and that Improved PW:Shield at 46 is impossible.
+- New lines since Dec 4: Undead is his pick for both Shadow and healing at 60 (Cannibalize and Dark Sacrifice); "keep
+  the weapon up to date" (Forever put much more spell power on weapons); train every Shadow Word: Pain rank (4, 10,
+  18, 26, 34, 42, 50, 58); Raid Style Party Frames, mouseover casting, the `/!shoot` macro (already ours), Does It Die.
+- Unchanged and still wrong for a priest with Meditation: "1 mp5 is about as valuable as 1 Spirit" (note 01, 3.4).
+- Nothing here changes our talent builds (Holy 16/35/0, Shadow 17/0/34, README section 11) or the healing weights.

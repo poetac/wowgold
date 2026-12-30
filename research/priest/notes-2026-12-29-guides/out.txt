@@ -1,0 +1,62 @@
+# book_ranks.py
+books 120 hps 589 mana {'heal': 1.0, 'spirit': 0.88, 'int': 1.2, 'mp5': 1.62, 'crit_extra': 4.56} Greater Heal 2 34%, Renew 7 30%, (idle) 21%, Prayer of Mending 3 15% | burst 945 {'heal': 1.0, 'spirit': 0.25, 'int': 0.12, 'mp5': 0.0, 'crit_extra': 6.38}
+nobooks 120 hps 587 mana {'heal': 1.0, 'spirit': 0.88, 'int': 1.2, 'mp5': 1.62, 'crit_extra': 4.56} Greater Heal 2 34%, Renew 7 30%, (idle) 21%, Prayer of Mending 3 15% | burst 897 {'heal': 1.0, 'spirit': 0.25, 'int': 0.13, 'mp5': 0.0, 'crit_extra': 7.16}
+books 300 hps 436 mana {'heal': 1.0, 'spirit': 1.06, 'int': 0.63, 'mp5': 2.0, 'crit_extra': 4.22} (idle) 49%, Renew 7 30%, Prayer of Mending 3 15%, Greater Heal 2 6% | burst 945 {'heal': 1.0, 'spirit': 0.25, 'int': 0.12, 'mp5': 0.0, 'crit_extra': 6.38}
+nobooks 300 hps 435 mana {'heal': 1.0, 'spirit': 1.06, 'int': 0.63, 'mp5': 2.0, 'crit_extra': 4.21} (idle) 49%, Renew 7 30%, Prayer of Mending 3 15%, Greater Heal 2 6% | burst 897 {'heal': 1.0, 'spirit': 0.25, 'int': 0.13, 'mp5': 0.0, 'crit_extra': 7.16}
+books 480 hps 420 mana {'heal': 1.0, 'spirit': 1.08, 'int': 0.43, 'mp5': 2.05, 'crit_extra': 4.17} (idle) 52%, Renew 7 30%, Prayer of Mending 3 15%, Greater Heal 2 3% | burst 945 {'heal': 1.0, 'spirit': 0.25, 'int': 0.12, 'mp5': 0.0, 'crit_extra': 6.38}
+nobooks 480 hps 419 mana {'heal': 1.0, 'spirit': 1.08, 'int': 0.43, 'mp5': 2.05, 'crit_extra': 4.17} (idle) 52%, Renew 7 30%, Prayer of Mending 3 15%, Greater Heal 2 3% | burst 897 {'heal': 1.0, 'spirit': 0.25, 'int': 0.13, 'mp5': 0.0, 'crit_extra': 7.16}
+nobooks crit waste 0 300 hps 451 mana {'heal': 1.0, 'spirit': 1.06, 'int': 0.7, 'mp5': 1.99, 'crit_extra': 8.13} (idle) 49%, Renew 7 30%, Prayer of Mending 3 15%, Greater Heal 2 6% | burst 928 {'heal': 1.0, 'spirit': 0.25, 'int': 0.26, 'mp5': 0.0, 'crit_extra': 13.85}
+nobooks crit waste 0.25 300 hps 443 mana {'heal': 1.0, 'spirit': 1.06, 'int': 0.66, 'mp5': 2.0, 'crit_extra': 6.21} (idle) 49%, Renew 7 30%, Prayer of Mending 3 15%, Greater Heal 2 6% | burst 913 {'heal': 1.0, 'spirit': 0.25, 'int': 0.2, 'mp5': 0.0, 'crit_extra': 10.56}
+nobooks crit waste 0.5 300 hps 435 mana {'heal': 1.0, 'spirit': 1.06, 'int': 0.63, 'mp5': 2.0, 'crit_extra': 4.21} (idle) 49%, Renew 7 30%, Prayer of Mending 3 15%, Greater Heal 2 6% | burst 897 {'heal': 1.0, 'spirit': 0.25, 'int': 0.13, 'mp5': 0.0, 'crit_extra': 7.16}
+nobooks crit waste 0.75 300 hps 427 mana {'heal': 1.0, 'spirit': 1.06, 'int': 0.59, 'mp5': 2.0, 'crit_extra': 2.15} (idle) 49%, Renew 7 30%, Prayer of Mending 3 15%, Greater Heal 2 6% | burst 882 {'heal': 1.0, 'spirit': 0.25, 'int': 0.07, 'mp5': 0.0, 'crit_extra': 3.65}
+
+# trinkets.py: healing points added, and % more healing
+trinket                                                      120s pts  %   180s pts  %   300s pts  %   480s pts  %  
+Mindtap Talisman (6 mp5; 1,250 mana, -60 Int 2 min)            89.4  6.6%   71.9  5.6%   51.9  4.2%   64.6  5.3%
+Burst of Knowledge (8 mp5; -150 a cast for 10 s, 5 casts)      63.7  4.7%   53.1  4.1%   41.0  3.3%   48.4  4.0%
+Burst, 3 casts                                                 43.4  3.2%   37.7  2.9%   31.0  2.5%   35.6  2.9%
+Second Wind (15 heal; 630 mana)                                58.0  4.3%   47.5  3.7%   36.2  2.9%   28.6  2.3%
+Second Wind, mountains (1,260)                                100.9  7.4%   79.9  6.2%   57.3  4.6%   42.1  3.4%
+Serenity Field (21 heal; +72 Spi 15 s)                         29.0  2.1%   27.0  2.1%   24.9  2.0%   25.9  2.1%
+Royal Seal (22 heal)                                           22.0  1.6%   22.0  1.7%   22.0  1.8%   22.0  1.8%
+Royal Seal in caves (+16 Spi)                                  36.2  2.7%   37.9  2.9%   39.1  3.2%   39.4  3.2%
+Blue Dragon (150 Spi, 20% up)                                  26.4  1.9%   29.6  2.3%   31.8  2.6%   32.3  2.6%
+Blue Dragon (35% up)                                           45.6  3.4%   51.3  4.0%   55.1  4.4%   55.9  4.6%
+Theka's Last Breath (6 mp5)                                     9.7  0.7%   11.0  0.9%   12.0  1.0%   12.3  1.0%
+Blessed Prayer Beads (11 heal)                                 11.0  0.8%   11.0  0.9%   11.0  0.9%   11.0  0.9%
+
+# pairs.py: against Serenity Field + Royal Seal; fights of 120, 180, 300, 480 s
+
+## assumed raid block {'level': 60, 'heal': 485.0, 'int': 270.0, 'spirit': 312.0, 'mp5': 20.0, 'crit_extra': 0.0, 'base_mana': 1096.0}
+Serenity+Seal             +0.0%  +0.0%  +0.0%  +0.0%  mana never matters  +0.0%
+Serenity+SealCave         +1.0%  +1.2%  +1.3%  +1.4%  mana never matters  +0.2%
+Beads+Theka               -2.1%  -2.0%  -1.9%  -1.9%  mana never matters  -1.4%
+Burst+Beads               +1.7%  +1.1%  +0.4%  +0.9%  mana never matters  -1.4%
+SecondWind+Beads          +1.3%  +0.7%  +0.0%  -0.7%  mana never matters  -0.8%
+SecondWind+Burst          +5.0%  +3.9%  +2.4%  +2.3%  mana never matters  -1.3%
+SecondWind+Burst3         +3.6%  +2.7%  +1.6%  +1.3%  mana never matters  -1.3%
+SecondWind+Serenity       +2.6%  +1.9%  +1.1%  +0.5%  mana never matters  -0.3%
+SecondWind+Seal           +2.1%  +1.6%  +0.9%  +0.2%  mana never matters  -0.3%
+SecondWind+SealCave       +3.1%  +2.7%  +2.2%  +1.6%  mana never matters  -0.1%
+Mindtap+Seal              +4.4%  +3.4%  +2.1%  +3.1%  mana never matters  -1.1%
+Mindtap+Serenity          +4.8%  +3.8%  +2.4%  +3.4%  mana never matters  -1.1%
+Mindtap+SealCave          +5.3%  +4.6%  +3.5%  +4.5%  mana never matters  -0.9%
+Mindtap+Burst             +7.2%  +5.7%  +3.6%  +5.1%  mana never matters  -2.1%
+Mindtap+SecondWind        +6.9%  +5.3%  +3.2%  +3.6%  mana never matters  -1.4%
+
+## most-worn set {'level': 60, 'heal': 492, 'int': 273, 'spirit': 325, 'mp5': 34, 'crit_extra': 2, 'base_mana': 1096.0}
+Serenity+Seal             +0.0%  +0.0%  +0.0%  +0.0%  mana never matters  +0.0%
+Serenity+SealCave         +1.0%  +1.2%  +1.3%  +1.3%  mana never matters  +0.2%
+Beads+Theka               -2.1%  -2.0%  -1.8%  -1.9%  mana never matters  -1.4%
+Burst+Beads               +1.6%  +1.1%  +0.4%  +0.8%  mana never matters  -1.4%
+SecondWind+Beads          +1.2%  +0.7%  +0.0%  -0.7%  mana never matters  -0.8%
+SecondWind+Burst          +4.9%  +3.7%  +2.3%  +2.2%  mana never matters  -1.3%
+SecondWind+Burst3         +3.5%  +2.6%  +1.5%  +1.2%  mana never matters  -1.3%
+SecondWind+Serenity       +2.5%  +1.9%  +1.1%  +0.5%  mana never matters  -0.3%
+SecondWind+Seal           +2.0%  +1.5%  +0.9%  +0.2%  mana never matters  -0.3%
+SecondWind+SealCave       +3.0%  +2.6%  +2.1%  +1.5%  mana never matters  -0.1%
+Mindtap+Seal              +4.2%  +3.3%  +2.0%  +3.0%  mana never matters  -1.1%
+Mindtap+Serenity          +4.7%  +3.6%  +2.2%  +3.2%  mana never matters  -1.1%
+Mindtap+SealCave          +5.2%  +4.4%  +3.3%  +4.3%  mana never matters  -0.9%
+Mindtap+Burst             +7.0%  +5.4%  +3.4%  +4.9%  mana never matters  -2.1%
+Mindtap+SecondWind        +6.6%  +5.1%  +3.1%  +3.4%  mana never matters  -1.4%
