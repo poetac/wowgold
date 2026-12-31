@@ -368,9 +368,32 @@ def test_compact_window_shows_only_what_needs_you(wow):
     wow.execute("WowGold.KitCheck.dirty = true; WowGold.KitCheck.Read()")
     d = wow.eval("WowGold.KitCheck.Rows()")
     slots = [x["slot"] for x in _list(d.rows)]
-    assert "food" not in slots and "potion" in slots and "elixir-heal" in slots
+    assert "food" not in slots and "potion" not in slots and "elixir-heal" in slots   # potions carried: no row
     assert d.hidden >= 1
     wow.execute('WowGold.Slash("buffs full")')
     assert "food" in rows(wow)[1]
     wow.execute('WowGold.Slash("buffs compact")')
     assert "food" not in rows(wow)[1]
+
+
+def test_camp_benefits_is_the_camp_buff_and_sitting_is_yellow(wow):
+    """Owner, Dec 31: "my fish bowl buff is active but the tracker shows it as red". His game names the hour-long camp
+    buff "Camp Benefits" (1229741); the minute of sitting before it is "Welcoming Campfire" (1229739)."""
+    setup(wow)
+    wow.execute('AURAS = { { name = "Camp Benefits", spellId = 1229741, expirationTime = NOW + 3000 } }')
+    assert rows(wow)[1]["camp"] == ("up", "Camp Benefits 50 min")
+    wow.execute('AURAS = { { name = "Welcoming Campfire", spellId = 1229739, expirationTime = NOW + 40 } }')
+    assert rows(wow)[1]["camp"] == ("eating", "sitting")
+
+
+def test_compact_potion_row_only_warns_about_a_missing_potion(wow):
+    """Owner, Dec 31: "id rather only get a warning if i don't have a pot i should have"."""
+    setup(wow, full=False)
+    wow.execute("COUNT[101] = 3; COUNT[110] = 5")           # Holy: Major Healing and Major Mana both carried
+    assert "potion" not in rows(wow)[1]
+    wow.execute("CDS = { [101] = { NOW - 30, 120 } }")       # on cooldown: still no row in the compact window
+    assert "potion" not in rows(wow)[1]
+    wow.execute("CDS = {}; COUNT[101] = 0")                  # out of healing potions
+    assert rows(wow)[1]["potion"] == ("missing", "Major Healing Potion (0)")
+    wow.execute("COUNT[101] = 3; COUNT[110] = 0")            # mana potions follow the same rule
+    assert rows(wow)[1]["potion"] == ("missing", "Major Mana Potion (0)")

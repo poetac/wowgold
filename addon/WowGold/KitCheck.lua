@@ -71,7 +71,12 @@ K.SPELL_CLASS = "priest"
 -- The camp's buffs: the Fish Bowl's (Forever's SpellName has three "Fish Bowl" ids; 1255254 is the 100-yard effect)
 -- and the campfire's "Cozy Fire" (1232234, +8 Spirit). Matched by name too; the auras the window sees are kept in
 -- WowGoldDB.kitAuras (name -> id, out of combat), so a sync shows the real ids.
-K.CAMP_AURAS = { ids = { 1255254, 1229745, 1307245, 1232234 }, names = { ["Fish Bowl"] = true, ["Cozy Fire"] = true } }
+-- Seen in his game (WowGoldDB.kitAuras, Dec 31 sync): the camp's hour-long buff is "Camp Benefits" (1229741: "Gained the
+-- following camp benefits", 1 hour); the Fish Bowl puts no aura of its own name on him. "Welcoming Campfire" (1229739)
+-- is the minute of sitting before it.
+K.CAMP_AURAS = { ids = { 1229741, 1255254, 1229745, 1307245, 1232234 },
+	names = { ["Camp Benefits"] = true, ["Fish Bowl"] = true, ["Cozy Fire"] = true } }
+K.CAMP_SITTING = { id = 1229739, name = "Welcoming Campfire" }
 K.ORDER = { "potion", "food", "elixir-heal", "elixir-mp5", "elixir-spell", "elixir-shadow", "elixir-int",
 	"elixir-health", "rum", "elixir-crit", "oil", "camp", "elixir-armor" }
 K.SOON = { food = 120, rum = 120 }  -- seconds left at which a buff reads "running out" (food and rum last 15 min)
@@ -416,11 +421,19 @@ function K.Rows()
 			local key = false
 			for _, l in ipairs(s.lines) do if (l.t or 2) <= 2 and not l.o then key = true end end
 			local r = { slot = slot, name = K.NAMES[slot], line = carry and carry.line or want, have = carry and carry.n or 0 }
+			if slot == "potion" then
+				-- a Need / Worth it potion of this spec you carry none of (owner, Dec 31: "id rather only get a warning
+				-- if i don't have a pot i should have")
+				for _, l in ipairs(s.lines) do
+					if not l.o and (l.t or 2) <= 2 and inBags(l.i) == 0 then r.missing = l; break end
+				end
+			end
 			local camp = slot == "camp" and K.CampBuff(st, now)
 			if camp then
 				-- the Fish Bowl's buff is on you: its minutes, whatever the cooldown says
 				r.state, r.left = camp.left <= K.SOON_DEFAULT and "low" or "up", camp.left
 				r.text = camp.what .. (camp.left < math.huge and (" " .. mmss(camp.left)) or "")
+				if camp.sitting then r.state, r.left = "eating", nil end
 			elseif slot == "potion" or slot == "camp" then
 				local left = sharedLeft(slot, s, now)
 				if left and left > 0 then
@@ -494,11 +507,21 @@ function K.Rows()
 		end
 	end
 	-- compact (the default; owner, Dec 28: "make the ui smaller so it doesn't get in the way during dungeons"): only
-	-- what needs you, and the potion; /gl buffs full shows every row
+	-- what needs you. The potion row shows only when a potion you should carry is missing (owner, Dec 31), for
+	-- healing and mana potions alike; /gl buffs full shows every row, the cooldown too
 	if not WG.UI().kitFull then
 		local keep = {}
 		for _, r in ipairs(out.rows) do
-			if r.state ~= "up" or r.slot == "potion" then table.insert(keep, r) end
+			if r.slot == "potion" then
+				if r.missing then
+					r.state, r.left, r.line = "missing", nil, r.missing
+					r.text = r.missing.n .. " (0)"
+					r.icon = W.ItemIcon(r.missing.i)
+					table.insert(keep, r)
+				end
+			elseif r.state ~= "up" then
+				table.insert(keep, r)
+			end
 		end
 		out.hidden = #out.rows - #keep
 		out.rows = keep
@@ -566,8 +589,12 @@ function K.CampBuff(st, now)
 	local a
 	for _, id in ipairs(K.CAMP_AURAS.ids) do a = a or st.auras.byId[id] end
 	for name in pairs(K.CAMP_AURAS.names) do a = a or st.auras.byName[name] end
-	if not a then return nil end
-	return { left = a.exp > 0 and a.exp - now or math.huge, what = a.n or "Fish Bowl" }
+	if not a then
+		local sit = st.auras.byId[K.CAMP_SITTING.id] or st.auras.byName[K.CAMP_SITTING.name]
+		if sit then return { left = math.huge, what = "sitting", sitting = true } end
+		return nil
+	end
+	return { left = a.exp > 0 and a.exp - now or math.huge, what = a.n or "Camp" }
 end
 
 -- One chat line: what to take now (the rows that say "take"), and the potion's word.
@@ -608,7 +635,7 @@ function K.ChatLines()
 end
 
 -------------------------------------------------------------------------------- the window
-local COLORS = { cast = LIGHT.YELLOW, could = LIGHT.GRAY, ready = LIGHT.GREEN, up = LIGHT.GREEN, low = LIGHT.YELLOW, take = RED, wait = LIGHT.GRAY, buy = LIGHT.GRAY, eating = LIGHT.YELLOW }
+local COLORS = { missing = RED, cast = LIGHT.YELLOW, could = LIGHT.GRAY, ready = LIGHT.GREEN, up = LIGHT.GREEN, low = LIGHT.YELLOW, take = RED, wait = LIGHT.GRAY, buy = LIGHT.GRAY, eating = LIGHT.YELLOW }
 local ROW_H, WIDTH = 14, 190   -- small, out of the way in dungeons (owner, Dec 28)
 
 local function specLabel(d)

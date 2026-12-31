@@ -186,6 +186,12 @@ lighter backdrop) and **compact by default**: green rows hide, the potion always
 up"; `/gl buffs full` shows every row again. The buffs it sees are kept by name and spell id in `WowGoldDB.kitAuras`
 (80 at most) so a sync confirms the Fish Bowl buff's real id.
 
+0.16.2 (owner, Dec 31): the sync showed the camp's buff is **Camp Benefits** (1229741, 1 hour); the Fish Bowl puts no
+aura of its own name on you, so the Camp row read red with the buff up. It now reads Camp Benefits, and "sitting"
+(yellow) during Welcoming Campfire's minute. The compact window shows the **Potion** row only when a Need / Worth it
+potion of your spec is missing from your bags ("id rather only get a warning if i don't have a pot i should have"),
+healing and mana alike; `/gl buffs full` still shows the potion and its cooldown.
+
 **Buying wagers (0.7.0, Dec 14; the real-wager scoreboard found 13 of 15 real trades bought without Place and 5 that
 paid 3g 14s over their cards' limits).** A tall **Wager** button sits above Restock while today's War Chest buys hold a
 card: it names the next one with what is left to buy and the stake ("Wager: Peacebloom x20, 2g 40s"), placed cards
