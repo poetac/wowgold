@@ -59,15 +59,33 @@ K.KEEP = {
 -- Forever's SpellName table (wago.tools, 1.60.1.71619); text from Wowhead Forever's tooltips: Inner Fire 10 min or 20
 -- charges; Touch of Weakness 10 min, one charge; Fear Ward 3 min on any friendly target, 3-minute cooldown, so its row
 -- also says when it is cooling (cast on the tank).
+-- Ranks from Forever's SpellName table (wago.tools, 1.60.1.71619); a row is matched by any of its buff names, so a
+-- group version (Prayer of Fortitude, Arcane Brilliance) fills it too. A spell marked `off` is not tracked until
+-- you tick it (none is today: he asked for Shadow Protection too, Dec 31).
+-- Owner, Dec 31: "the user should be able to choose from a list or check boxes based on their class and level to
+-- decide if they want to track relevant buff cooldowns" and "i want fear ward added to my tracker" (it showed only in
+-- a group before: now it is a row solo too).
 K.SPELLS = {
-	{ key = "innerfire", name = "Inner Fire", aura = "Inner Fire", ids = { 588, 7128, 602, 1006, 10951, 10952 },
-		soon = 60, fewCharges = 5 },
-	{ key = "touch", name = "Touch", aura = "Touch of Weakness", ids = { 2652, 2943, 19249, 19251, 19252, 19253, 19254 },
-		soon = 60 },
-	{ key = "fearward", name = "Fear Ward", aura = "Fear Ward", ids = { 6346 }, cooldown = true, soon = 30,
-		group = true },
+	priest = {
+		{ key = "innerfire", name = "Inner Fire", auras = { "Inner Fire" }, ids = { 588, 7128, 602, 1006, 10951, 10952 },
+			soon = 60, fewCharges = 5 },
+		{ key = "touch", name = "Touch", auras = { "Touch of Weakness" },
+			ids = { 2652, 2943, 19249, 19251, 19252, 19253, 19254 }, soon = 60 },
+		{ key = "fearward", name = "Fear Ward", auras = { "Fear Ward" }, ids = { 6346 }, cooldown = true, soon = 30 },
+		{ key = "fortitude", name = "Fortitude", auras = { "Power Word: Fortitude", "Prayer of Fortitude" },
+			ids = { 1243, 1244, 1245, 2791, 10937, 10938 }, soon = 120 },
+		{ key = "spirit", name = "Spirit", auras = { "Divine Spirit", "Prayer of Spirit" },
+			ids = { 14752, 14818, 14819, 27841 }, soon = 120 },
+		{ key = "shadowprot", name = "Shadow prot", auras = { "Shadow Protection", "Prayer of Shadow Protection" },
+			ids = { 976, 10957, 10958 }, soon = 120 },
+	},
+	mage = {
+		{ key = "intellect", name = "Intellect", auras = { "Arcane Intellect", "Arcane Brilliance" },
+			ids = { 1459, 1460, 1461, 10156, 10157 }, soon = 120 },
+		{ key = "armor", name = "Armor", auras = { "Mage Armor", "Ice Armor", "Frost Armor", "Molten Armor" },
+			ids = { 168, 7300, 7301, 7302, 7320, 10219, 10220, 6117, 22782, 22783 }, soon = 60 },
+	},
 }
-K.SPELL_CLASS = "priest"
 -- The camp's buffs: the Fish Bowl's (Forever's SpellName has three "Fish Bowl" ids; 1255254 is the 100-yard effect)
 -- and the campfire's "Cozy Fire" (1232234, +8 Spirit). Matched by name too; the auras the window sees are kept in
 -- WowGoldDB.kitAuras (name -> id, out of combat), so a sync shows the real ids.
@@ -86,7 +104,7 @@ K.EATING = { Food = true, Drink = true, ["Food & Drink"] = true }
 K.POTION_CD = 120             -- every potion: one 2-minute cooldown (category 4)
 K.READ_GAP = 1                -- seconds: the most often buffs and items are read again
 K.AURA_CAP = 40               -- buffs looked at
-K.ROW_CAP = 12
+K.ROW_CAP = 16
 K.SPECS = { "auto", "holy", "shadow" }
 
 -- Until the data file carries slots (one made before 0.15.0's toolkit), the kit check reads them from this copy of
@@ -499,13 +517,17 @@ function K.Rows()
 	end
 	-- your own spell buffs, after the potion, food and motes
 	local at = math.min(#out.rows + 1, 3 + (out.rows[3] and out.rows[3].keep and 1 or 0))
-	for _, sp in ipairs(class() == K.SPELL_CLASS and K.SPELLS or {}) do
+	for _, sp in ipairs(K.SPELLS[class() or ""] or {}) do
 		local r = K.SpellRow(sp, st, now)
 		if r and #out.rows < K.ROW_CAP then
 			table.insert(out.rows, at, r)
 			at = at + 1
 		end
 	end
+	-- only what you chose to track (/gl buffs track)
+	local chosen = {}
+	for _, r in ipairs(out.rows) do if K.Tracked(r.slot) then table.insert(chosen, r) end end
+	out.rows = chosen
 	-- compact (the default; owner, Dec 28: "make the ui smaller so it doesn't get in the way during dungeons"): only
 	-- what needs you. The potion row shows only when a potion you should carry is missing (owner, Dec 31), for
 	-- healing and mana potions alike; /gl buffs full shows every row, the cooldown too
@@ -561,7 +583,8 @@ end
 
 function K.SpellRow(sp, st, now)
 	if not knows(sp.ids) then return nil end
-	local a = st.auras.byName[sp.aura]
+	local a
+	for _, name in ipairs(sp.auras) do a = a or st.auras.byName[name] end
 	for _, id in ipairs(sp.ids) do a = a or st.auras.byId[id] end
 	local r = { slot = sp.key, name = sp.name, spell = sp }
 	if a then
@@ -569,8 +592,6 @@ function K.SpellRow(sp, st, now)
 		local few = sp.fewCharges and a.count and a.count > 0 and a.count <= sp.fewCharges
 		r.state, r.left = (left <= (sp.soon or K.SOON_DEFAULT) or few) and "low" or "up", left
 		r.text = (left < math.huge and mmss(left) or "on") .. (a.count and a.count > 1 and (" · " .. a.count) or "")
-	elseif sp.group and not (call(g("IsInGroup")) or call(g("IsInRaid"))) then
-		return nil   -- Fear Ward is for the tank: only in a group, unless it is on you
 	elseif sp.cooldown then
 		local left = spellCooldown(sp, now)
 		if left and left > 0 then
@@ -595,6 +616,101 @@ function K.CampBuff(st, now)
 		return nil
 	end
 	return { left = a.exp > 0 and a.exp - now or math.huge, what = a.n or "Camp" }
+end
+
+-- What you track (owner, Dec 31). WG.UI().kitTrack[key] = true / false; unset: on, except a spell marked `off`.
+local function spellOf(key)
+	for _, list in pairs(K.SPELLS) do
+		for _, sp in ipairs(list) do if sp.key == key then return sp end end
+	end
+end
+
+function K.Tracked(key)
+	local t = WG.UI().kitTrack
+	local v = nil
+	if type(t) == "table" then v = t[key] end
+	if v ~= nil then return v and true or false end
+	local sp = spellOf(key)
+	return not (sp and sp.off)
+end
+
+function K.SetTracked(key, on)
+	local ui = WG.UI()
+	if type(ui.kitTrack) ~= "table" then ui.kitTrack = {} end
+	ui.kitTrack[key] = on and true or false
+	K.dirty = true
+	if K.frame and K.frame:IsShown() then K.Tick() end
+end
+
+-- Every row this character can have, for the picker: { key, name, kind = "spell" | "item" | "slot", on }, in the
+-- window's order. Slots are the kit's for your class and level in either spec; spells the ones you know.
+function K.Trackable()
+	local out = {}
+	local slots = K.Lines(nil, nil, nil)
+	for _, slot in ipairs(K.ORDER) do
+		local s = slots[slot]
+		if s and #s.lines > 0 then
+			table.insert(out, { key = slot, name = K.NAMES[slot], kind = "slot", on = K.Tracked(slot) })
+		end
+	end
+	for _, k in ipairs(K.KEEP) do
+		if inBags(k.item) > 0 then table.insert(out, { key = k.key, name = k.name, kind = "item", on = K.Tracked(k.key) }) end
+	end
+	for _, sp in ipairs(K.SPELLS[class() or ""] or {}) do
+		if K.Knows(sp.ids) then
+			table.insert(out, { key = sp.key, name = sp.auras[1], kind = "spell", on = K.Tracked(sp.key) })
+		end
+	end
+	return out
+end
+
+-- The picker: a small window of check boxes (/gl buffs track, the settings page, or right-click the kit check).
+local PICK_ROW = 20
+function K.Picker()
+	local p = K.picker
+	if not p then
+		p = CreateFrame("Frame", "GoblinLedgerKitTrack", UIParent)
+		K.picker = p
+		W.Backdrop(p, 0.9)
+		p:SetFrameStrata("DIALOG")
+		p:SetPoint("CENTER")
+		p:EnableMouse(true)
+		p:SetMovable(true)
+		p:RegisterForDrag("LeftButton")
+		p:SetScript("OnDragStart", p.StartMoving)
+		p:SetScript("OnDragStop", p.StopMovingOrSizing)
+		p.title = W.Text(p, "GameFontNormal", "LEFT")
+		p.title:SetPoint("TOPLEFT", p, "TOPLEFT", 10, -9)
+		local close = W.Frame("Button", nil, p, "UIPanelCloseButton")
+		close:SetPoint("TOPRIGHT", p, "TOPRIGHT", -2, -2)
+		close:SetScript("OnClick", function() p:Hide() end)
+		W.CloseOnEscape("GoblinLedgerKitTrack")
+		p.boxes = {}
+	end
+	local list = K.Trackable()
+	p.title:SetText(W.Color(LIGHT.YELLOW, "Kit check: what to track"))
+	for i, t in ipairs(list) do
+		local cb = p.boxes[i]
+		if not cb then
+			cb = W.Frame("CheckButton", nil, p, "UICheckButtonTemplate", "InterfaceOptionsCheckButtonTemplate")
+			cb:SetSize(22, 22)
+			cb:SetPoint("TOPLEFT", p, "TOPLEFT", 10, -28 - (i - 1) * PICK_ROW)
+			cb.label = W.Text(cb, "GameFontHighlightSmall", "LEFT")
+			cb.label:SetPoint("LEFT", cb, "RIGHT", 2, 1)
+			cb:SetScript("OnClick", WG.Guard("kit track", function(self)
+				K.SetTracked(self.key, self:GetChecked())
+			end))
+			p.boxes[i] = cb
+		end
+		cb.key = t.key
+		cb.label:SetText(t.name .. (t.kind == "spell" and W.Color(LIGHT.GRAY, " (spell)") or ""))
+		cb:SetChecked(t.on)
+		cb:Show()
+	end
+	for i = #list + 1, #p.boxes do p.boxes[i]:Hide() end
+	p:SetSize(220, 40 + math.max(1, #list) * PICK_ROW)
+	p:Show()
+	return p, list
 end
 
 -- One chat line: what to take now (the rows that say "take"), and the potion's word.
@@ -663,7 +779,18 @@ function K.Frame()
 	-- the spec word is a button: a click goes auto -> holy -> shadow -> auto
 	f.spec = CreateFrame("Button", nil, f)
 	f.spec:SetSize(90, 12)
-	f.spec:SetPoint("TOPRIGHT", f, "TOPRIGHT", -18, -4)
+	f.spec:SetPoint("TOPRIGHT", f, "TOPRIGHT", -32, -4)
+	-- "+": what to track (the picker); a right-click anywhere on the window opens it too
+	f.track = CreateFrame("Button", nil, f)
+	f.track:SetSize(12, 12)
+	f.track:SetPoint("TOPRIGHT", f, "TOPRIGHT", -18, -4)
+	f.track.text = W.Text(f.track, "GameFontHighlightSmall", "CENTER")
+	f.track.text:SetAllPoints()
+	f.track.text:SetText(W.Color(LIGHT.GRAY, "+"))
+	f.track:SetScript("OnClick", WG.Guard("kit check track", function() K.Picker() end))
+	f:SetScript("OnMouseUp", WG.Guard("kit check menu", function(_, button)
+		if button == "RightButton" then K.Picker() end
+	end))
 	f.spec.text = W.Text(f.spec, "GameFontHighlightSmall", "RIGHT")
 	f.spec.text:SetAllPoints()
 	f.spec:SetScript("OnClick", WG.Guard("kit check spec", function() K.CycleSpec() end))
@@ -713,7 +840,7 @@ function K.Tip(row)
 		GameTooltip:AddLine(r.keep.itemName, 1, 1, 1)
 		GameTooltip:AddLine("In bags: " .. inBags(r.keep.item), 0.7, 0.7, 0.7)
 	elseif r.spell then
-		GameTooltip:AddLine(r.spell.aura, 1, 1, 1)
+		GameTooltip:AddLine(r.spell.auras[1], 1, 1, 1)
 	elseif r.line then
 		GameTooltip:AddLine(r.line.n, 1, 1, 1)
 		GameTooltip:AddLine("In bags: " .. inBags(r.line.i), 0.7, 0.7, 0.7)
@@ -814,6 +941,21 @@ function K.Command(rest)
 		end
 		return
 	end
+	local tkey = rest:match("^track%s+(%S+)$")
+	if rest == "track" then
+		K.Picker()
+		return
+	elseif tkey then
+		for _, t in ipairs(K.Trackable()) do
+			if t.key == tkey:lower() then
+				K.SetTracked(t.key, not t.on)
+				WG:Print("kit check: " .. t.name .. (t.on and " not tracked." or " tracked."))
+				return
+			end
+		end
+		WG:Print("kit check: no row called " .. tkey .. ". /gl buffs track opens the list.")
+		return
+	end
 	if rest == "full" or rest == "compact" then
 		WG.UI().kitFull = rest == "full" or nil
 		K.dirty = true
@@ -831,7 +973,7 @@ function K.Command(rest)
 		WG:Print(K.SetSpec(rest))
 		return
 	end
-	WG:Print("/gl buffs shows or hides the kit check; /gl buffs holy, shadow or auto picks the lists; /gl buffs full or compact; /gl buffs list prints them.")
+	WG:Print("/gl buffs shows or hides the kit check; /gl buffs holy, shadow or auto picks the lists; /gl buffs full or compact; /gl buffs track chooses the rows; /gl buffs list prints them.")
 end
 
 -------------------------------------------------------------------------------- events

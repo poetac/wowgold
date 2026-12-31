@@ -192,6 +192,16 @@ aura of its own name on you, so the Camp row read red with the buff up. It now r
 potion of your spec is missing from your bags ("id rather only get a warning if i don't have a pot i should have"),
 healing and mana alike; `/gl buffs full` still shows the potion and its cooldown.
 
+0.16.3 (owner, Dec 31: "the user should be able to choose from a list or check boxes based on their class and level
+to decide if they want to track relevant buff cooldowns etc."; "i want fear ward added to my tracker"; "same with
+shadow protection"): **what to track** is a list of check boxes, one a row this character can have: the kit's slots
+for your class and level, the Motes row, and the class buffs you know (priest: Inner Fire, Touch of Weakness, Fear
+Ward, Power Word: Fortitude, Divine Spirit, Shadow Protection; mage: Arcane Intellect, and one Armor row for Frost, Ice,
+Mage or Molten Armor). A group version (Prayer of Fortitude, Arcane Brilliance) fills its row. Open it with the "+" on
+the kit check, a right-click on the window, the settings page's "Kit check: what to track..." or `/gl buffs track`;
+`/gl buffs track <row>` flips one row. Saved in `WowGoldDB.ui.kitTrack`. Fear Ward is now a row solo too ("ready",
+or its cooldown).
+
 **Buying wagers (0.7.0, Dec 14; the real-wager scoreboard found 13 of 15 real trades bought without Place and 5 that
 paid 3g 14s over their cards' limits).** A tall **Wager** button sits above Restock while today's War Chest buys hold a
 card: it names the next one with what is left to buy and the stake ("Wager: Peacebloom x20, 2g 40s"), placed cards
