@@ -56,7 +56,9 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-None open (Dec 30, 4 pm Phoenix).
+- **261** (Dec 31): the Dec 28 research update applied on his cards, and the fix for the name check that called 12
+  live goods "not in Forever". The code fix is under the 24-hour veto: **merge after Jan 1, 9:00 am Phoenix** (16:00 UTC)
+  if CI is green and he has not said no.
 
 Merged Dec 30 on his tap ("Merge them now", 3:50 pm Phoenix), each brought up to date with main and the full suite
 run on the result: 254 (are battlegrounds broken? `research/endgame/notes-2026-12-30-pvp-queues.md`), 255 (patch
