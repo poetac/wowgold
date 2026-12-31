@@ -1,0 +1,20 @@
+# The ten news posts of the Dec 28 research update (R20261228-2209-13 to -22), read Dec 31, 2026
+
+Read on Wowhead's Forever news (Dec 31, server-side fetch) and checked against what the repository already had. Each
+line says what it does for his characters (the priest Edgarr, 55; the mage Glas, ~20) and whether it is new to us.
+
+| Finding | Post | What it says | For him | New? |
+|---|---|---|---|---|
+| -13 | Arcanum of Rapidity buffed for casters (about Dec 22) | The head/leg libram enchant (quest 7483, Libram of Rapidity 18332) gains "Haste +1%", which counts for spells | Estimate, not measured: +1% haste is worth about 16 healing when mana is not the limit, about nothing when it is; Arcanum of Focus (+8 healing) adds healing at no mana. Judged on long boss fights (his gear rule), Focus stays the pick (`research/priest/preraid-path.md`). Rapidity's turn-in materials in Forever: unchecked | No: calendar `rapidity` marker and `research/history/forever.md` (Dec 27) |
+| -14 | Rogue Dire Maul Tribute nerfed (weekly reset, about Dec 22) | Cho'Rush the Observer is immune to Sap; the rogue solo run (100-150g/h) is much harder. Warder Stilgiss (BRD) also reported Sap-immune | Nothing: he is a priest; his Hardcore rogue (Feb) is a separate server and nowhere near 60 | Yes (recorded here) |
+| -15 | "In Demand" weekly gold quest asks Stratholme + Scholomance (week of Dec 22) | Quest 96087 "In Demand - Plague Records": Balnazzar, Baron Rivendare, Darkmaster Gandling; gold not stated (comments say 10g) | Level 60 only (measured: refused at 59). The rotation is already in the gold notes (about 19-21g a week a character) | Partly: the quest is known, this week's dungeons are new |
+| -16 | Hyjal Summit rare mount renamed | The Wild King's rare mount is now the Mossmane Groverunner (item 280603) | Nothing now: a rare raid drop, no gold or plan change | Yes (name) |
+| -17 | Shaper's Terrace mage farm hotfixed (about Dec 21) | Lashers gained Poison Bolt and other mobs ranged attacks, ending the mage solo farm (150-180g/h); Krol'dok was fixed the week before | Nothing: Glas stays at ~20 and no solo farm is in his plan | No: `research/gaps-2026-12-25/` gold-at-60 recheck |
+| -18 | Barrow Deeps' eighth boss nerfed (about Dec 21) | Sonya Darkhallow's Shadow Sphere damage -25% (last phase, below 25%) | Easier healing on Sonya when he raids; the raid card ("cast normally on Sonya's last phase") does not change. Our notes had this from two fan sites only; Wowhead now reports it live. Still not in Blizzard's hotfix list | Partly: `research/endgame/notes-2026-12-27-raid-gaps.md` |
+| -19 | Mage buffs at the Dec 22 reset | Pyroblast +11%, Fire Blast +9%, Fireball +13%, Scorch +12%, Arcane Missiles +13%, Arcane Blast +14%, Arcane Wrath +19% | Glas (fire) hits a little harder; she is parked at ~20, so nothing to do | No: news catch-up of Dec 27 (9-19%) |
+| -20 | Tier 1 tokens: boss drops and required dungeons | Six tokens; priests are in the Sentinel group. Helm Onyxia (UBRS), Shoulders Kathris (Stratholme), Chest The Wild King (Shaper's Terrace), Gloves Ravus and Darlissa (Dire Maul West), Legs Sonya (DM Tribute), Boots Tracker Chillwind (Scholomance); start with Loren Ravenlock | For raiding at 60, already in the BiS list (Conviction set) | No: `research/priest/notes-2026-12-25-minmax/07-raids.md`, `bis-60.md` |
+| -21 | The Weekly Reset podcast (Dec 20) | Druid form models on the PTR, a world-first full clear, a "secret raid boss" discussion | Nothing | — |
+| -22 | Dec 18 hotfixes (paladin/warlock riding) | Camping buffs go to 0 under their class twin and come back after; Shadowshard Fragments drop for everyone in Maraudon; Barrow Deeps combat and Cache fixes; riding fix for paladins and warlocks | The camping rule is already in `research/priest/buff-stacking.md` (rule 3). Nothing new for him | No |
+
+**Nothing here changes a prior, the plan, his gear picks or his gold.** The one post that touches his priest is
+Rapidity (-13), and it leaves Arcanum of Focus first on boss fights.

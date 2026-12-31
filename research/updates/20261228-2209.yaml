@@ -20,8 +20,9 @@ findings:
         old: 0.09
     confidence: 0.65
     impact: medium
-    status: pending
+    status: accepted
     id: R20261228-2209-01
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: runup_check
     title: raid consumable is running behind our Feast of Winter Veil assumption
     summary: 'Median move of 172 raid_consumable items since the run-up began: -3% vs +2% expected by now. Accepting moves
@@ -40,8 +41,9 @@ findings:
         old: 0.04
     confidence: 0.8
     impact: high
-    status: pending
+    status: accepted
     id: R20261228-2209-02
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: market_shock
     title: 'Market shock Dec 27 01:00 UTC: Icecap, Greater Mana Potion, Small Flame Sac and 24 more; tags raid_consumable,
       event_driven, sticky_demand, raid_healer'
@@ -120,8 +122,9 @@ findings:
             listings steady: new demand (a recipe or quest uses it)."
     confidence: 0.73
     impact: medium
-    status: pending
+    status: accepted
     id: R20261228-2209-03
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: new_mover
     title: 'Traded every day and not on the list: other goods (8): Letter of Recommendation: Leatherworking, Letter of Recommendation:
       Alchemy, Letter of Recommendation: Engineering and 5 more'
@@ -189,8 +192,9 @@ findings:
         line: 'Blessed Moonwell Water | epic | promoted automatically: about 48g a day traded'
     confidence: 0.55
     impact: low
-    status: pending
+    status: ignored
     id: R20261228-2209-04
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: forever_only
     title: "Forever-only goods trading daily, not on the list (2): Moongazer's Lens, Dark Iron Brazier"
     summary: Goods Classic never had (no Classic line for the id) that traded 5g a day or more and are not on the 
@@ -213,8 +217,9 @@ findings:
         line: Dark Iron Brazier | epic | Forever-only (not in Classic); found by the Forever watch at about 68g a day
     confidence: 0.5
     impact: medium
-    status: pending
+    status: ignored
     id: R20261228-2209-05
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: first_listing
     title: 'First listings of goods on the list: Gingerbread Cookie, Imp in a Jar, Preserved Holly, Green Helper Box and 5
       more'
@@ -254,8 +259,9 @@ findings:
         text: 'first listings: Gingerbread Cookie, Imp in a Jar, Preserved Holly, Green Helper Box and 5 more'
     confidence: 0.6
     impact: medium
-    status: pending
+    status: accepted
     id: R20261228-2209-06
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: first_listing
     title: 'Forever-only goods listed for the first time (22): Formula: Enchant Bracer - Agility, Recipe: Bat Hachee, Recipe:
       Savory Turtle Stew, Recipe: Flank au Poivre and 18 more'
@@ -335,8 +341,9 @@ findings:
           Flank au Poivre and 18 more'
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261228-2209-07
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: new_client_items
     title: 'Build 1.60.1.71542 adds 2 tradeable items: Big Bauble Bag, Damaged Undermine Supply Crate'
     summary: "Datamined from Forever's client tables (wago.tools), not announced: what the next content may bring. A session
@@ -363,8 +370,9 @@ findings:
         text: review the items of build 1.60.1.71542
     confidence: 0.5
     impact: medium
-    status: pending
+    status: accepted
     id: R20261228-2209-08
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: classic_name_shift
     title: "1 curated names mean a different item in Forever: Major Troll's Blood Elixir (Classic item 3826 is now Troll's
       Blood Elixir)"
@@ -384,8 +392,9 @@ findings:
         text: check curated lines whose Classic item was renamed
     confidence: 0.5
     impact: medium
-    status: pending
+    status: accepted
     id: R20261228-2209-09
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: tag_drift
     title: 'pre_raid_bis: prices ran -13% a week off the priors'
     summary: 'Over 27 market days on the seven houses, 58 goods tagged pre_raid_bis moved -25.6% a week against the market
@@ -451,8 +460,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261228-2209-10
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: tag_drift
     title: 'collectible: prices ran -44% a week off the priors'
     summary: 'Over 27 market days on the seven houses, 47 goods tagged collectible moved -47.6% a week against the market
@@ -518,8 +528,9 @@ findings:
     patch: []
     confidence: 0.4
     impact: low
-    status: pending
+    status: accepted
     id: R20261228-2209-11
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: unresolved_names
     title: 12 curated names don't match any Forever item
     summary: These names in config/universe.yaml were not found in the Forever item database. They may be renamed or not
@@ -565,8 +576,9 @@ findings:
         name: Moongazer's Lens
     confidence: 0.6
     impact: low
-    status: pending
+    status: ignored
     id: R20261228-2209-12
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: news
     title: 'News to review: Arcanum of Rapidity Enchant Buffed for Casters in WoW: Forever Hotfix'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -583,8 +595,9 @@ findings:
         text: https://www.wowhead.com/news=384328/arcanum-of-rapidity-enchant-buffed-for-casters-in-wow-forever-hotfix
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261228-2209-13
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: news
     title: 'News to review: Another Solo Farm Bites the Dust - Rogue DMT Nerfed'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -601,8 +614,9 @@ findings:
         text: https://www.wowhead.com/news=384327/another-solo-farm-bites-the-dust-rogue-dmt-nerfed
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261228-2209-14
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: news
     title: "News to review: Complete Stratholme and Scholomance for This Week's Gold Quest in WoW: Forever"
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -621,8 +635,9 @@ findings:
           https://www.wowhead.com/news=384325/complete-stratholme-and-scholomance-for-this-weeks-gold-quest-in-wow-forever
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261228-2209-15
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: news
     title: 'News to review: Rare Mount Drop from Hyjal Summit Renamed in WoW: Forever'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -639,8 +654,9 @@ findings:
         text: https://www.wowhead.com/news=384296/rare-mount-drop-from-hyjal-summit-renamed-in-wow-forever
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261228-2209-16
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: news
     title: "News to review: Another Mage Gold Farm Removed - Shaper's Terrace Hotfixed in WoW: Forever"
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -657,8 +673,9 @@ findings:
         text: https://www.wowhead.com/news=384321/another-mage-gold-farm-removed-shapers-terrace-hotfixed-in-wow-forever
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261228-2209-17
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: news
     title: 'News to review: Eighth Boss of Barrow Deeps Nerfed in WoW: Forever'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -675,8 +692,9 @@ findings:
         text: https://www.wowhead.com/news=384318/eighth-boss-of-barrow-deeps-nerfed-in-wow-forever
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261228-2209-18
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: news
     title: 'News to review: Mage Buffs Coming Tomorrow with Weekly Reset in WoW: Forever'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -693,8 +711,9 @@ findings:
         text: https://www.wowhead.com/news=384317/mage-buffs-coming-tomorrow-with-weekly-reset
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261228-2209-19
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: news
     title: 'News to review: Everything About Tier 1 Tokens in WoW: Forever - Boss Drops and Required Dungeons'
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -715,8 +734,9 @@ findings:
           https://www.wowhead.com/news=384297/everything-about-tier-1-tokens-in-wow-forever-boss-drops-and-required-dungeons
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261228-2209-20
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: news
     title: "News to review: The Weekly Reset with Taliesin and Evitel: Forever, Eclipse, and the Upshot of Ion's Announcement"
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -735,8 +755,9 @@ findings:
           https://www.wowhead.com/news=384269/the-weekly-reset-with-taliesin-and-evitel-forever-eclipse-and-the-upshot-of-ions
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261228-2209-21
+    decided_at: '2026-12-31T15:32:17.541537+00:00'
   - type: news
     title: "News to review: Paladin & Warlock Apprentice Riding Fixed in Today's WoW: Forever Hotfixes"
     summary: A post that may change the economy (hotfix, profession, AH or raid change). Read it; if it changes an 
@@ -755,5 +776,6 @@ findings:
           https://www.wowhead.com/news=384307/paladin-and-warlock-apprentice-riding-fixed-in-todays-wow-forever-hotfixes
     confidence: 0.3
     impact: review
-    status: pending
+    status: accepted
     id: R20261228-2209-22
+    decided_at: '2026-12-31T15:32:17.541537+00:00'

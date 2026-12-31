@@ -2291,3 +2291,12 @@ the 24-hour veto.
   model agrees, so the no-reset order stands.
 - **Unchanged**: stat weights, trinket order, Shadow rotation.
 - **Source**: `research/priest/notes-2026-12-30-forums/README.md`. **Undo**: revert the PR; no settings change.
+
+## 2026-12-31: the Dec 28 research update decided (issue 239)
+- **Owner's cards**: lower both Winter Veil run-ups (holiday goods +9% to +2.7%, raid consumables +4% to +1.2%); mark the
+  Dec 27 raid-consumable shock on the calendar; keep the 12 "unmatched" goods (they sell daily).
+- **Why the 12 looked unmatched**: the API's "not found" mark outlived the name Forever's client tables gave. Fixed in
+  `metadata.apply_client_db` (the API's answer is kept as `api_missing`, as `Store.load_items_meta` already did for older
+  rows). The other 18 findings changed nothing; the ten news posts change nothing for his characters
+  (`research/news/2026-12-31-dec28-update-news.md`).
+- **Undo**: revert the PR; `research/decisions.jsonl` keeps the decisions.
