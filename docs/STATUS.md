@@ -184,6 +184,12 @@ hour once the addon update syncs.
 
 ## Log
 
+### Jan 1, 2027: lifecycle tests, one-month reading (M1)
+- Scored once, all days present: LC1's spread (scarce endgame inputs minus leveling metal, against each house's
+  general level) is -34% (90% range -49% to -14%), under zero on all seven houses. Not a verdict (that is M2, Jan 28
+  to 30), but it runs against the video. LC2's recipes -32% (first look). LC3's index still rises on 7 of 7 houses
+  (verdict Feb 1). The video's named calls on 114: 5 of 11 hit. No finding raised. Numbers: research/AGENDA.md, Log.
+
 ### Dec 31: the Dec 28 research update applied (issue 239), and the name check that called live goods "not in Forever"
 - **His cards** (project chat, Dec 31 8:28 am Phoenix): "Lower both" (R20261228-2209-01, -02): the Winter Veil run-up
   is +2.7% for holiday goods (was +9%) and +1.2% for raid consumables (was +4%). "Mark it" (-03): the Dec 27 01:00 UTC
