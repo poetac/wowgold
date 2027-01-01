@@ -3,5 +3,5 @@
 -c base.txt
 -r base.in
 pytest>=8
-lupa>=2.0
-ruff>=0.6
+lupa>=2.9
+ruff>=0.17.8
