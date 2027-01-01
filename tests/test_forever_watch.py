@@ -200,3 +200,25 @@ def test_a_names_fix_reaches_uploads_the_ingest_already_read(tmp_path):
     assert store.load_items_meta()[287033]["name"] == "Furbolg Berserker's Boots"
     assert store.read_json("state/ingest_names.json") == {"rule": ledger.NAMES_RULE}
     assert ledger.ingest_sync(store).get("items_named", 0) == 0                # once
+
+
+def test_the_client_tables_name_items_the_api_said_it_does_not_have(tmp_path):
+    """Dec 28: the six Letters of Recommendation, Drums of Glory and four more traded daily, yet the update called
+    them "not in Forever" (R20261228-2209-12): the client tables filled in the name and the API's "missing" stayed."""
+    from wowgold.metadata import apply_client_db, apply_client_vendor
+    from wowgold.store import Store
+
+    store = Store(tmp_path / "d", tmp_path / "c")
+    store.append_jsonl("static/items.jsonl", [{"id": 268605, "missing": True, "fetched": "2026-12-19"},
+                                              {"id": 5, "name": "API Name", "fetched": "2026-12-19"}])
+    store.append_jsonl("static/client/items.jsonl", [
+        {"b": 71619, "c": 15, "id": 268605, "il": 1, "n": "Letter of Recommendation: Alchemy", "q": 5, "s": 0, "sc": 4},
+        {"b": 71619, "c": 0, "id": 5, "n": "Client Name", "q": 1, "s": 10, "sc": 0}])
+    meta = apply_client_db(store.load_items_meta(), store)
+    row = meta[268605]
+    assert row["name"] == "Letter of Recommendation: Alchemy" and not row.get("missing")
+    assert row["api_missing"] == "2026-12-19" and row["source"] == "client-db" and row["class_id"] == 15
+    assert meta[5]["name"] == "API Name"                                                 # the API's name still wins
+    uni = _uni(["Letter of Recommendation: Alchemy"])
+    assert uni.resolve(apply_client_vendor(store.load_items_meta(), store)) == []
+    assert uni.ids() == {268605}

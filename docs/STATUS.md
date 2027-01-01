@@ -56,7 +56,8 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-None open (Dec 30, 4 pm Phoenix).
+None open (Jan 1, 9 am Phoenix). 261 (the Dec 28 research update and the name-check fix) merged Jan 1 after its
+24-hour veto passed with no objection.
 
 Merged Dec 30 on his tap ("Merge them now", 3:50 pm Phoenix), each brought up to date with main and the full suite
 run on the result: 254 (are battlegrounds broken? `research/endgame/notes-2026-12-30-pvp-queues.md`), 255 (patch
@@ -182,6 +183,23 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Dec 31: the Dec 28 research update applied (issue 239), and the name check that called live goods "not in Forever"
+- **His cards** (project chat, Dec 31 8:28 am Phoenix): "Lower both" (R20261228-2209-01, -02): the Winter Veil run-up
+  is +2.7% for holiday goods (was +9%) and +1.2% for raid consumables (was +4%). "Mark it" (-03): the Dec 27 01:00 UTC
+  shock is on the calendar (`shock-20261227-01`); no calendar event covered it. "Keep tracking them" (-12): ignored.
+- **The rest**: -04 and -05 ignored (all ten goods were already on the list); notes -06 to -11 and news -13 to -22
+  accepted (no config change). The ten posts are read in `research/news/2026-12-31-dec28-update-news.md`: nothing
+  changes his plan; Rapidity leaves Arcanum of Focus first on boss fights.
+- **The Jan 7 Winter Veil test is untouched**: `--score` reads the forecasts frozen on Dec 14
+  (`research/studies/winter-veil-2026/frozen.yaml`), not today's priors.
+- **Fix** (`metadata.apply_client_db`): an item the API said it does not have kept its `missing` mark after Forever's
+  client tables gave it a name, and every reader that skips missing rows skipped it. 12 items: the six Letters of
+  Recommendation, Drums of Glory, Blessed Moonwell Water, Wisplight Lantern, Dark Iron Brazier, Moongazer's Lens and
+  Shroud of Stars. Their curated lines matched no id, so they were never tracked as curated goods (the reason -04 and
+  -05 proposed adding lines that already existed). On the Dec 31 data the unresolved list goes from 11 to 0 (Major
+  Troll's Blood Elixir had already resolved on Dec 29, when the API named item 20004).
+- Issue 239 closed by hand with the label taken off first, so the apply workflow does not run again on main.
 
 ### Dec 27: merchant flips and bargains removed (owner: "Remove flips entirely")
 - He said the flips we alert him to are gone by the time he sees them. Measured (`research/studies/2026-12-27-flip-speed.md`):
