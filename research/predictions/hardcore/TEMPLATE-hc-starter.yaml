@@ -38,6 +38,8 @@ decision: >
   The project's record and the lowlevel_mat prior (pattern 2): inside or above the band, pattern 2 has held on a
   second economy and becomes the default early drift for every new house the project opens (Hardcore's own
   houses, any later season); below q10, pattern 2 is written down as a Normal fact that rerolls undo, and the
-  research update does not carry it to the Hardcore houses. Not a trade for the owner (he plays Normal).
+  research update does not carry it to the Hardcore houses. For the owner: his Hardcore character (Gnome rogue,
+  Alliance, house 112; Engineering and Mining, not Self-Found, his plan of Dec 30) sells early ore and stone there:
+  at or above the band, hold them past week one; below q10, sell as he mines.
 worth_10g: no
 score_on: "{L+39}"

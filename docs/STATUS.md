@@ -177,12 +177,42 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       let him in; log in on Glas once so her Legacy sheet syncs.
 
 ## Next
+- **Freeze the Hardcore launch cards** (written Jan 1): `wowgold predict freeze research/predictions/P2027-01-hc-normal-pull.yaml`
+  between Feb 2 and Feb 4 10:00 UTC (before the launch), then the five Hardcore cards (`P2027-01-hc-*`) between Feb 8
+  and Feb 10 10:00 UTC, each through a PR that merges before its deadline. Check first that the data branch holds the
+  base window and that the Hardcore watch saw houses 115 and 112 open.
 The sprint is chosen from `docs/ROADMAP.md` ("Now"). Open research threads, in the order the log left them, are in
 the log's last "Next" (`docs/notes/status-log-2026-11-27-to-12-02.md`) and in `research/AGENDA.md`. From the alerts
 work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per town trip (done); his own gold an
 hour once the addon update syncs.
 
 ## Log
+
+### Jan 1, 2027: monthly coach (scheduled session)
+- Scored: none. No card's `score_on` has passed (the first two are Feb 11: P2026-12-leather-q1, P2026-12-raid-herbs-q1).
+  Summary line: "Predictions: 17 frozen, 0 scored; next scored Feb 11". Record: NOT YET (v3); factory 0 frozen.
+- Coach page, read against the data: one call, "Pristine Leather +211% at the same hour on most Normal houses". Checked
+  hour by hour: on 114 the lowest listing jumped to 6.7s early on Dec 31 (16 listed) and was back at 1.5-1.9s by that
+  evening and on Jan 1, level with Dec 29-30; 117 and 124 spiked about tenfold and kept about twice their old level,
+  113 and 116 rose 40-50%. A real cross-house move that mostly reversed on 114, and he has no Skinning or
+  Leatherworking: **no big call for him**. Left for the Jan 2 research update to explain (a new use in the Dec 28
+  update?). Gold 5.8g, level 56, 60 about Jan 14 at 27.7 logged-in hours a week. Epic mount (900g): Dec 1, 2027 at his
+  21-day pace with no change, about Feb 7-11 only if the at-60 income plan holds (an estimate; 30 hours a week of
+  dungeons, against his own "no time spent just making gold"): read it as not before spring. Raid kit core 24.0g
+  (30-day median 31.5g); Mooncloth cast 33.5g, -21% over 14 days.
+- New cards: the Hardcore launch is confirmed (Feb 4, 2027, 23:00 UTC; calendar `hardcore-launch`), so
+  `research/predictions/hardcore/instantiate.py --launch 2027-02-04T23:00Z` wrote the six launch cards
+  (P2027-01-hc-normal-pull, -starter, -band2, -crafted, -ench-low, -lhp-level); `wowgold predict check` passes on all
+  six. **None can be frozen today**: the Normal card's base window is Jan 30 to Feb 1, so it freezes between Feb 2 and
+  Feb 4 10:00 UTC (before launch); the five Hardcore cards (houses 115 and 112) freeze between Feb 8 and Feb 10 10:00
+  UTC. The Tuesday factory sessions of Feb 2 and Feb 9 (10:41 am Phoenix) fall inside those windows (see Next).
+  Two decision lines were brought up to date before any freeze (cards and templates): the Normal card no longer says
+  his priest gathers herbs and leather, and the starter card names his Hardcore Gnome rogue with Mining on house 112.
+  No other card: every owner decision (raid kit, flask, Enchanting, Tailoring and Mooncloth, Runecloth) and every big
+  event 3-12 months out (spring update and raids, summer) already has one; the epic mount is low priority (Dec 28).
+- Data health, house 114, December: 26 of 31 market days full (20+ hours), 84%, under the 90% bar. About 61 hours
+  lost, all before the always-on watcher: Dec 1 (18 h), Dec 7-9 (15, 11 and 17 h), Dec 13 (17 h), smaller gaps on
+  Dec 2, 6, 10 and 12. Every day since Dec 14 is full (18 of 18).
 
 ### Jan 1, 2027: lifecycle tests, one-month reading (M1)
 - Scored once, all days present: LC1's spread (scarce endgame inputs minus leveling metal, against each house's
