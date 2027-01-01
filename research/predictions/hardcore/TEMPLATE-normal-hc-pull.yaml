@@ -34,9 +34,10 @@ reasoning: >
   buyer, a small push the other way. Median -3%, band -26%..+25% per good.
 baselines: [no_change, no_change_spread]
 decision: >
-  For the owner's riding fund: whether the plan tells him to sell the leveling herbs and leather his priest
-  gathers (Herbalism, Skinning) in the days before the Hardcore launch rather than hold them through its first
-  two weeks (at the median, selling before is a few percent better; at q90 it costs him). For the project: the
+  For the owner: whether the plan tells him to sell leveling materials on Normal in the days before the Hardcore
+  launch rather than hold them through its first two weeks (at the median, selling before is a few percent better;
+  at q90 it costs him). His priest gathers none of these since he dropped Herbalism (Dec 14) and Skinning (Dec 23),
+  so today this is a rule for whatever he holds, not a trade of his (Jan 1, 2027). For the project: the
   research update keeps the hardcore_launch prior (outcome near -5%), drops it (0 or above) or makes it larger
   (below q10), with this card as its evidence; the same prior will be read at every later ruleset or season launch.
 worth_10g: no
