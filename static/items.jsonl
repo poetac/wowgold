@@ -21238,3 +21238,4 @@
 {"binding": null, "buy": 575, "class": "Miscellaneous", "class_id": 15, "equippable": false, "fetched": "2027-01-02", "id": 275891, "inv_type": "NON_EQUIP", "level": 1, "name": "Dwarven Skull", "quality": "POOR", "req_level": 0, "sell": 115, "stackable": true, "subclass": "Junk", "subclass_id": 0}
 {"fetched": "2027-01-02", "id": 4463, "missing": true}
 {"binding": null, "buy": 16158, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2027-01-02", "id": 2448, "inv_type": "SHIELD", "level": 37, "name": "Heavy Pavise", "quality": "COMMON", "req_level": 32, "sell": 3231, "stackable": false, "subclass": "Shield", "subclass_id": 6}
+{"binding": null, "buy": 55, "class": "Miscellaneous", "class_id": 15, "equippable": false, "fetched": "2027-01-02", "id": 3769, "inv_type": "NON_EQUIP", "level": 1, "name": "Broken Wand", "quality": "POOR", "req_level": 0, "sell": 13, "stackable": true, "subclass": "Junk", "subclass_id": 0}
