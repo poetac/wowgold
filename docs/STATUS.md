@@ -60,6 +60,11 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
   window ends **Jan 2, 11 pm Phoenix**. Alerts only: spike alerts on goods whose whole market trades under his floor
   stay off his phone. Also: `ah_value.py --since` and the monthly coach's rerun of it (research/coach-2026-12-14/README.md).
   The `tailoring-300` shopping list (config/shopping.yaml; gated on level 60) has his yes (card, Jan 2, 1:52 am Phoenix).
+
+- **Gear library** (Jan 2): `library/gear/` + `wowgold bis`, best gear from every source for 25 builds at every level. Docs,
+  data and a read-only command (no addon, bets or gold): under the 24-hour veto. A second pass the same night (set bonuses
+  and caster procs simulated, healer and tank effects estimated, flags on rare drops and battleground vendors) restarted
+  the window: it ends Jan 3, ~1:30 am Phoenix.
 - **Forecast v3 live** (PR 267, Jan 2, `research/studies/2027-01-02-forecast-v3-live.md`): v3 with fallback only on
   HARMS, on his card of Jan 2. Merges when CI is green; recheck on the Jan 12 scoring day.
 

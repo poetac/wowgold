@@ -2343,3 +2343,20 @@ the 24-hour veto.
 - **Unchanged**: stat weights, trinket order, talent order, the kit.
 - **Source**: `research/priest/notes-2027-01-02-gaps/README.md`. **Undo**: revert the PR.
 
+## 2027-01-02: a gear library of our own, every class, spec and level
+- **Asked** (owner, Jan 2): "ensure we have BiS fully accurate for each class/spec/level so we can use it at any point going
+  forward without having to scrape other databases".
+- **Built**: `library/gear/` (items with every source, stats, suffixes, sets, effects; rankings and whole loadouts for 25 builds
+  at levels 1-60; stat worths) and `wowgold bis`. Method and rebuild: `research/gear-library/README.md`.
+- **Fixed on the way**: the Dec 26 rankings gave bind-on-pickup effect pieces (Heart of Wyrmthalak, Blackhand's Breadth, Eye of
+  the Beast) no value; they are now simulated. Percent bonuses and plain-stat set bonuses count.
+- **Checked**: 7,230 of 7,242 ranked items match Wowhead's Forever tooltips in every number; 1,486 weapons match the live
+  game's tooltips; 76% of the Forever simulator's published set pieces are in our top 10 (`research/gear-library/verify-2027-01-02.md`).
+- **Not claimed**: healer and tank effects, non-stat set bonuses and raid-specific biome bonuses are listed, not scored.
+- **Undo**: revert the PR; nothing else reads the library yet.
+- **Second pass, same night** (owner: "keep pushing forward"): set bonuses the simulator implements are simulated for damage
+  builds (88 sets), caster weapon procs are simulated, healer mana and heal effects and tank absorbs are estimated by
+  formula, and every other effect is sorted into "no boss value", creature type, zone type or still open. Picks carry
+  flags (effect not scored, rare or unmeasured drop, battleground vendor, recipe source not recorded, Tier 0.5 chain).
+  What moved for the priest: Burst of Knowledge and Mindtap Talisman lead the Holy trinkets at 53-60 (as trinkets.md),
+  and at 55-59 the Tier 0 Devout set and Robes of Insight win places on estimated mana; estimates, not simulations.
