@@ -66,8 +66,6 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
   and caster procs simulated, healer and tank effects estimated, flags on rare drops and battleground vendors) restarted
   the window: it ends Jan 3, ~1:30 am Phoenix.
 
-- **Priest gear checked against the gear library** (Jan 2, `research/priest/preraid-path.md` section 8, two rows in
-  `dungeon-plan-preraid.md`): docs only; Devout 5-piece and Robes of Insight checked after the library's second pass; 24-hour veto ends Jan 3, about 1:30 am Phoenix.
 - **Forecast v3 live** (PR 267, Jan 2, `research/studies/2027-01-02-forecast-v3-live.md`): v3 with fallback only on
   HARMS, on his card of Jan 2. Merges when CI is green; recheck on the Jan 12 scoring day.
 
