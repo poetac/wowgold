@@ -1,0 +1,270 @@
+{
+ "alerts_sent": 0,
+ "arena": {
+  "challengers": 720,
+  "day": "2026-12-31",
+  "houses": [
+   111,
+   113,
+   114,
+   116,
+   117,
+   120,
+   124
+  ],
+  "season": 4,
+  "timing": {
+   "season": 4,
+   "seconds": 26.6,
+   "trials": 23.7
+  }
+ },
+ "backfill_rows": 74525,
+ "collect_last": {
+  "houses": [
+   {
+    "house": 114,
+    "status": "unchanged"
+   },
+   {
+    "house": 117,
+    "status": "unchanged"
+   },
+   {
+    "house": 111,
+    "status": "unchanged"
+   },
+   {
+    "house": 113,
+    "status": "unchanged"
+   },
+   {
+    "house": 120,
+    "status": "unchanged"
+   },
+   {
+    "house": 124,
+    "status": "unchanged"
+   },
+   {
+    "house": 116,
+    "status": "unchanged"
+   }
+  ],
+  "ts": "2027-01-02T00:11:19.618376+00:00",
+  "watch": {
+   "houses": {
+    "112": {
+     "n_comm": 0,
+     "n_items": 0
+    },
+    "115": {
+     "n_comm": 0,
+     "n_items": 0
+    },
+    "118": {
+     "n_comm": 0,
+     "n_items": 0
+    }
+   },
+   "looked": "2027-01-01T23:26:17+00:00",
+   "snapshot": "2027-01-01T23:15:00+00:00"
+  }
+ },
+ "consumables": {
+  "kits": 3,
+  "unresolved": 0
+ },
+ "coverage": {
+  "data_mb": 508,
+  "errors": 0,
+  "houses": 7,
+  "houses_ok": 7,
+  "snapshots_24h": 24,
+  "text": "24/24 snapshots \u00b7 7/7 houses \u00b7 0 errors \u00b7 data 508 MB"
+ },
+ "cross_house_items": 585,
+ "data_source": "api",
+ "errors": [],
+ "finished": "2027-01-02T00:12:59.881590+00:00",
+ "forecast_edge": {
+  "fallback_points": 4001,
+  "mode": "no_edge",
+  "moves_off_points": 40,
+  "points": 54411,
+  "scorecard": {
+   "rows": 86822,
+   "seconds": 6.121
+  },
+  "seconds": 0.318
+ },
+ "forecast_shadow": {
+  "calibration_rows": 38125,
+  "model": "v3",
+  "points": 54411,
+  "scored": 0
+ },
+ "forecast_v2": {
+  "band_lags": [
+   1,
+   3,
+   6,
+   9,
+   12,
+   18,
+   24,
+   30,
+   36,
+   42,
+   48,
+   60,
+   72,
+   96,
+   120,
+   168,
+   240,
+   336
+  ],
+  "beta": 0.25,
+  "cross_house": [],
+  "event_adjusted": true,
+  "hours": 504,
+  "items": 1582,
+  "items_v2": 1381,
+  "maxlag": 48,
+  "opts": {
+   "band_growth": "tail"
+  },
+  "pairs": 9888424,
+  "seconds": 4.08
+ },
+ "gatherable": 23,
+ "ingest": {
+  "aliases_scrubbed": 0,
+  "chars": 0,
+  "errors": [],
+  "files": 0,
+  "new_events": 0
+ },
+ "market_drift_week": -0.0084,
+ "merchant_check": 0,
+ "resets": 1509,
+ "retention": {
+  "gzipped": 0,
+  "hourly_removed": 0
+ },
+ "scored": 0,
+ "scoring_pending": 16,
+ "shopping": {
+  "forecast_points": 1365,
+  "forecast_seconds": 0.26,
+  "lines": 18,
+  "lists": 1,
+  "logged": 0,
+  "unresolved": 0
+ },
+ "started": "2027-01-02T00:11:22.844562+00:00",
+ "steps": {
+  "alerts": {
+   "ok": true,
+   "seconds": 29.41
+  },
+  "anomalies": {
+   "ok": true,
+   "seconds": 0.37
+  },
+  "arena": {
+   "ok": true,
+   "seconds": 1.59
+  },
+  "auctionator_import": {
+   "ok": true,
+   "seconds": 2.13
+  },
+  "bets": {
+   "ok": true,
+   "seconds": 2.74
+  },
+  "consumables": {
+   "ok": true,
+   "seconds": 0.21
+  },
+  "contrib_ingest": {
+   "ok": true,
+   "seconds": 0.0
+  },
+  "coverage": {
+   "ok": true,
+   "seconds": 0.01
+  },
+  "crafting": {
+   "ok": true,
+   "seconds": 0.2
+  },
+  "cross_house": {
+   "ok": true,
+   "seconds": 0.09
+  },
+  "farming": {
+   "ok": true,
+   "seconds": 0.6
+  },
+  "forecast": {
+   "ok": true,
+   "seconds": 13.49
+  },
+  "gold_budget": {
+   "ok": true,
+   "seconds": 0.0
+  },
+  "ingest_sync": {
+   "ok": true,
+   "seconds": 0.02
+  },
+  "learn": {
+   "ok": true,
+   "seconds": 16.43
+  },
+  "load_history": {
+   "ok": true,
+   "seconds": 1.23
+  },
+  "market_view": {
+   "ok": true,
+   "seconds": 4.95
+  },
+  "plan": {
+   "ok": true,
+   "seconds": 2.07
+  },
+  "portfolio": {
+   "ok": true,
+   "seconds": 0.62
+  },
+  "reagents": {
+   "ok": true,
+   "seconds": 7.48
+  },
+  "shopping": {
+   "ok": true,
+   "seconds": 0.49
+  },
+  "site": {
+   "ok": true,
+   "seconds": 7.24
+  },
+  "site_addon": {
+   "ok": true,
+   "seconds": 1.72
+  },
+  "storage_guard": {
+   "ok": true,
+   "seconds": 0.01
+  },
+  "wagers": {
+   "ok": true,
+   "seconds": 1.29
+  }
+ },
+ "unscored_no_data": 99
+}

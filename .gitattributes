@@ -1,0 +1,10 @@
+# Written by the pipeline (store.DATA_ATTRIBUTES). Append-only logs merge by keeping both sides' lines; everything
+# else (state files, rewritten arena files) merges normally, so a conflict is a conflict instead of duplicated lines.
+inbox/*.jsonl merge=union
+ledger/**/*.jsonl merge=union
+learn/**/*.jsonl merge=union
+static/items.jsonl merge=union
+static/recipes.jsonl merge=union
+static/vendor_changes.jsonl merge=union
+arena/retired.jsonl merge=union
+arena/seasons.jsonl merge=union
