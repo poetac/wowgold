@@ -2315,6 +2315,34 @@ the 24-hour veto.
   +3 days on the days after the switch, switch back.
 - **Undo**: `forecast.model: v2`, `forecast.shadow: v3`, `forecast.scorecard_fallback: true`.
 
+## 2027-01-02: spike alerts need buyers at the spike price
+- **Asked** (owner, Jan 1): make sure the auction house tracking provides value, and find how to make it better.
+- **Found**: 29 spike alerts in December, one saw a sale at half the spike price or more within a day; 15 were two
+  Craftsman's Writs he holds, whose whole market trades under 10s a day. The alert counted sales at the usual price as
+  sales at the spike.
+- **Changed**: `anomalies.spike_units` caps the units he could sell into a spike by the gold buyers spend on the good a
+  day. Replayed on December, the 13 loud writ alerts go quiet and nothing else changes. Under the 24-hour veto.
+- **Source**: `research/studies/2027-01-02-ah-value.md`. **Undo**: revert the PR.
+
+## 2027-01-02: a slow-buy list for Tailoring 300; the value check runs monthly
+- **Asked** (owner, Jan 2: "keep pushing forward"), the next items of the AH value check's ranked list.
+- **Added**: the `tailoring-300` shopping list (Runecloth, Rune Thread, Essence of Earth, Ironweb Spider Silk, Ghost Dye,
+  quantities from `wowgold profession tailoring --to 300 --disenchant`), gated on `level60` with a far date, so it
+  only watches and scores its wait calls until then. His card, Jan 2, 1:52 am Phoenix: "Yes, add it".
+- **Added**: the monthly coach reruns `research/studies/ah_value.py --since <first of last month>` and reports one line;
+  a part with no value two months running is named as a candidate to switch off (his decision).
+- **Undo**: delete the list from config/shopping.yaml; drop the README section.
+
+## 2027-01-02: priest gap pass (owner: "push to further improve our research and analysis")
+- **Settled**: Greater Mageblood lasts 1 hour; Necklace - Healing Power takes 2 Large Radiant Shards (client table and live
+  hotfix; `config/professions/enchanting.yaml` said 5); crafted Conviction is Unique-Equipped (1); Torch of Light's formula
+  is raid trash loot (Hyjal Summit, Barrow Deeps), BoP, about 1 in 1,400 kills. No Forever hotfix since Dec 18: Weapon -
+  Insight stays on hold.
+- **Legacy order at 60**: Permanence dropped until fixed (players to Jan 2: it lengthens no class buff); reset budget 10g
+  (players), with spare gold in case both talent groups must be reset first.
+- **Unchanged**: stat weights, trinket order, talent order, the kit.
+- **Source**: `research/priest/notes-2027-01-02-gaps/README.md`. **Undo**: revert the PR.
+
 ## 2027-01-02: a gear library of our own, every class, spec and level
 - **Asked** (owner, Jan 2): "ensure we have BiS fully accurate for each class/spec/level so we can use it at any point going
   forward without having to scrape other databases".

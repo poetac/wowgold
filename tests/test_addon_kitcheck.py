@@ -206,8 +206,8 @@ def test_a_mage_without_slots_sees_no_window_and_entering_a_dungeon_says_what_is
     g.INSTANCE = True
     g.FIRE("PLAYER_ENTERING_WORLD", False, False)
     said = g.PLAIN(g.PRINTED)
-    assert "Kit check (Holy): cast Inner Fire, Touch; Sage's Tea (9), Cleric's Elixir (2)" in said and "potion ready" in said
-    wow.execute('function UnitClass() return "Mage", "MAGE" end')
+    assert "Kit check (Holy): cast Inner Fire, Touch, Fortitude, Spirit, Shadow prot; Sage's Tea (9), Cleric's Elixir (2)" in said and "potion ready" in said
+    wow.execute('function UnitClass() return "Mage", "MAGE" end; C_SpellBook = { IsSpellKnown = function() return false end }')
     assert [r for r in _list(wow.eval("WowGold.KitCheck.Rows().rows")) if r["slot"] != "potion"] == []
 
 
@@ -329,7 +329,7 @@ def test_inner_fire_touch_and_fear_ward_rows(wow):
     wow.execute(SPELLS)
     r = rows(wow)[1]
     assert r["innerfire"] == ("take", "cast") and r["touch"] == ("take", "cast")
-    assert "fearward" not in r                                   # solo: no tank to ward
+    assert r["fearward"] == ("cast", "ready")                    # tracked solo too (owner, Dec 31)
     wow.execute("""AURAS = { { name = "Inner Fire", spellId = 10951, expirationTime = NOW + 480, applications = 14 },
                              { name = "Touch of Weakness", spellId = 19254, expirationTime = NOW + 30 } }""")
     r = rows(wow)[1]
@@ -368,9 +368,70 @@ def test_compact_window_shows_only_what_needs_you(wow):
     wow.execute("WowGold.KitCheck.dirty = true; WowGold.KitCheck.Read()")
     d = wow.eval("WowGold.KitCheck.Rows()")
     slots = [x["slot"] for x in _list(d.rows)]
-    assert "food" not in slots and "potion" in slots and "elixir-heal" in slots
+    assert "food" not in slots and "potion" not in slots and "elixir-heal" in slots   # potions carried: no row
     assert d.hidden >= 1
     wow.execute('WowGold.Slash("buffs full")')
     assert "food" in rows(wow)[1]
     wow.execute('WowGold.Slash("buffs compact")')
     assert "food" not in rows(wow)[1]
+
+
+def test_camp_benefits_is_the_camp_buff_and_sitting_is_yellow(wow):
+    """Owner, Dec 31: "my fish bowl buff is active but the tracker shows it as red". His game names the hour-long camp
+    buff "Camp Benefits" (1229741); the minute of sitting before it is "Welcoming Campfire" (1229739)."""
+    setup(wow)
+    wow.execute('AURAS = { { name = "Camp Benefits", spellId = 1229741, expirationTime = NOW + 3000 } }')
+    assert rows(wow)[1]["camp"] == ("up", "Camp Benefits 50 min")
+    wow.execute('AURAS = { { name = "Welcoming Campfire", spellId = 1229739, expirationTime = NOW + 40 } }')
+    assert rows(wow)[1]["camp"] == ("eating", "sitting")
+
+
+def test_compact_potion_row_only_warns_about_a_missing_potion(wow):
+    """Owner, Dec 31: "id rather only get a warning if i don't have a pot i should have"."""
+    setup(wow, full=False)
+    wow.execute("COUNT[101] = 3; COUNT[110] = 5")           # Holy: Major Healing and Major Mana both carried
+    assert "potion" not in rows(wow)[1]
+    wow.execute("CDS = { [101] = { NOW - 30, 120 } }")       # on cooldown: still no row in the compact window
+    assert "potion" not in rows(wow)[1]
+    wow.execute("CDS = {}; COUNT[101] = 0")                  # out of healing potions
+    assert rows(wow)[1]["potion"] == ("missing", "Major Healing Potion (0)")
+    wow.execute("COUNT[101] = 3; COUNT[110] = 0")            # mana potions follow the same rule
+    assert rows(wow)[1]["potion"] == ("missing", "Major Mana Potion (0)")
+
+
+def test_choose_what_to_track_from_class_and_known_spells(wow):
+    """Owner, Dec 31: "the user should be able to choose from a list or check boxes based on their class and level"."""
+    g = setup(wow)
+    wow.execute(SPELLS)
+    wow.execute("KNOWN[1243] = true; KNOWN[14752] = true; KNOWN[976] = true")
+    keys = [t["key"] for t in _list(wow.eval("WowGold.KitCheck.Trackable()"))]
+    assert {"potion", "food", "oil", "camp", "elixir-heal", "innerfire", "touch", "fearward", "fortitude", "spirit",
+            "shadowprot"} <= set(keys)
+    assert "intellect" not in keys                               # a mage's row: not for a priest
+    wow.execute('AURAS = { { name = "Prayer of Fortitude", spellId = 21562, expirationTime = NOW + 3000 } }')
+    assert rows(wow)[1]["fortitude"][0] == "up"                  # the group version fills the row
+    assert rows(wow)[1]["shadowprot"] == ("take", "cast")
+    wow.execute('WowGold.Slash("buffs track shadowprot")')         # off
+    assert "shadowprot" not in rows(wow)[1] and "not tracked" in g.PLAIN(g.PRINTED)
+    wow.execute('WowGold.KitCheck.SetTracked("food", false)')
+    assert "food" not in rows(wow)[1]
+    wow.execute('WowGold.Slash("buffs track shadowprot")')         # on again
+    assert "shadowprot" in rows(wow)[1]
+    wow.execute('WowGold.Slash("buffs track")')                    # the picker: a box a row, ticked as set
+    n = wow.eval("#WowGold.KitCheck.picker.boxes")
+    boxes = {}
+    for i in range(1, n + 1):
+        b = wow.eval(f"WowGold.KitCheck.picker.boxes[{i}]")
+        boxes[b.key] = bool(b.checked)
+    assert boxes["food"] is False and boxes["shadowprot"] is True and boxes["innerfire"] is True
+
+
+def test_a_mage_tracks_arcane_intellect_and_an_armor(wow):
+    setup(wow)
+    wow.execute(SPELLS)
+    wow.execute('function UnitClass() return "Mage", "MAGE" end; KNOWN = { [1459] = true, [168] = true }')
+    keys = [t["key"] for t in _list(wow.eval("WowGold.KitCheck.Trackable()"))]
+    assert "intellect" in keys and "armor" in keys and "innerfire" not in keys
+    wow.execute('AURAS = { { name = "Frost Armor", spellId = 168, expirationTime = NOW + 1500 } }')
+    r = rows(wow)[1]
+    assert r["armor"] == ("up", "25 min") and r["intellect"] == ("take", "cast")
