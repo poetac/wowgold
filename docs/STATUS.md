@@ -130,6 +130,11 @@ on Dec 25 and Dec 27 morning (log).
 
 ## Waiting on the owner
 Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed done.
+- [ ] **The Dec 9 raids, re-read (research update 20270102-1802, Jan 2)**: 11 findings. Recommended: accept -01, -03,
+      -06 (what raid melee and nature resistance keep after a raid, pre-raid gear timing), -07 and -08 (five goods onto the
+      list), -09 (note); ignore -02, -04, -05 (resistance run-ups raised to this raid's size; Dec 14 kept 0.35 on purpose);
+      -10 and -11 carry no patch. Study: `research/studies/2027-01-02-raids-dec9-recheck.md`. Under the 24-hour rule the
+      recommended ones are applied from Jan 3 18:30 UTC unless he says no.
 - [x] **The wager odds correction in settings** (R20261214-1827-03): applied Dec 27 on his yes (log, Dec 27).
 - [ ] **Check Goblin Ledger 0.16.1 and Goblin Scout 0.3.2 in game** (0.16.1 is installed, his Dec 28 save) (0.10.0 through 0.12.0 and 0.14.0
       through 0.16.0 merged before any in-game test, on his word, Dec 25, Dec 27 and Dec 28; 0.13.0 he checked; the
