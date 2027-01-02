@@ -2328,7 +2328,7 @@ the 24-hour veto.
 - **Asked** (owner, Jan 2: "keep pushing forward"), the next items of the AH value check's ranked list.
 - **Added**: the `tailoring-300` shopping list (Runecloth, Rune Thread, Essence of Earth, Ironweb Spider Silk, Ghost Dye,
   quantities from `wowgold profession tailoring --to 300 --disenchant`), gated on `level60` with a far date, so it
-  only watches and scores its wait calls until then. A gold-plan change: waits for his word.
+  only watches and scores its wait calls until then. His card, Jan 2, 1:52 am Phoenix: "Yes, add it".
 - **Added**: the monthly coach reruns `research/studies/ah_value.py --since <first of last month>` and reports one line;
   a part with no value two months running is named as a candidate to switch off (his decision).
 - **Undo**: delete the list from config/shopping.yaml; drop the README section.

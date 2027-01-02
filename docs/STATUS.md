@@ -59,8 +59,7 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
 - **AH value check and quiet writ spikes** (PR 266, Jan 2, `research/studies/2027-01-02-ah-value.md`): under the 24-hour veto,
   window ends **Jan 2, 11 pm Phoenix**. Alerts only: spike alerts on goods whose whole market trades under his floor
   stay off his phone. Also: `ah_value.py --since` and the monthly coach's rerun of it (research/coach-2026-12-14/README.md).
-  **Waits for his word**: the `tailoring-300` shopping list (config/shopping.yaml; gated on level 60, never says "buy"
-  before then). Without his yes by the window's end, that commit is dropped and the rest merges.
+  The `tailoring-300` shopping list (config/shopping.yaml; gated on level 60) has his yes (card, Jan 2, 1:52 am Phoenix).
 - **Forecast v3 live** (PR 267, Jan 2, `research/studies/2027-01-02-forecast-v3-live.md`): v3 with fallback only on
   HARMS, on his card of Jan 2. Merges when CI is green; recheck on the Jan 12 scoring day.
 
