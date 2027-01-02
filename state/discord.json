@@ -1,5 +1,5 @@
 {
- "alert_turn": 1,
+ "alert_turn": 4,
  "bot_id": "1576092180932722799",
  "cards": {
   "1578672798665019594": {
@@ -2031,7 +2031,7 @@
    "target": "spike:264078:2026-12-30"
   }
  },
- "cursor": "1588574087335125033",
+ "cursor": "1588922282909368355",
  "daily": {},
  "errors": [
   "11-28 05:00 posting wager:event:6889:2026-11-28: POST /channels/<id>/messages: HTTP 403 {\"message\": \"Missing Access\", \"code\": 50001}",
@@ -2046,10 +2046,20 @@
   "12-27 21:41 editing card <id>: PATCH /channels/<id>/messages/<id>: rate limited (5.6s)"
  ],
  "greeted": true,
- "last_change": "2027-01-02T14:03:44.973344+00:00",
+ "last_change": "2027-01-02T14:11:31.890498+00:00",
  "notes_posted": [
   "2026-11-28-overnight.md"
  ],
+ "outbox": {
+  "decided": [],
+  "replies": [],
+  "report": {
+   "applied": [],
+   "failed": [],
+   "skipped": []
+  },
+  "summary": []
+ },
  "posted": {
   "research:R20261128-0619-01": "1576121059164426344",
   "research:R20261128-0619-02": "1576121061563699221",
