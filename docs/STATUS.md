@@ -56,10 +56,14 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
+- **AH value check and quiet writ spikes** (PR 266, Jan 2, `research/studies/2027-01-02-ah-value.md`): under the 24-hour veto,
+  window ends **Jan 2, 11 pm Phoenix**. Alerts only: spike alerts on goods whose whole market trades under his floor
+  stay off his phone. Also: `ah_value.py --since` and the monthly coach's rerun of it (research/coach-2026-12-14/README.md).
+  The `tailoring-300` shopping list (config/shopping.yaml; gated on level 60) has his yes (card, Jan 2, 1:52 am Phoenix).
 - **Forecast v3 live** (PR 267, Jan 2, `research/studies/2027-01-02-forecast-v3-live.md`): v3 with fallback only on
   HARMS, on his card of Jan 2. Merges when CI is green; recheck on the Jan 12 scoring day.
-None open (Jan 1, 9 am Phoenix). 261 (the Dec 28 research update and the name-check fix) merged Jan 1 after its
-24-hour veto passed with no objection.
+
+261 (the Dec 28 research update and the name-check fix) merged Jan 1 after its 24-hour veto passed with no objection.
 
 Merged Dec 30 on his tap ("Merge them now", 3:50 pm Phoenix), each brought up to date with main and the full suite
 run on the result: 254 (are battlegrounds broken? `research/endgame/notes-2026-12-30-pvp-queues.md`), 255 (patch
@@ -189,6 +193,15 @@ work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per 
 hour once the addon update syncs.
 
 ## Log
+
+### Jan 2, 2027: is the auction house tracking paying him?
+Owner's ask (Jan 1): make sure the AH tracking provides value. Measured on his own log, Nov 28 to Jan 1
+(`research/studies/2027-01-02-ah-value.md`, `ah_value.py`): 447g bought, 290g sold. He already buys 3.1% under the
+7-day median; a patient max-price buyer would add ~12.5g on consumables and mats and ~11g (24%) on 46g of gear. The
+shopping list's wait calls were right 4 of 5. Spike alerts to the phone: 1 of 29 ever saw a sale at the spike price,
+15 were two Craftsman's Writs: now capped by what buyers spend a day (`anomalies.spike_units`). Next, ranked: the
+suffix's usual price in game when buying gear (addon, his word), match the lowest when posting, max prices on the
+Tailoring 300 list, a monthly rerun.
 
 ### Jan 1, 2027: monthly coach (scheduled session)
 - Scored: none. No card's `score_on` has passed (the first two are Feb 11: P2026-12-leather-q1, P2026-12-raid-herbs-q1).

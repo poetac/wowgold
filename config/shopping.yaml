@@ -96,5 +96,24 @@ lists:
       - {item: Demonic Rune, group: watch}
       - {item: Soaring Pamplona, group: watch}
 
+  - id: tailoring-300
+    name: Tailoring 232 to 300, bought slowly
+    # Jan 2, 2027 (research/studies/2027-01-02-ah-value.md: the tailoring-230 list's "wait" calls were right 3 of 3,
+    # 4g 5s cheaper on average). The owner's gold order (Dec 28) puts Tailoring to 295 and Truefaith near the end,
+    # after training at 60, Enchanting 300 and the raid kit, so this list never says "buy" before level 60 (`after`)
+    # and its date is a far horizon: it watches prices and scores its calls so that the buying, when it comes, is done
+    # on cheap days. Quantities: `wowgold profession tailoring --to 300 --disenchant` on Jan 2, 2027 (Runecloth Belts
+    # to 254, Earthenweave Cuffs to 298, Ghostweave Hood to 300; bad luck covered, crafts disenchanted), about 180g net
+    # after the disenchants, 573g of cash at Jan 2 prices. Reprice with the same command when he starts.
+    need_by: 2027-03-31
+    after: level60
+    note: Tailoring to 300 after level 60, training, Enchanting and the raid kit. Buy a line on its cheap days only.
+    lines:
+      - {item: Runecloth, qty: 4940, group: core, note: "5 to a bolt; dungeon Runecloth he keeps comes off this"}
+      - {item: Rune Thread, qty: 238, group: core}
+      - {item: Essence of Earth, qty: 112, group: core, note: Earthenweave Cuffs (255 to 298)}
+      - {item: Ironweb Spider Silk, qty: 34, group: core, note: Ghostweave Hood (298 to 300)}
+      - {item: Ghost Dye, qty: 51, group: core, note: Ghostweave Hood (298 to 300)}
+
 # The `tailoring-230` list (Tailoring 1-230, Dec 15-24) is gone: he reached 230 on Dec 24, 2026. Its buying notes are in
 # research/tailoring-2026-12-14/BUYING.md.
