@@ -1,6 +1,6 @@
 {
- "addon_version": "0.16.3",
- "addon_written": 1798907819.0,
+ "addon_version": "0.16.4",
+ "addon_written": 1798909691.0,
  "chars": {
   "Edgarr": {
    "ach": {
@@ -590,7 +590,7 @@
       "mine": false,
       "missing": [
        {
-        "have": 232,
+        "have": 233,
         "name": "300 Tailoring Skill",
         "need": 300
        }
@@ -2464,13 +2464,13 @@
      }
     }
    },
-   "achAt": 1798907105.0,
+   "achAt": 1798908821.0,
    "auctions": {
     "at": 1798878866,
     "list": []
    },
    "bags": {
-    "at": 1798907710,
+    "at": 1798908820,
     "bound": {
      "11864": 1,
      "12262": 1,
@@ -2617,7 +2617,7 @@
      "quantity": 6
     }
    },
-   "currencyAt": 1798907710.0,
+   "currencyAt": 1798908821.0,
    "done": {
     "count": 805,
     "ids": [
@@ -3428,7 +3428,7 @@
      99582
     ]
    },
-   "doneAt": 1798907109.0,
+   "doneAt": 1798908825.0,
    "dungeonQuests": [
     709,
     914,
@@ -3738,7 +3738,7 @@
      "name": "Shen'dralas"
     }
    },
-   "exploredAt": 1798907105.0,
+   "exploredAt": 1798908821.0,
    "faction": "Horde",
    "flights": [
     "bloodvenom post, felwood",
@@ -3773,7 +3773,7 @@
     "valormok, azshara",
     "zoram'gar outpost, ashenvale"
    ],
-   "flightsAt": 1798907819.0,
+   "flightsAt": 1798909691.0,
    "gear": {
     "1": {
      "dur": 50,
@@ -3917,7 +3917,7 @@
      "quality": 3
     }
    },
-   "gearAt": 1798907710.0,
+   "gearAt": 1798909244.0,
    "guide": {
     "group": "RestedXP Forever Dungeon Guide (H)",
     "name": "56-57 Blackrock Depths",
@@ -3935,9 +3935,9 @@
     },
     "unspent": 0
    },
-   "legacyAt": 1798907105.0,
+   "legacyAt": 1798908821.0,
    "level": 56,
-   "levelAt": 1798907710.0,
+   "levelAt": 1798908815.0,
    "levelLog": {
     "11": {
      "f": 36828.0,
@@ -4676,15 +4676,15 @@
    },
    "levelLogAt": 1798878212.0,
    "lockouts": [],
-   "lockoutsAt": 1798907819.0,
+   "lockoutsAt": 1798909691.0,
    "mail": {
     "at": 1798907113,
     "expires": {},
     "items": {},
     "money": 0
    },
-   "money": 75287,
-   "moneyAt": 1798907169,
+   "money": 73622,
+   "moneyAt": 1798909002,
    "name": "Edgarr",
    "perks": {
     "1187": {
@@ -4706,12 +4706,12 @@
      "ranks": {}
     }
    },
-   "perksAt": 1798907713.0,
+   "perksAt": 1798908823.0,
    "played": {
-    "level": 7153,
-    "total": 936186
+    "level": 7873,
+    "total": 936906
    },
-   "playedAt": 1798907101.0,
+   "playedAt": 1798908817.0,
    "professions": [
     {
      "max": 300,
@@ -4739,7 +4739,7 @@
      "rank": 289
     }
    ],
-   "profsAt": 1798907819.0,
+   "profsAt": 1798909691.0,
    "pvp": {
     "days": {
      "2026-12-27": {
@@ -4771,7 +4771,7 @@
       "kb": 0
      }
     },
-    "highest_rank": 97,
+    "highest_rank": 21,
     "honor": 41,
     "kills": [
      {
@@ -4796,138 +4796,11 @@
      "hk": 0
     }
    },
-   "pvpAt": 1798907819.0,
+   "pvpAt": 1798909691.0,
    "questlog": {
     "count": 24,
     "max": 40,
     "quests": [
-     {
-      "id": 91952,
-      "level": 55,
-      "objectives": [],
-      "ready": true,
-      "title": "The Source of the Corruption",
-      "zone": "Felwood"
-     },
-     {
-      "id": 97490,
-      "level": 60,
-      "objectives": [
-       {
-        "done": false,
-        "text": "0/1 Hailspite Frostmoss"
-       }
-      ],
-      "ready": false,
-      "tag": "Elite",
-      "title": "Halt the Hail",
-      "zone": "Mount Hyjal"
-     },
-     {
-      "id": 92020,
-      "level": 55,
-      "objectives": [
-       {
-        "done": true,
-        "text": "Take Hol'anyee's Big Book of Big Lizards to a druid at the summit of Mount Hyjal."
-       }
-      ],
-      "ready": true,
-      "title": "Hol'anyee's Big Book of Big Lizards",
-      "zone": "Un'Goro Crater"
-     },
-     {
-      "id": 6030,
-      "level": 52,
-      "objectives": [
-       {
-        "done": true,
-        "text": "Deliver the book, \"Studies in Spirit Speaking\", to Duke Nicholas Zverenhoff at Light's Hope Chapel, Eastern Plaguelands."
-       }
-      ],
-      "ready": true,
-      "title": "Duke Nicholas Zverenhoff",
-      "zone": "Winterspring"
-     },
-     {
-      "id": 6029,
-      "level": 52,
-      "objectives": [
-       {
-        "done": true,
-        "text": "Deliver the Everlook Report to Argent Officer Garush at the Bulwark, Western Plaguelands."
-       }
-      ],
-      "ready": true,
-      "title": "The Everlook Report",
-      "zone": "Winterspring"
-     },
-     {
-      "id": 3783,
-      "level": 56,
-      "objectives": [
-       {
-        "done": false,
-        "have": 0,
-        "need": 10,
-        "text": "0/10 Thick Yeti Fur"
-       }
-      ],
-      "ready": false,
-      "title": "Are We There, Yeti?",
-      "zone": "Winterspring"
-     },
-     {
-      "id": 5054,
-      "level": 56,
-      "objectives": [
-       {
-        "done": false,
-        "text": "0/1 Ursius slain"
-       }
-      ],
-      "ready": false,
-      "tag": "Elite",
-      "title": "Ursius of the Shardtooth",
-      "zone": "Winterspring"
-     },
-     {
-      "id": 969,
-      "level": 60,
-      "objectives": [
-       {
-        "done": false,
-        "have": 0,
-        "need": 10,
-        "text": "0/10 Frostmaul Shards"
-       }
-      ],
-      "ready": false,
-      "tag": "Elite",
-      "title": "Luck Be With You",
-      "zone": "Winterspring"
-     },
-     {
-      "id": 92859,
-      "level": 60,
-      "objectives": [
-       {
-        "done": false,
-        "have": 0,
-        "need": 5,
-        "text": "0/5 Chillwind Chimaera Fur"
-       },
-       {
-        "done": false,
-        "have": 0,
-        "need": 5,
-        "text": "0/5 Winterspring Owl Feather"
-       }
-      ],
-      "ready": false,
-      "title": "Shroud of the Winter Wilds",
-      "zone": "Winterspring"
-     },
      {
       "id": 92343,
       "level": 55,
@@ -5141,6 +5014,28 @@
       "zone": "Eastern Plaguelands"
      },
      {
+      "id": 91952,
+      "level": 55,
+      "objectives": [],
+      "ready": true,
+      "title": "The Source of the Corruption",
+      "zone": "Felwood"
+     },
+     {
+      "id": 97490,
+      "level": 60,
+      "objectives": [
+       {
+        "done": false,
+        "text": "0/1 Hailspite Frostmoss"
+       }
+      ],
+      "ready": false,
+      "tag": "Elite",
+      "title": "Halt the Hail",
+      "zone": "Mount Hyjal"
+     },
+     {
       "id": 7723,
       "level": 49,
       "objectives": [
@@ -5154,10 +5049,115 @@
       "ready": true,
       "title": "Curse These Fat Fingers",
       "zone": "Searing Gorge"
+     },
+     {
+      "id": 92020,
+      "level": 55,
+      "objectives": [
+       {
+        "done": true,
+        "text": "Take Hol'anyee's Big Book of Big Lizards to a druid at the summit of Mount Hyjal."
+       }
+      ],
+      "ready": true,
+      "title": "Hol'anyee's Big Book of Big Lizards",
+      "zone": "Un'Goro Crater"
+     },
+     {
+      "id": 6030,
+      "level": 52,
+      "objectives": [
+       {
+        "done": true,
+        "text": "Deliver the book, \"Studies in Spirit Speaking\", to Duke Nicholas Zverenhoff at Light's Hope Chapel, Eastern Plaguelands."
+       }
+      ],
+      "ready": true,
+      "title": "Duke Nicholas Zverenhoff",
+      "zone": "Winterspring"
+     },
+     {
+      "id": 6029,
+      "level": 52,
+      "objectives": [
+       {
+        "done": true,
+        "text": "Deliver the Everlook Report to Argent Officer Garush at the Bulwark, Western Plaguelands."
+       }
+      ],
+      "ready": true,
+      "title": "The Everlook Report",
+      "zone": "Winterspring"
+     },
+     {
+      "id": 3783,
+      "level": 56,
+      "objectives": [
+       {
+        "done": false,
+        "have": 0,
+        "need": 10,
+        "text": "0/10 Thick Yeti Fur"
+       }
+      ],
+      "ready": false,
+      "title": "Are We There, Yeti?",
+      "zone": "Winterspring"
+     },
+     {
+      "id": 5054,
+      "level": 56,
+      "objectives": [
+       {
+        "done": false,
+        "text": "0/1 Ursius slain"
+       }
+      ],
+      "ready": false,
+      "tag": "Elite",
+      "title": "Ursius of the Shardtooth",
+      "zone": "Winterspring"
+     },
+     {
+      "id": 969,
+      "level": 60,
+      "objectives": [
+       {
+        "done": false,
+        "have": 0,
+        "need": 10,
+        "text": "0/10 Frostmaul Shards"
+       }
+      ],
+      "ready": false,
+      "tag": "Elite",
+      "title": "Luck Be With You",
+      "zone": "Winterspring"
+     },
+     {
+      "id": 92859,
+      "level": 60,
+      "objectives": [
+       {
+        "done": false,
+        "have": 0,
+        "need": 5,
+        "text": "0/5 Chillwind Chimaera Fur"
+       },
+       {
+        "done": false,
+        "have": 0,
+        "need": 5,
+        "text": "0/5 Winterspring Owl Feather"
+       }
+      ],
+      "ready": false,
+      "title": "Shroud of the Winter Wilds",
+      "zone": "Winterspring"
      }
     ]
    },
-   "questlogAt": 1798907715.0,
+   "questlogAt": 1798908825.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -5396,8 +5396,8 @@
      "value": -23900
     }
    },
-   "repsAt": 1798907710,
-   "savedAt": 1798907819.0,
+   "repsAt": 1798908815,
+   "savedAt": 1798909691.0,
    "sheetApi": {
     "ach": "GetAchievementInfo 111",
     "currency": "C_CurrencyInfo",
@@ -5415,7 +5415,7 @@
    },
    "stats": {
     "agi": 21,
-    "armor": 1842,
+    "armor": 672,
     "crit": 14.86,
     "haste": 15,
     "heal": 524,
@@ -5436,7 +5436,7 @@
     "sta": 137,
     "str": 33
    },
-   "statsAt": 1798907109.0,
+   "statsAt": 1798908825.0,
    "talents": {
     "active": 2,
     "free": 0,
@@ -5565,7 +5565,7 @@
      }
     ]
    },
-   "talentsAt": 1798907713.0,
+   "talentsAt": 1798908823.0,
    "trainers": {
     "Josef Gregorian": {
      "api": "classic",
@@ -5965,11 +5965,11 @@
     "subzone": "Everlook",
     "zone": "Winterspring"
    },
-   "whereAt": 1798907819.0,
+   "whereAt": 1798909691.0,
    "xp": 33600,
-   "xpAt": 1798907710,
+   "xpAt": 1798908815,
    "xpMax": 187900,
-   "xpRested": 83962
+   "xpRested": 84390
   },
   "Glas": {
    "ach": {
@@ -9978,7 +9978,7 @@
      "rank": 5
     }
    ],
-   "profsAt": 1798907819.0,
+   "profsAt": 1798909691.0,
    "pvp": {
     "days": {
      "2027-01-01": {
@@ -10235,7 +10235,7 @@
     }
    },
    "repsAt": 1798881583,
-   "savedAt": 1798907819.0,
+   "savedAt": 1798909691.0,
    "sheetApi": {
     "ach": "GetAchievementInfo 111",
     "currency": "C_CurrencyInfo",
@@ -10384,6 +10384,7 @@
   "Crossroads, The Barrens>Thunder Bluff, Mulgore": 182,
   "Crossroads, The Barrens>Zoram'gar Outpost, Ashenvale": 231,
   "Everlook, Winterspring>Moonglade": 134,
+  "Everlook, Winterspring>Valormok, Azshara": 136,
   "Freewind Post, Thousand Needles>Camp Taurajo, The Barrens": 137,
   "Freewind Post, Thousand Needles>Crossroads, The Barrens": 193,
   "Freewind Post, Thousand Needles>Orgrimmar, Durotar": 336,
@@ -10462,12 +10463,13 @@
   "Undercity, Tirisfal>Tarren Mill, Hillsbrad": 141,
   "Undercity, Tirisfal>The Sepulcher, Silverpine Forest": 106,
   "Undercity, Tirisfal>Thorium Point, Searing Gorge": 370,
+  "Valormok, Azshara>Everlook, Winterspring": 130,
   "Valormok, Azshara>Orgrimmar, Durotar": 121,
   "Valormok, Azshara>Ratchet, The Barrens": 223,
   "Valormok, Azshara>Splintertree Post, Ashenvale": 93,
   "Zoram'gar Outpost, Ashenvale>Freewind Post, Thousand Needles": 412,
   "Zoram'gar Outpost, Ashenvale>Thunder Bluff, Mulgore": 410
  },
- "flight_times_at": 1798907819.0,
- "updated": "2027-01-02T17:00:00.841126+00:00"
+ "flight_times_at": 1798909691.0,
+ "updated": "2027-01-02T17:12:13.105524+00:00"
 }
