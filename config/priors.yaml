@@ -65,8 +65,8 @@ event_types:
       profession_leveling: {runup: -0.04, lead_days: 0, peak_days: 14, persist: 1.0, decay_days: 30, sd: 0.10, confidence: 0.2}
   holiday:
     tags:
-      holiday_winter_veil: {runup: 0.09, lead_days: 2, peak_days: 3, persist: 0.0, decay_days: 18, sd: 0.25, confidence: 0.25}
-      raid_consumable: {runup: 0.04, lead_days: 3, peak_days: 7, persist: 0.0, decay_days: 14, sd: 0.10, confidence: 0.2}
+      holiday_winter_veil: {runup: 0.027, lead_days: 2, peak_days: 3, persist: 0.0, decay_days: 18, sd: 0.25, confidence: 0.25}
+      raid_consumable: {runup: 0.012, lead_days: 3, peak_days: 7, persist: 0.0, decay_days: 14, sd: 0.10, confidence: 0.2}
       winter_veil_cooking: {runup: 0.0, lead_days: 1, peak_days: 2, persist: 0.0, decay_days: 10, sd: 0.6, confidence: 0.3}
   darkmoon_faire:
     tags:

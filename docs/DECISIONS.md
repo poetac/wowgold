@@ -2291,3 +2291,26 @@ the 24-hour veto.
   model agrees, so the no-reset order stands.
 - **Unchanged**: stat weights, trinket order, Shadow rotation.
 - **Source**: `research/priest/notes-2026-12-30-forums/README.md`. **Undo**: revert the PR; no settings change.
+
+## 2026-12-31: the Dec 28 research update decided (issue 239)
+- **Owner's cards**: lower both Winter Veil run-ups (holiday goods +9% to +2.7%, raid consumables +4% to +1.2%); mark the
+  Dec 27 raid-consumable shock on the calendar; keep the 12 "unmatched" goods (they sell daily).
+- **Why the 12 looked unmatched**: the API's "not found" mark outlived the name Forever's client tables gave. Fixed in
+  `metadata.apply_client_db` (the API's answer is kept as `api_missing`, as `Store.load_items_meta` already did for older
+  rows). The other 18 findings changed nothing; the ten news posts change nothing for his characters
+  (`research/news/2026-12-31-dec28-update-news.md`).
+- **Undo**: revert the PR; `research/decisions.jsonl` keeps the decisions.
+
+## 2027-01-02: v3 is the live forecast, fallback only on HARMS (his card)
+- **Asked** (owner, Jan 2): "push to further improve our research and analysis" (this thread: price forecasts).
+- **Found** (`research/studies/2027-01-02-forecast-v3-live.md`, 47,460 forecasts Dec 15-31): the v3 shadow (v2's median,
+  each good's own band) beats v2 in both halves of the period; cloth goes from HARMS to a tie because v2's cloth band held
+  100%; event goods' band holds 76-80% (v2 57-62%). Under v3 the strict fallback costs accuracy: what he sees would score
+  0.78 / 0.83 / 0.90 of no change at +1 / +3 / +7 days with HARMS-only, against 0.87 / 0.92 / 0.96 today.
+- **Not shipped**: a band per kind of good and a median moved by the recent miss (both lose where markets turn).
+- **His card** (Jan 2, 11:07 pm Phoenix Jan 1): "v3, fallback only on HARMS".
+- **Changed**: `forecast.model: v3`, `forecast.shadow: v2`, `forecast.scorecard_fallback: harms`. A live v3 is calibrated
+  on the shadow's and its own scored rows, and its scorecard reads the shadow's days.
+- **Check**: the Jan 12 scoring day reruns `forecast_v3_live.py`; if v3 + HARMS is not below v2's strict setup at +1 and
+  +3 days on the days after the switch, switch back.
+- **Undo**: `forecast.model: v2`, `forecast.shadow: v3`, `forecast.scorecard_fallback: true`.

@@ -56,7 +56,10 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-None open (Dec 30, 4 pm Phoenix).
+- **Forecast v3 live** (PR 267, Jan 2, `research/studies/2027-01-02-forecast-v3-live.md`): v3 with fallback only on
+  HARMS, on his card of Jan 2. Merges when CI is green; recheck on the Jan 12 scoring day.
+None open (Jan 1, 9 am Phoenix). 261 (the Dec 28 research update and the name-check fix) merged Jan 1 after its
+24-hour veto passed with no objection.
 
 Merged Dec 30 on his tap ("Merge them now", 3:50 pm Phoenix), each brought up to date with main and the full suite
 run on the result: 254 (are battlegrounds broken? `research/endgame/notes-2026-12-30-pvp-queues.md`), 255 (patch
@@ -176,12 +179,65 @@ Ordered by what each unlocks. Items from Dec 1-3 are listed as not confirmed don
       let him in; log in on Glas once so her Legacy sheet syncs.
 
 ## Next
+- **Freeze the Hardcore launch cards** (written Jan 1): `wowgold predict freeze research/predictions/P2027-01-hc-normal-pull.yaml`
+  between Feb 2 and Feb 4 10:00 UTC (before the launch), then the five Hardcore cards (`P2027-01-hc-*`) between Feb 8
+  and Feb 10 10:00 UTC, each through a PR that merges before its deadline. Check first that the data branch holds the
+  base window and that the Hardcore watch saw houses 115 and 112 open.
 The sprint is chosen from `docs/ROADMAP.md` ("Now"). Open research threads, in the order the log left them, are in
 the log's last "Next" (`docs/notes/status-log-2026-11-27-to-12-02.md`) and in `research/AGENDA.md`. From the alerts
 work (his go, Dec 5): leveling mode, thumbs up/down per alert and the floor per town trip (done); his own gold an
 hour once the addon update syncs.
 
 ## Log
+
+### Jan 1, 2027: monthly coach (scheduled session)
+- Scored: none. No card's `score_on` has passed (the first two are Feb 11: P2026-12-leather-q1, P2026-12-raid-herbs-q1).
+  Summary line: "Predictions: 17 frozen, 0 scored; next scored Feb 11". Record: NOT YET (v3); factory 0 frozen.
+- Coach page, read against the data: one call, "Pristine Leather +211% at the same hour on most Normal houses". Checked
+  hour by hour: on 114 the lowest listing jumped to 6.7s early on Dec 31 (16 listed) and was back at 1.5-1.9s by that
+  evening and on Jan 1, level with Dec 29-30; 117 and 124 spiked about tenfold and kept about twice their old level,
+  113 and 116 rose 40-50%. A real cross-house move that mostly reversed on 114, and he has no Skinning or
+  Leatherworking: **no big call for him**. Left for the Jan 2 research update to explain (a new use in the Dec 28
+  update?). Gold 5.8g, level 56, 60 about Jan 14 at 27.7 logged-in hours a week. Epic mount (900g): Dec 1, 2027 at his
+  21-day pace with no change, about Feb 7-11 only if the at-60 income plan holds (an estimate; 30 hours a week of
+  dungeons, against his own "no time spent just making gold"): read it as not before spring. Raid kit core 24.0g
+  (30-day median 31.5g); Mooncloth cast 33.5g, -21% over 14 days.
+- New cards: the Hardcore launch is confirmed (Feb 4, 2027, 23:00 UTC; calendar `hardcore-launch`), so
+  `research/predictions/hardcore/instantiate.py --launch 2027-02-04T23:00Z` wrote the six launch cards
+  (P2027-01-hc-normal-pull, -starter, -band2, -crafted, -ench-low, -lhp-level); `wowgold predict check` passes on all
+  six. **None can be frozen today**: the Normal card's base window is Jan 30 to Feb 1, so it freezes between Feb 2 and
+  Feb 4 10:00 UTC (before launch); the five Hardcore cards (houses 115 and 112) freeze between Feb 8 and Feb 10 10:00
+  UTC. The Tuesday factory sessions of Feb 2 and Feb 9 (10:41 am Phoenix) fall inside those windows (see Next).
+  Two decision lines were brought up to date before any freeze (cards and templates): the Normal card no longer says
+  his priest gathers herbs and leather, and the starter card names his Hardcore Gnome rogue with Mining on house 112.
+  No other card: every owner decision (raid kit, flask, Enchanting, Tailoring and Mooncloth, Runecloth) and every big
+  event 3-12 months out (spring update and raids, summer) already has one; the epic mount is low priority (Dec 28).
+- Data health, house 114, December: 26 of 31 market days full (20+ hours), 84%, under the 90% bar. About 61 hours
+  lost, all before the always-on watcher: Dec 1 (18 h), Dec 7-9 (15, 11 and 17 h), Dec 13 (17 h), smaller gaps on
+  Dec 2, 6, 10 and 12. Every day since Dec 14 is full (18 of 18).
+
+### Jan 1, 2027: lifecycle tests, one-month reading (M1)
+- Scored once, all days present: LC1's spread (scarce endgame inputs minus leveling metal, against each house's
+  general level) is -34% (90% range -49% to -14%), under zero on all seven houses. Not a verdict (that is M2, Jan 28
+  to 30), but it runs against the video. LC2's recipes -32% (first look). LC3's index still rises on 7 of 7 houses
+  (verdict Feb 1). The video's named calls on 114: 5 of 11 hit. No finding raised. Numbers: research/AGENDA.md, Log.
+
+### Dec 31: the Dec 28 research update applied (issue 239), and the name check that called live goods "not in Forever"
+- **His cards** (project chat, Dec 31 8:28 am Phoenix): "Lower both" (R20261228-2209-01, -02): the Winter Veil run-up
+  is +2.7% for holiday goods (was +9%) and +1.2% for raid consumables (was +4%). "Mark it" (-03): the Dec 27 01:00 UTC
+  shock is on the calendar (`shock-20261227-01`); no calendar event covered it. "Keep tracking them" (-12): ignored.
+- **The rest**: -04 and -05 ignored (all ten goods were already on the list); notes -06 to -11 and news -13 to -22
+  accepted (no config change). The ten posts are read in `research/news/2026-12-31-dec28-update-news.md`: nothing
+  changes his plan; Rapidity leaves Arcanum of Focus first on boss fights.
+- **The Jan 7 Winter Veil test is untouched**: `--score` reads the forecasts frozen on Dec 14
+  (`research/studies/winter-veil-2026/frozen.yaml`), not today's priors.
+- **Fix** (`metadata.apply_client_db`): an item the API said it does not have kept its `missing` mark after Forever's
+  client tables gave it a name, and every reader that skips missing rows skipped it. 12 items: the six Letters of
+  Recommendation, Drums of Glory, Blessed Moonwell Water, Wisplight Lantern, Dark Iron Brazier, Moongazer's Lens and
+  Shroud of Stars. Their curated lines matched no id, so they were never tracked as curated goods (the reason -04 and
+  -05 proposed adding lines that already existed). On the Dec 31 data the unresolved list goes from 11 to 0 (Major
+  Troll's Blood Elixir had already resolved on Dec 29, when the API named item 20004).
+- Issue 239 closed by hand with the label taken off first, so the apply workflow does not run again on main.
 
 ### Dec 27: merchant flips and bargains removed (owner: "Remove flips entirely")
 - He said the flips we alert him to are gone by the time he sees them. Measured (`research/studies/2026-12-27-flip-speed.md`):

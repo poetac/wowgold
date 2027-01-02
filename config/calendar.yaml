@@ -284,6 +284,13 @@ events:
     confidence: estimated
     notes: 'No Blizzard note (the hotfix article ends Dec 18). Tooltip of spell 22840 confirms 1% haste. Proc list from fan sites, unchecked: Shadow Oil, Frost Oil, Dragonbreath Chili, Arcane Infused Gem, item and set procs. House 114: Libram of Rapidity 33-49s (Dec 18-20) to 7-8.5g (Dec 22-23), 3-4g (Dec 25-26). Hour estimated from the daily rows (market day Dec 21 already 1.6g).'
     source: https://www.wowhead.com/forever/news/arcanum-of-rapidity-enchant-buffed-for-casters-in-wow-forever-hotfix-384328
+  - id: shock-20261227-01
+    name: 'Unannounced market shock: Icecap, Greater Mana Potion, Small Flame Sac and 24 more; tags raid_consumable, event_driven, sticky_demand, raid_healer'
+    short: the Dec 27 shock
+    type: market_rule
+    start: '2026-12-27T01:00:00Z'
+    confidence: estimated
+    notes: "No post; found by shocks.py. Icecap, Greater Mana Potion, Small Flame Sac, Khadgar's Whisker and 23 more; tags raid_consumable, event_driven, sticky_demand, raid_healer: up 26% at the median house (6+ of 7 houses; 22 goods at once at the peak), break about Dec 27 01:00 UTC, seen 03:00; a day later +19%. The price rose with the listings steady: new demand (a recipe or quest uses it)."
 recurring:
   - id: weekly-reset
     name: Weekly reset (raid lockouts)

@@ -348,7 +348,7 @@ def analyze(ctx: Context) -> None:
         fc_shadow = "off" if fc_shadow in (None, False) else str(fc_shadow)
         shadow_model = fc_shadow if fc_shadow in SHADOW_MODELS and fc_shadow != fc_model else None
         others = None
-        if (fc_model == "v2" or shadow_model in ("v2", "v3")) and fc_cross == "offset":
+        if (fc_model in ("v2", "v3") or shadow_model in ("v2", "v3")) and fc_cross == "offset":
             others = forecast_others(store, s, house, days, ctx.now)
         v2_opts = v2_options(s.get("forecast.v2"), ctx.health)   # v2's own switches (defaults = v2 as of Dec 2)
         # one set of arguments for the live call, the shadow and the shopping lists' day-by-day path (shopping_points:
@@ -359,6 +359,8 @@ def analyze(ctx: Context) -> None:
                   best_target=str(s.get("forecast.best_target", "legacy")),
                   best_max_days=float(s.get("forecast.best_max_days", 14)),
                   cross_house=fc_cross, others=others, v2_opts=v2_opts)
+        if fc_model == "v3":    # live v3 (the owner's switch): its band calibrated on its own resolved forecasts
+            kw["v3_calib"] = v3_calibration(store, ctx.now, ctx.health)
         call = {"kw": kw, "drift": drift, "model": fc_model, "fit": {}}
         ctx.fc_summary, ctx.fc_points = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, ctx.now, LAUNCH, drift,
                                                        model=fc_model, fit=call["fit"], **kw)
@@ -366,7 +368,8 @@ def analyze(ctx: Context) -> None:
         if ctx.fc_summary is not None and ctx.fc_summary.attrs.get("levelmodel"):
             ctx.health["forecast_v2"] = ctx.fc_summary.attrs["levelmodel"]
         if shadow_model:
-            shadow_forecast(ctx, kw, drift, model=shadow_model, fit=call["fit"], store=store,
+            kw_sh = {k: v for k, v in kw.items() if k != "v3_calib"}
+            shadow_forecast(ctx, kw_sh, drift, model=shadow_model, fit=call["fit"], store=store,
                             live=(ctx.fc_summary, ctx.fc_points) if fc_model == "v2" else None)
         # the forecast scorecard (forecast_scorecard.py): where the live engine has not beaten "no change" on a kind of
         # good and horizon, he sees the better baseline there and no call acts on its move; the raw points are logged
@@ -751,10 +754,38 @@ def edge_base(hourly: pd.DataFrame, now: datetime, summary: pd.DataFrame | None 
     return out
 
 
+def v3_rows(store, months: int = 2) -> list[dict]:
+    """Every scored v3 forecast: the shadow's (learn/scores_v3, from Dec 14, 2026) and the live log's rows marked
+    model v3 (once forecast.model is v3), one row per item, horizon and time made."""
+    seen, out = set(), []
+    live = [r for r in store.read_scores(months=months) if r.get("model") == "v3"]
+    for r in live + list(store.read_monthly("learn/scores_v3", months)):
+        k = (r.get("item"), r.get("label"), r.get("made"))
+        if k not in seen:
+            seen.add(k)
+            out.append(r)
+    return out
+
+
+def v3_calibration(store, now: datetime, health: dict | None = None):
+    """forecast_v3's calibration at `now` from every resolved v3 forecast (v3_rows); the prior's before any."""
+    from . import forecast_v3
+    cal = forecast_v3.fit_calibration(forecast_v3.resolved_from_scores(v3_rows(store)), now)
+    if health is not None:
+        health["forecast_v3"] = {"calibration_rows": int(cal.n)}
+    return cal
+
+
 def edge_card(store, settings, now: datetime, universe, meta: dict, model: str = "v2", ns: str = "") -> dict:
-    """The scorecard of one engine from its scored log of the last WINDOW_DAYS days (forecast_scorecard.build)."""
+    """The scorecard of one engine from its scored log of the last WINDOW_DAYS days (forecast_scorecard.build). A
+    live v3 also reads its shadow days (learn/scores_v3), so its record does not start again at the switch; the
+    baselines read prices only, so every item, horizon and time made counts once (the v3 row where both exist)."""
     from . import forecast_scorecard as fsc
     rows = store.read_scores(months=2) if not ns else store.read_monthly(f"learn/scores{ns}", 2)
+    if model == "v3" and not ns:
+        v3 = v3_rows(store)
+        have = {(r.get("item"), r.get("label"), r.get("made")) for r in v3}
+        rows = v3 + [r for r in rows if (r.get("item"), r.get("label"), r.get("made")) not in have]
     df = fsc.frame_from_scores(rows, lambda i: universe.tags_for(i, meta), model=model, now=now)
     return fsc.build(df, model=model, now=now)
 
@@ -848,8 +879,7 @@ def shadow_forecast(ctx: Context, kw: dict, drift: float, model: str = "v2", fit
             from . import forecast_v3
             cal = None
             if store is not None:
-                cal = forecast_v3.fit_calibration(
-                    forecast_v3.resolved_from_scores(store.read_monthly("learn/scores_v3", 2)), ctx.now)
+                cal = v3_calibration(store, ctx.now)
                 info["calibration_rows"] = int(cal.n)
             extra["v3_calib"] = cal
         if model == "v3" and live is not None and live[0] is not None and live[1] is not None:

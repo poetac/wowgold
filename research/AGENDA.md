@@ -902,3 +902,22 @@ change in the advice still goes to him as a finding.
   median. **LC3, fourth Sunday reading** (`server_lifecycle.py --index`, Dec 1-26): slopes a week 111 +0.02, 113
   +0.03, 114 +0.02, 116 +0.06, 117 +0.05, 120 +0.03, 124 +0.02 (7 up, flatter than Dec 20's +0.03 to +0.09). House
   114 0.79-0.83 Dec 17-23, 0.75 on Dec 24-25 (Christmas; leveling spending held while endgame dipped), 0.80 Dec 26.
+- 2027-01-01, the M1 scoring (scheduled): **LC1, LC2 and the named calls, first reading** (`server_lifecycle.py
+  --score M1`, market days Dec 29-31 against Nov 28-29; all three days on all seven houses with 24 hours covered).
+  Control (every commodity) by house: 111 +0.1%, 113 +6.0%, 114 +1.7%, 116 +7.5%, 117 +0.6%, 120 +2.3%, 124 +1.7%.
+  Against the control, median over goods with 90% ranges: `scarce_endgame` -25.9% (-38.9 to -8.0; 114 -10.8%),
+  `leveling_metal` +12.2% (-0.6 to +27.8; 114 +11.6%), `raid_goods` -16.3% (-42.1 to +0.2; 114 -6.6%),
+  `high_end_recipes` -32.3% (-51.3 to +19.3; 114 -28.2%; listings +12.3%). **LC1 spread -34.0% (-49.2 to -13.9)**,
+  under zero on all seven houses (114 -20.1, 111 -11.4, 113 -27.4, 116 -32.6, 117 -27.9, 120 -28.2, 124 -27.7). M1
+  is not LC1's verdict: **read again at M2** (Jan 28-30). Said plainly: so far it goes against the video and the
+  way the reversal rule is written, the owner's H10 reading (leveling goods hold up while endgame inputs fall), and
+  further than the priors' about -5% at M2. Part of the scarce fall sits with the Dec 17 herb hotfix (Black Lotus is
+  in the basket); the rule does not take it out and neither does this reading. **LC2** (verdict at M3, first look
+  only): recipes -32% with listings up 12%, the opposite of its bar. **The video's named calls on 114** (absolute
+  prices, base to now): 5 of 11 hit. Hits: Arcane Crystal 14.1g to 15.9g, Blue Sapphire 3.9g to 8.9g, Huge Emerald
+  1.08g to 1.09g (flat, counted as up), Elemental Earth 25s to 1.30g, Dreamfoil 23s to 38s. Misses: Thorium Bar 23s
+  to 24s and Mithril Bar 12s to 12s (not down), Black Lotus 84g to 77g (down), Free Action Potion 8s to 11.5s (under
+  25s), Recipe: Flask of the Titans 159g to 100g and Plans: Lionheart Helm 513g to 298g (down). **LC3, reading at
+  Dec 31** (`--index`, Dec 1-31; verdict Feb 1): slopes a week 111 +0.016, 113 +0.020, 114 +0.012, 116 +0.051, 117
+  +0.041, 120 +0.020, 124 +0.015: 7 of 7 up so far, flatter again than Dec 26's. House 114 0.79-0.83 Dec 26-30 and
+  0.74 on Dec 31 (New Year's Eve). No finding raised: no test is supported.

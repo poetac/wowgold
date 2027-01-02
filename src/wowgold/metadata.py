@@ -447,6 +447,15 @@ def apply_client_db(meta: dict[int, dict], store: Store) -> dict[int, dict]:
     for i, r in db.items():
         row = meta.get(i)
         sell = int(r.get("s", 0))
+        # A line that only says the item API has no such item ({"id", "missing": True}, about half of Forever's new
+        # ids) describes nothing: the client tables' row replaces it, and the API's answer stays as `api_missing`
+        # (as Store.load_items_meta does for older rows). Until Dec 31, 2026 the name was filled in but "missing"
+        # stayed, and every reader that skips missing rows (the universe, shopping lists, the coach) skipped it: the
+        # Dec 28 update called the six Letters of Recommendation, Drums of Glory and four more "not in Forever" and
+        # proposed removing them, while the same update showed them trading daily (R20261228-2209-12).
+        api_missing = None
+        if row is not None and row.get("missing") and not row.get("name") and r.get("n"):
+            api_missing, row = str(row.get("fetched") or ""), None
         if row is None:
             q = r.get("q")
             meta[i] = {"id": i, "name": r.get("n") or None, "quality": CLIENT_QUALITY.get(q) if q is not None else None,
@@ -455,6 +464,8 @@ def apply_client_db(meta: dict[int, dict], store: Store) -> dict[int, dict]:
                        "sell": sell, "binding": CLIENT_BINDING.get(r.get("bd", 0)), "equippable": bool(r.get("it", 0)),
                        "stackable": int(r.get("st", 1)) > 1, "stack": int(r.get("st", 1)), "source": "client-db",
                        "sell_source": "client-db", "sell_build": build}
+            if api_missing is not None:
+                meta[i]["api_missing"] = api_missing
             continue
         row = dict(row)
         if not row.get("name") and r.get("n"):
