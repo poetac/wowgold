@@ -66,6 +66,7 @@ Jewel of the Guard Captain 10.1, Theka's Last Breath 12.0, Charstone Dirk 126.9 
 | 58 | Strat Scarlet, Galford | Archivist Cape of Healing (13386) | 56 | 18.81% | 5.3, 7 | 41.0, +10.0 |
 | 58 | Strat Undead, Baron | Robes of the Exalted (13346) | 58 | 14.14% | 7.1, 10 | 71.5, +13.5 |
 | 58 | Strat Undead, Ramstein | Animated Chain Necklace (18723) | 57 | 10.91% | 9.2, 13 | 40.4, +15.4 |
+| 58 | Strat Undead, Maleki and Baron (same runs, added Jan 2) | Devout Sandals (16691), Devout Skirt (16694) | 56 | 22%, 14% | - | with his three Devout pieces: the 5-piece mana proc, +2.7% over the plan's five pieces (`preraid-path.md` section 8) |
 | 55+ | Scholo, quest Kirtonos the Herald (5384) | Penelope's Rose (15805) | - | quest | 1-2 | 39.5, +19.4 over the Tankard |
 | 56 | Scholo, Kirtonos (same kill, added Jan 2) | Heart of the Fiend (13960) | 56 | 19.11% | - | 33.6, +4.7 over Dragon's Eye; the neck to keep if Animated Chain (10.9%) misses its 5-run cap |
 | 60 | Reals, quest In Dreams | Blessed Band of Light, Fordring's Seal | 60 | - | - | 39.5, 40.8 |

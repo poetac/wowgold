@@ -223,5 +223,17 @@ Prayer Beads, Adventurer's Cape of Healing, Charstone Dirk, Lapidis Tankard, Glo
 - **Side-grades, no change:** Mantle of the Scarlet Crusade = Mantle of Lost Hope; Masterwork Crimson Hammer (Strat,
   60%) = Lorespinner (-0.9); Dire Nail drops with a random suffix, so its "of the Prophet" 140.9 is not a plan; the
   crafted Conviction pieces (Tailoring 300, Guardians of Hyjal) cost 2-3 Mooncloth each for +2.6 over Padre's.
+- **Devout 5-piece: keep the three Devout pieces; switch back if two more drop (library second pass, checked here).**
+  Forever's Devout 5-piece bonus is "5% chance on a spellcast to gain 200 mana" (spell 450576, level 60; the 6-piece
+  adds 8 mp5). On the healing model (`preraid/devout5.py`, one cast every 2.2 s) Devout gloves, belt, bracers, sandals
+  and skirt beat Herald, Whipvine, Wyrmthalak's Shackles, Ogreseer and Padre's by **+2.7%** on a 5-minute boss at 60
+  (+2.2% in 8-minute raid fights; about 1,360 mana a 5-minute fight). Without the proc, the same pieces lose 1.6%.
+  So: swap to Herald and Whipvine as planned, keep the Devout pieces in the bank, and in Stratholme Undead roll on
+  Devout Sandals (Maleki the Pallid, 22%) and Devout Skirt (Baron Rivendare, 14%, the Robes of the Exalted kill). With
+  both, wear the five. The 2.2 s cast rate is an assumption; the gain drops with fewer casts.
+- **Robes of Insight** (world drop, usual 30g on 114, don't pay over 37.50g): its use (spells cost 200 less for 12 s,
+  10-minute cooldown) makes it +2.5% over the Earthenweave Vest on a 5-minute boss at 60 with one use, against +1.2%
+  for Robes of the Exalted (`preraid/robes_insight.py`). In 8-minute raid fights it ties Robes of the Exalted, and the
+  cooldown covers only every other dungeon boss. Not worth 30g while gold is short; Robes of the Exalted stays.
 - **Stormcloth Vest** (Tailoring 190, +58 healing, beats the Earthenweave Vest by 6): the pattern has no known source
   and neither it nor the vest was listed on any of the seven houses in Nov-Dec. Not a plan.
