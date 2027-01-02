@@ -84,3 +84,5 @@
 {"clock": "hourly", "ev": 173, "id": "swing:277499:2027-01-01", "p_double": 0.713, "p_fill": 1.0, "p_half": 0.274, "p_hit": 0.644, "p_hit_given_fill": 0.644, "p_profit": 0.81, "p_raw": 0.779, "qty": 0, "trust": 86}
 {"clock": "hourly", "ev": 27, "id": "swing:279944:2027-01-01", "p_double": 0.567, "p_fill": 1.0, "p_half": 0.5, "p_hit": 0.535, "p_hit_given_fill": 0.535, "p_profit": 0.59, "p_raw": 0.584, "qty": 0, "trust": 86}
 {"clock": "hourly", "ev": 0, "id": "wild-reset:248695:2027-01-01", "p_double": 0.0, "p_fill": 0.0, "p_half": 0.0, "p_hit": 0.0, "p_hit_given_fill": 0.0, "p_profit": 0.0, "p_raw": 0.0, "qty": 0, "trust": 82}
+{"clock": "hourly", "ev": 808, "id": "swing:260796:2027-01-01", "p_double": 0.675, "p_fill": 1.0, "p_half": 0.361, "p_hit": 0.544, "p_hit_given_fill": 0.544, "p_profit": 0.801, "p_raw": 0.603, "qty": 0, "trust": 82}
+{"clock": "hourly", "ev": 478, "id": "swing:260801:2027-01-01", "p_double": 0.69, "p_fill": 1.0, "p_half": 0.327, "p_hit": 0.555, "p_hit_given_fill": 0.555, "p_profit": 0.82, "p_raw": 0.623, "qty": 0, "trust": 86}
