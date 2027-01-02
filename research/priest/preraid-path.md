@@ -202,3 +202,26 @@ a fight. Stats and drop chances are Forever tooltips read Dec 29. % = more heali
 
 **Only his client can settle:** whether Pix Xizzix sells the level 60 items to a level 55-59 character (if so, buy the
 Blessed Band early and the cap never bites).
+
+## 8. Checked against the gear library (Jan 2, 2027)
+
+The new gear library (`wowgold bis priest holy --level N`, `library/gear/`) uses the same boss-fight weights at 60
+(Spirit 1.06, Intellect 0.63, mp5 2.0, healing 1) and agrees with this plan slot for slot for the free pre-raid set.
+Checked on his Jan 1 save (level 56, 4g 55s, worn: Bad Hat, Dragon's Eye, Earthenweave Mantle/Vest/Leggings, Devout
+belt/bracers/gloves, Elegant Boots of Healing, Bloodmaster's Ring, Band of the Hierophant, Theka's Last Breath, Blessed
+Prayer Beads, Adventurer's Cape of Healing, Charstone Dirk, Lapidis Tankard, Glowstar Rod of the Elder).
+
+- **Added, free rolls on kills already planned:** Thaurissan's Royal Scepter (BRD Emperor, 17.55%, +17.0 over the
+  Tankard at 60, +15 at 56) and Heart of the Fiend (Scholomance, Kirtonos, 19.11%, +4.7 over Dragon's Eye, the fallback
+  neck if Animated Chain misses). Both rows are in `dungeon-plan-preraid.md`.
+- **No auction house buy pays at his gold.** The library's cheap-looking upgrades are dear on house 114 (usual = median
+  of the daily lows, `wowgold gear-watch`, Jan 2): Maiden's Circle 70.39g, Uther's Strength 80.69g, Jungle Ring of the
+  Prophet 18.99g, Dragon Finger of Healing 18.99g. The nearest is Glowstar Rod of Healing (usual 9.24g, don't pay over
+  11.55g, +11 on the wand), and the BRD Wand of Eternal Light beats it for free.
+- **Trinkets: section 6 stands.** The library ranks Mindtap below Burst of Knowledge and Uther's Strength and puts
+  Serenity Field first at 60; its healer on-use effects are a known weak spot, and section 6 models the mana.
+- **Side-grades, no change:** Mantle of the Scarlet Crusade = Mantle of Lost Hope; Masterwork Crimson Hammer (Strat,
+  60%) = Lorespinner (-0.9); Dire Nail drops with a random suffix, so its "of the Prophet" 140.9 is not a plan; the
+  crafted Conviction pieces (Tailoring 300, Guardians of Hyjal) cost 2-3 Mooncloth each for +2.6 over Padre's.
+- **Stormcloth Vest** (Tailoring 190, +58 healing, beats the Earthenweave Vest by 6): the pattern has no known source
+  and neither it nor the vest was listed on any of the seven houses in Nov-Dec. Not a plan.
