@@ -48,14 +48,16 @@ def _files(root):
     return sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file())
 
 
-def test_the_shadow_setting_is_v3_and_is_checked():
+def test_the_live_model_is_v3_with_a_v2_shadow_and_is_checked():
     from pathlib import Path
 
     from wowgold.config import load_yaml
     from wowgold.configcheck import settings_errors
 
     raw = load_yaml(Path(__file__).resolve().parents[1] / "config" / "settings.yaml", {})
-    assert raw["forecast"]["shadow"] == "v3" and raw["forecast"]["model"] in ("legacy", "v2")   # v2 live since Dec 2; v3 shadow since Dec 14
+    # v2 live Dec 2, 2026 - Jan 2, 2027 (v3 its shadow from Dec 14); v3 live from Jan 2 on his card, v2 its shadow
+    assert raw["forecast"]["model"] == "v3" and raw["forecast"]["shadow"] == "v2"
+    assert raw["forecast"]["scorecard_fallback"] == "harms"
     assert not settings_errors(raw)
     assert not settings_errors({"forecast": {"shadow": False}})          # YAML reads a bare off as false
     assert not settings_errors({"forecast": {"shadow": "v3"}}) and not settings_errors({"forecast": {"shadow": "legacy"}})
