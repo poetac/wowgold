@@ -21259,3 +21259,4 @@
 {"binding": null, "buy": 21, "class": "Miscellaneous", "class_id": 15, "equippable": false, "fetched": "2027-01-02", "id": 251930, "inv_type": "NON_EQUIP", "level": 1, "name": "Minor Essence of the Four Winds", "quality": "POOR", "req_level": 0, "sell": 6, "stackable": true, "subclass": "Junk", "subclass_id": 0}
 {"fetched": "2027-01-02", "id": 18672, "missing": true}
 {"fetched": "2027-01-02", "id": 3223, "missing": true}
+{"fetched": "2027-01-02", "id": 282557, "missing": true}
