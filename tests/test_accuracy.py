@@ -86,3 +86,13 @@ def test_the_discord_embed_shows_the_evidence():
     assert d.anomalies(a, day="2026-12-07") == 1
     desc = sent[0]["embeds"][0]["description"]
     assert "**Evidence:**\n• Price: lowest 2s in the 2:04 pm snapshot" in desc and desc.endswith("**Confidence:** high")
+
+
+def test_a_spike_on_a_dead_market_stays_off_his_phone():
+    """Dec 30: "Craftsman's Writ: Golden Scale Gauntlets spiked to 637x" (49s against 8c, 20 held, 5 a day at the usual
+    price) went to his phone 7 times in December; the whole market trades under 1s a day and none sold at the spike."""
+    units = A.spike_units(5.4, 8, 4900)
+    assert units < 0.1
+    assert A.spike_gain(min(20, 5.4, units), 4900, 8) < 5_000
+    # a real spike on a busy good keeps its units: Long Elegant Feather, Dec 22 (10 held, ~1,000 a day at 18s)
+    assert A.spike_units(1036, 1795, 20640) > 10

@@ -2300,3 +2300,12 @@ the 24-hour veto.
   rows). The other 18 findings changed nothing; the ten news posts change nothing for his characters
   (`research/news/2026-12-31-dec28-update-news.md`).
 - **Undo**: revert the PR; `research/decisions.jsonl` keeps the decisions.
+
+## 2027-01-02: spike alerts need buyers at the spike price
+- **Asked** (owner, Jan 1): make sure the auction house tracking provides value, and find how to make it better.
+- **Found**: 29 spike alerts in December, one saw a sale at half the spike price or more within a day; 15 were two
+  Craftsman's Writs he holds, whose whole market trades under 10s a day. The alert counted sales at the usual price as
+  sales at the spike.
+- **Changed**: `anomalies.spike_units` caps the units he could sell into a spike by the gold buyers spend on the good a
+  day. Replayed on December, the 13 loud writ alerts go quiet and nothing else changes. Under the 24-hour veto.
+- **Source**: `research/studies/2027-01-02-ah-value.md`. **Undo**: revert the PR.
