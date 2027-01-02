@@ -81,3 +81,4 @@
 {"clock": "hourly", "ev": 103, "id": "swing:4419:2027-01-01", "p_double": 0.728, "p_fill": 1.0, "p_half": 0.25, "p_hit": 0.673, "p_hit_given_fill": 0.673, "p_profit": 0.809, "p_raw": 0.821, "qty": 0, "trust": 86}
 {"clock": "hourly", "ev": 52, "id": "swing:4425:2027-01-01", "p_double": 0.703, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.676, "p_hit_given_fill": 0.676, "p_profit": 0.786, "p_raw": 0.825, "qty": 0, "trust": 86}
 {"clock": "hourly", "ev": 9, "id": "swing:3356:2027-01-01", "p_double": 0.66, "p_fill": 1.0, "p_half": 0.0, "p_hit": 0.636, "p_hit_given_fill": 0.636, "p_profit": 0.736, "p_raw": 0.766, "qty": 0, "trust": 86}
+{"clock": "hourly", "ev": 173, "id": "swing:277499:2027-01-01", "p_double": 0.713, "p_fill": 1.0, "p_half": 0.274, "p_hit": 0.644, "p_hit_given_fill": 0.644, "p_profit": 0.81, "p_raw": 0.779, "qty": 0, "trust": 86}
