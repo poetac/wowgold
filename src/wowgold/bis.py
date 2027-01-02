@@ -51,12 +51,12 @@ def meta() -> dict:
 
 @lru_cache(None)
 def suffixes() -> dict[str, dict]:
-    return json.loads((LIB / "suffixes.json").read_text())
+    return json.loads((LIB / "suffixes.json").read_text(encoding="utf-8"))
 
 
 @lru_cache(None)
 def sets() -> dict[str, dict]:
-    return json.loads((LIB / "sets.json").read_text())
+    return json.loads((LIB / "sets.json").read_text(encoding="utf-8"))
 
 
 def specs() -> list[str]:
