@@ -100,3 +100,5 @@
 {"c": "Edgarr", "items": [{"i": 11185, "q": 2}], "key": "0cf803bde0507ce9", "lvl": 56, "src": "container", "sub": "Golakka Hot Springs", "t": 1798877349, "zone": "Un'Goro Crater"}
 {"c": "Edgarr", "items": [{"i": 11185, "q": 2}], "key": "274bb8dcf86ed087", "lvl": 56, "src": "container", "sub": "Golakka Hot Springs", "t": 1798877359, "zone": "Un'Goro Crater"}
 {"c": "Edgarr", "items": [{"i": 8766, "q": 1}, {"i": 8952, "q": 2}, {"i": 13443, "q": 1}], "key": "901e1cdb98cf2192", "lvl": 56, "src": "container", "sub": "Marshal's Refuge", "t": 1798879738, "zone": "Un'Goro Crater"}
+{"c": "Edgarr", "items": [], "key": "bb31cef09845bcc7", "lvl": 56, "src": "other", "t": 1798881167, "zone": "Winterspring"}
+{"c": "Edgarr", "items": [], "key": "ecaa269ae3b5409f", "lvl": 56, "src": "other", "t": 1798881168, "zone": "Winterspring"}

@@ -1,6 +1,6 @@
 {
  "addon_version": "0.16.3",
- "addon_written": 1798881045.0,
+ "addon_written": 1798881586.0,
  "chars": {
   "Edgarr": {
    "ach": {
@@ -2464,13 +2464,13 @@
      }
     }
    },
-   "achAt": 1798879772.0,
+   "achAt": 1798881053.0,
    "auctions": {
     "at": 1798878866,
     "list": []
    },
    "bags": {
-    "at": 1798880949,
+    "at": 1798881052,
     "bound": {
      "11864": 1,
      "12262": 1,
@@ -2615,7 +2615,7 @@
      "quantity": 6
     }
    },
-   "currencyAt": 1798879772.0,
+   "currencyAt": 1798881053.0,
    "done": {
     "count": 805,
     "ids": [
@@ -3426,7 +3426,7 @@
      99582
     ]
    },
-   "doneAt": 1798881045.0,
+   "doneAt": 1798881057.0,
    "dungeonQuests": [
     709,
     914,
@@ -3736,7 +3736,7 @@
      "name": "Shen'dralas"
     }
    },
-   "exploredAt": 1798879772.0,
+   "exploredAt": 1798881053.0,
    "faction": "Horde",
    "flights": [
     "bloodvenom post, felwood",
@@ -3771,7 +3771,7 @@
     "valormok, azshara",
     "zoram'gar outpost, ashenvale"
    ],
-   "flightsAt": 1798881045.0,
+   "flightsAt": 1798881222.0,
    "gear": {
     "1": {
      "dur": 50,
@@ -3866,7 +3866,7 @@
      "quality": 2
     },
     "5": {
-     "dur": 70,
+     "dur": 69,
      "dur_max": 70,
      "enchant": 8489,
      "healing": 40,
@@ -3915,7 +3915,7 @@
      "quality": 3
     }
    },
-   "gearAt": 1798881008.0,
+   "gearAt": 1798881208.0,
    "guide": {
     "group": "RestedXP Forever Dungeon Guide (H)",
     "name": "56-57 Blackrock Depths",
@@ -3933,9 +3933,9 @@
     },
     "unspent": 0
    },
-   "legacyAt": 1798879772.0,
+   "legacyAt": 1798881053.0,
    "level": 56,
-   "levelAt": 1798879767.0,
+   "levelAt": 1798881165.0,
    "levelLog": {
     "11": {
      "f": 36828.0,
@@ -4674,7 +4674,7 @@
    },
    "levelLogAt": 1798878212.0,
    "lockouts": [],
-   "lockoutsAt": 1798881045.0,
+   "lockoutsAt": 1798881222.0,
    "mail": {
     "at": 1798881040,
     "expires": {},
@@ -4682,7 +4682,7 @@
     "money": 0
    },
    "money": 76034,
-   "moneyAt": 1798880519,
+   "moneyAt": 1798881052,
    "name": "Edgarr",
    "perks": {
     "1187": {
@@ -4704,12 +4704,12 @@
      "ranks": {}
     }
    },
-   "perksAt": 1798879774.0,
+   "perksAt": 1798881055.0,
    "played": {
-    "level": 5698,
-    "total": 934731
+    "level": 6978,
+    "total": 936011
    },
-   "playedAt": 1798879768.0,
+   "playedAt": 1798881048.0,
    "professions": [
     {
      "max": 300,
@@ -4737,7 +4737,7 @@
      "rank": 289
     }
    ],
-   "profsAt": 1798881045.0,
+   "profsAt": 1798881586.0,
    "pvp": {
     "days": {
      "2026-12-27": {
@@ -4769,7 +4769,7 @@
       "kb": 0
      }
     },
-    "highest_rank": 0,
+    "highest_rank": 30,
     "honor": 41,
     "kills": [
      {
@@ -4780,7 +4780,7 @@
       "zone": "Un'Goro Crater"
      }
     ],
-    "lifetime_hk": 8,
+    "lifetime_hk": 0,
     "rank": 0,
     "rank_next": 750,
     "rank_points": 25,
@@ -4791,10 +4791,10 @@
     },
     "yesterday": {
      "dk": 0,
-     "hk": 1
+     "hk": 0
     }
    },
-   "pvpAt": 1798881045.0,
+   "pvpAt": 1798881222.0,
    "questlog": {
     "count": 24,
     "max": 40,
@@ -5155,7 +5155,7 @@
      }
     ]
    },
-   "questlogAt": 1798881004.0,
+   "questlogAt": 1798881180.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -5393,8 +5393,8 @@
      "value": -23900
     }
    },
-   "repsAt": 1798879767,
-   "savedAt": 1798881045.0,
+   "repsAt": 1798881048,
+   "savedAt": 1798881586.0,
    "sheetApi": {
     "ach": "GetAchievementInfo 111",
     "currency": "C_CurrencyInfo",
@@ -5407,7 +5407,7 @@
     "perks": "C_Traits 3 trees",
     "pvp": "GetPVPSessionStats",
     "questlog": "C_QuestLog.GetInfo",
-    "stats": "UnitStat",
+    "stats": "zero",
     "talents": "C_Traits by talent group"
    },
    "stats": {
@@ -5433,7 +5433,7 @@
     "sta": 81,
     "str": 33
    },
-   "statsAt": 1798881045.0,
+   "statsAt": 1798881057.0,
    "talents": {
     "active": 2,
     "free": 0,
@@ -5562,7 +5562,7 @@
      }
     ]
    },
-   "talentsAt": 1798879774.0,
+   "talentsAt": 1798881055.0,
    "trainers": {
     "Josef Gregorian": {
      "api": "classic",
@@ -5957,24 +5957,3203 @@
    },
    "where": {
     "hearth": "Camp Taurajo",
-    "map": 1452,
+    "map": null,
     "resting": false,
     "subzone": "Everlook",
     "zone": "Winterspring"
    },
-   "whereAt": 1798881045.0,
-   "xp": 32196,
-   "xpAt": 1798879767,
+   "whereAt": 1798881222.0,
+   "xp": 33600,
+   "xpAt": 1798881165,
    "xpMax": 187900,
-   "xpRested": 75162
+   "xpRested": 73816
   },
   "Glas": {
+   "ach": {
+    "cats": {
+     "14777": {
+      "name": "Eastern Kingdoms",
+      "parent": 15596
+     },
+     "14778": {
+      "name": "Kalimdor",
+      "parent": 15596
+     },
+     "15425": {
+      "name": "Do Not Display",
+      "parent": -1
+     },
+     "15568": {
+      "name": "Classes",
+      "parent": -1
+     },
+     "15577": {
+      "name": "Druid",
+      "parent": 15568
+     },
+     "15578": {
+      "name": "Hunter",
+      "parent": 15568
+     },
+     "15579": {
+      "name": "Mage",
+      "parent": 15568
+     },
+     "15580": {
+      "name": "Paladin",
+      "parent": 15568
+     },
+     "15581": {
+      "name": "Priest",
+      "parent": 15568
+     },
+     "15582": {
+      "name": "Rogue",
+      "parent": 15568
+     },
+     "15583": {
+      "name": "Shaman",
+      "parent": 15568
+     },
+     "15584": {
+      "name": "Warlock",
+      "parent": 15568
+     },
+     "15585": {
+      "name": "Warrior",
+      "parent": 15568
+     },
+     "15586": {
+      "name": "Tradeskills",
+      "parent": -1
+     },
+     "15587": {
+      "name": "Alchemy",
+      "parent": 15586
+     },
+     "15588": {
+      "name": "Blacksmithing",
+      "parent": 15586
+     },
+     "15589": {
+      "name": "Enchanting",
+      "parent": 15586
+     },
+     "15590": {
+      "name": "Engineering",
+      "parent": 15586
+     },
+     "15591": {
+      "name": "Leatherworking",
+      "parent": 15586
+     },
+     "15592": {
+      "name": "Tailoring",
+      "parent": 15586
+     },
+     "15593": {
+      "name": "Dungeons",
+      "parent": -1
+     },
+     "15594": {
+      "name": "Raids",
+      "parent": -1
+     },
+     "15595": {
+      "name": "Player vs. Player",
+      "parent": -1
+     },
+     "15596": {
+      "name": "Adventure",
+      "parent": -1
+     },
+     "15597": {
+      "name": "Ranks",
+      "parent": 15595
+     },
+     "15598": {
+      "name": "Reputations",
+      "parent": 15595
+     },
+     "15607": {
+      "name": "Explorer",
+      "parent": 15596
+     },
+     "15620": {
+      "name": "Season Journey",
+      "parent": 15595
+     },
+     "15626": {
+      "name": "Tier 1 Gear",
+      "parent": 15594
+     }
+    },
+    "list": {
+     "61499": {
+      "cat": 15585,
+      "done": false,
+      "mine": false,
+      "name": "Novice Warrior",
+      "points": 1
+     },
+     "61500": {
+      "cat": 15585,
+      "done": false,
+      "mine": false,
+      "name": "Experienced Warrior",
+      "points": 1
+     },
+     "61501": {
+      "cat": 15585,
+      "done": false,
+      "mine": false,
+      "name": "Master Warrior",
+      "points": 1
+     },
+     "61502": {
+      "cat": 15577,
+      "done": false,
+      "mine": false,
+      "name": "Novice Druid",
+      "points": 1
+     },
+     "61503": {
+      "cat": 15577,
+      "done": false,
+      "mine": false,
+      "name": "Experienced Druid",
+      "points": 1
+     },
+     "61504": {
+      "cat": 15577,
+      "done": false,
+      "mine": false,
+      "name": "Master Druid",
+      "points": 1
+     },
+     "61989": {
+      "cat": 15578,
+      "done": false,
+      "mine": false,
+      "name": "Novice Hunter",
+      "points": 1
+     },
+     "61992": {
+      "cat": 15578,
+      "done": false,
+      "mine": false,
+      "name": "Experienced Hunter",
+      "points": 1
+     },
+     "61993": {
+      "cat": 15578,
+      "done": false,
+      "mine": false,
+      "name": "Master Hunter",
+      "points": 1
+     },
+     "61994": {
+      "cat": 15579,
+      "done": false,
+      "mine": false,
+      "name": "Novice Mage",
+      "points": 1
+     },
+     "61995": {
+      "cat": 15579,
+      "done": false,
+      "mine": false,
+      "name": "Experienced Mage",
+      "points": 1
+     },
+     "61996": {
+      "cat": 15579,
+      "done": false,
+      "mine": false,
+      "name": "Master Mage",
+      "points": 1
+     },
+     "61997": {
+      "cat": 15580,
+      "done": false,
+      "mine": false,
+      "name": "Novice Paladin",
+      "points": 1
+     },
+     "61998": {
+      "cat": 15580,
+      "done": false,
+      "mine": false,
+      "name": "Experienced Paladin",
+      "points": 1
+     },
+     "61999": {
+      "cat": 15580,
+      "done": false,
+      "mine": false,
+      "name": "Master Paladin",
+      "points": 1
+     },
+     "62000": {
+      "cat": 15581,
+      "done": true,
+      "mine": true,
+      "name": "Novice Priest",
+      "on": "2026-11-16",
+      "points": 1
+     },
+     "62001": {
+      "cat": 15581,
+      "done": true,
+      "mine": true,
+      "name": "Experienced Priest",
+      "on": "2026-12-13",
+      "points": 1
+     },
+     "62002": {
+      "cat": 15581,
+      "done": false,
+      "mine": false,
+      "name": "Master Priest",
+      "points": 1
+     },
+     "62003": {
+      "cat": 15582,
+      "done": false,
+      "mine": false,
+      "name": "Novice Rogue",
+      "points": 1
+     },
+     "62004": {
+      "cat": 15582,
+      "done": false,
+      "mine": false,
+      "name": "Experienced Rogue",
+      "points": 1
+     },
+     "62005": {
+      "cat": 15582,
+      "done": false,
+      "mine": false,
+      "name": "Master Rogue",
+      "points": 1
+     },
+     "62006": {
+      "cat": 15583,
+      "done": false,
+      "mine": false,
+      "name": "Novice Shaman",
+      "points": 1
+     },
+     "62007": {
+      "cat": 15583,
+      "done": false,
+      "mine": false,
+      "name": "Experienced Shaman",
+      "points": 1
+     },
+     "62008": {
+      "cat": 15583,
+      "done": false,
+      "mine": false,
+      "name": "Master Shaman",
+      "points": 1
+     },
+     "62009": {
+      "cat": 15584,
+      "done": false,
+      "mine": false,
+      "name": "Novice Warlock",
+      "points": 1
+     },
+     "62010": {
+      "cat": 15584,
+      "done": false,
+      "mine": false,
+      "name": "Experienced Warlock",
+      "points": 1
+     },
+     "62011": {
+      "cat": 15584,
+      "done": false,
+      "mine": false,
+      "name": "Master Warlock",
+      "points": 1
+     },
+     "62012": {
+      "cat": 15587,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "have": 0,
+        "name": "150 Alchemy Skill",
+        "need": 150
+       }
+      ],
+      "name": "Journeyman Alchemist",
+      "points": 1
+     },
+     "62013": {
+      "cat": 15587,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "have": 0,
+        "name": "225 Alchemy Skill",
+        "need": 225
+       }
+      ],
+      "name": "Expert Alchemist",
+      "points": 1
+     },
+     "62014": {
+      "cat": 15587,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "have": 0,
+        "name": "300 Alchemy Skill",
+        "need": 300
+       }
+      ],
+      "name": "Artisan Alchemist",
+      "points": 1
+     },
+     "62015": {
+      "cat": 15588,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "have": 0,
+        "name": "150 Blacksmithing Skill",
+        "need": 150
+       }
+      ],
+      "name": "Journeyman Blacksmith",
+      "points": 1
+     },
+     "62016": {
+      "cat": 15588,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "have": 0,
+        "name": "225 Blacksmithing Skill",
+        "need": 225
+       }
+      ],
+      "name": "Expert Blacksmith",
+      "points": 1
+     },
+     "62017": {
+      "cat": 15588,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "have": 0,
+        "name": "300 Blacksmithing Skill",
+        "need": 300
+       }
+      ],
+      "name": "Artisan Blacksmith",
+      "points": 1
+     },
+     "62018": {
+      "cat": 15589,
+      "done": true,
+      "mine": true,
+      "name": "Journeyman Enchanter",
+      "on": "2026-12-14",
+      "points": 1
+     },
+     "62019": {
+      "cat": 15589,
+      "done": true,
+      "mine": true,
+      "name": "Expert Enchanter",
+      "on": "2026-12-23",
+      "points": 1
+     },
+     "62020": {
+      "cat": 15589,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "have": 225,
+        "name": "300 Enchanting Skill",
+        "need": 300
+       }
+      ],
+      "name": "Artisan Enchanter",
+      "points": 1
+     },
+     "62021": {
+      "cat": 15590,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "have": 0,
+        "name": "150 Engineering Skill",
+        "need": 150
+       }
+      ],
+      "name": "Journeyman Engineer",
+      "points": 1
+     },
+     "62022": {
+      "cat": 15590,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "have": 0,
+        "name": "225 Engineering Skill",
+        "need": 225
+       }
+      ],
+      "name": "Expert Engineer",
+      "points": 1
+     },
+     "62023": {
+      "cat": 15590,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "have": 0,
+        "name": "300 Engineering Skill",
+        "need": 300
+       }
+      ],
+      "name": "Artisan Engineer",
+      "points": 1
+     },
+     "62024": {
+      "cat": 15591,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "have": 0,
+        "name": "150 Leatherworking Skill",
+        "need": 150
+       }
+      ],
+      "name": "Journeyman Leatherworker",
+      "points": 1
+     },
+     "62025": {
+      "cat": 15591,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "have": 0,
+        "name": "225 Leatherworking Skill",
+        "need": 225
+       }
+      ],
+      "name": "Expert Leatherworker",
+      "points": 1
+     },
+     "62026": {
+      "cat": 15591,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "have": 0,
+        "name": "300 Leatherworking Skill",
+        "need": 300
+       }
+      ],
+      "name": "Artisan Leatherworker",
+      "points": 1
+     },
+     "62028": {
+      "cat": 15592,
+      "done": true,
+      "mine": true,
+      "name": "Journeyman Tailor",
+      "on": "2026-12-23",
+      "points": 1
+     },
+     "62029": {
+      "cat": 15592,
+      "done": true,
+      "mine": true,
+      "name": "Expert Tailor",
+      "on": "2026-12-24",
+      "points": 1
+     },
+     "62030": {
+      "cat": 15592,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "have": 232,
+        "name": "300 Tailoring Skill",
+        "need": 300
+       }
+      ],
+      "name": "Artisan Tailor",
+      "points": 1
+     },
+     "62031": {
+      "cat": 15593,
+      "criteria": [
+       4,
+       6
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Wailing Caverns"
+       },
+       {
+        "name": "The Deadmines"
+       }
+      ],
+      "name": "Novice Spelunker",
+      "points": 1
+     },
+     "62032": {
+      "cat": 15593,
+      "done": true,
+      "mine": true,
+      "name": "Experienced Spelunker",
+      "on": "2026-12-10",
+      "points": 1
+     },
+     "62033": {
+      "cat": 15593,
+      "criteria": [
+       5,
+       17
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Uldaman"
+       },
+       {
+        "name": "Blackrock Depths"
+       },
+       {
+        "name": "Blackmaw Hold"
+       },
+       {
+        "name": "Lower Blackrock Spire"
+       },
+       {
+        "name": "Upper Blackrock Spire"
+       },
+       {
+        "name": "Scholomance"
+       },
+       {
+        "name": "Stratholme: Live"
+       },
+       {
+        "name": "Stratholme: Dead"
+       },
+       {
+        "name": "Dire Maul: East"
+       },
+       {
+        "name": "Dire Maul: North"
+       },
+       {
+        "name": "Dire Maul: West"
+       },
+       {
+        "name": "The Shaper's Terrace"
+       }
+      ],
+      "name": "Master Spelunker",
+      "points": 1
+     },
+     "62034": {
+      "cat": 15594,
+      "criteria": [
+       0,
+       13
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Bandalar"
+       },
+       {
+        "name": "Ancient of Decay"
+       },
+       {
+        "name": "Time-Lost Battalion"
+       },
+       {
+        "name": "Sylvestris Dusksong"
+       },
+       {
+        "name": "Old Gloomlurker"
+       },
+       {
+        "name": "Gharalis the Abyssal"
+       },
+       {
+        "name": "Kathris the Haunted"
+       },
+       {
+        "name": "Anara Chillwind"
+       },
+       {
+        "name": "Elder Minderel"
+       },
+       {
+        "name": "Tracker Stillwind"
+       },
+       {
+        "name": "Council of Thorns"
+       },
+       {
+        "name": "Nythus the Dreambound"
+       },
+       {
+        "name": "The Wild King"
+       }
+      ],
+      "name": "Conqueror of the Wilds",
+      "points": 1
+     },
+     "62035": {
+      "cat": 15594,
+      "criteria": [
+       0,
+       8
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Chillhowl"
+       },
+       {
+        "name": "Elder Tangleclaw"
+       },
+       {
+        "name": "Khalith the Dreadspinner"
+       },
+       {
+        "name": "Well of Sorrow"
+       },
+       {
+        "name": "Amethrax"
+       },
+       {
+        "name": "Del'lynar Songwood"
+       },
+       {
+        "name": "Ravus and Darlissa"
+       },
+       {
+        "name": "Sonya Darkhallow"
+       }
+      ],
+      "name": "Conqueror of the Deeps",
+      "points": 1
+     },
+     "62041": {
+      "cat": 15597,
+      "done": false,
+      "mine": false,
+      "name": "Rank 3",
+      "points": 1
+     },
+     "62042": {
+      "cat": 15597,
+      "done": false,
+      "mine": false,
+      "name": "Rank 7",
+      "points": 1
+     },
+     "62043": {
+      "cat": 15597,
+      "done": false,
+      "mine": false,
+      "name": "Rank 10",
+      "points": 1
+     },
+     "62044": {
+      "cat": 15597,
+      "done": false,
+      "mine": false,
+      "name": "Rank 13",
+      "points": 1
+     },
+     "62045": {
+      "cat": 15597,
+      "done": false,
+      "mine": false,
+      "name": "Rank 14",
+      "points": 1
+     },
+     "62046": {
+      "cat": 15598,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "have": 0,
+        "name": "Reach exalted reputation with the Frostwolf Clan",
+        "need": 42000
+       }
+      ],
+      "name": "Master of Alterac Valley",
+      "points": 1
+     },
+     "62047": {
+      "cat": 15598,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "have": 0,
+        "name": "Reach exalted reputation with The Defilers",
+        "need": 42000
+       }
+      ],
+      "name": "Master of Arathi Basin",
+      "points": 1
+     },
+     "62048": {
+      "cat": 15598,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "have": 0,
+        "name": "Reach exalted reputation with the Warsong Outriders",
+        "need": 42000
+       }
+      ],
+      "name": "Master of Warsong Gulch",
+      "points": 1
+     },
+     "62049": {
+      "cat": 15598,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "have": 0,
+        "name": "Reach exalted reputation with the Darkspear Raiders",
+        "need": 42000
+       }
+      ],
+      "name": "Master of Darkspear Islands",
+      "points": 1
+     },
+     "62053": {
+      "cat": 15607,
+      "criteria": [
+       0,
+       2
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Eastern Kingdoms"
+       },
+       {
+        "name": "Kalimdor"
+       }
+      ],
+      "name": "Explore Azeroth"
+     },
+     "62054": {
+      "cat": 15596,
+      "done": false,
+      "mine": false,
+      "name": "Lord Valthalak Laid to Rest",
+      "points": 1
+     },
+     "62353": {
+      "cat": 15607,
+      "criteria": [
+       0,
+       23
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Alterac Mountains"
+       },
+       {
+        "name": "Arathi Highlands"
+       },
+       {
+        "name": "Badlands"
+       },
+       {
+        "name": "Blasted Lands"
+       },
+       {
+        "name": "Burning Steppes"
+       },
+       {
+        "name": "Deadwind Pass"
+       },
+       {
+        "name": "Dun Morogh"
+       },
+       {
+        "name": "Duskwood"
+       },
+       {
+        "name": "Eastern Plaguelands"
+       },
+       {
+        "name": "Elwynn Forest"
+       },
+       {
+        "name": "Hillsbrad Foothills"
+       },
+       {
+        "name": "The Hinterlands"
+       },
+       {
+        "name": "Loch Modan"
+       },
+       {
+        "name": "Redridge Mountains"
+       },
+       {
+        "name": "Riverglades"
+       },
+       {
+        "name": "Searing Gorge"
+       },
+       {
+        "name": "Silverpine Forest"
+       },
+       {
+        "name": "Stranglethorn Vale"
+       },
+       {
+        "name": "Swamp of Sorrows"
+       },
+       {
+        "name": "Tirisfal Glades"
+       },
+       {
+        "name": "Western Plaguelands"
+       },
+       {
+        "name": "Westfall"
+       },
+       {
+        "name": "Wetlands"
+       }
+      ],
+      "name": "Explore Eastern Kingdoms"
+     },
+     "62354": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       12
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Bolder'ok"
+       },
+       {
+        "name": "Bristle Hills"
+       },
+       {
+        "name": "Farholde Keep"
+       },
+       {
+        "name": "Meadowsbrook"
+       },
+       {
+        "name": "Powderfuse Port"
+       },
+       {
+        "name": "Rog'mar"
+       },
+       {
+        "name": "Sunnyglade"
+       },
+       {
+        "name": "Terral's Watch"
+       },
+       {
+        "name": "Turner's Logging Camp"
+       },
+       {
+        "name": "Twilight's Shroud"
+       },
+       {
+        "name": "Wheeler's Grange"
+       },
+       {
+        "name": "Windstead"
+       }
+      ],
+      "name": "Explore Riverglades"
+     },
+     "62355": {
+      "cat": 15607,
+      "criteria": [
+       0,
+       20
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Ashenvale"
+       },
+       {
+        "name": "Azshara"
+       },
+       {
+        "name": "The Barrens"
+       },
+       {
+        "name": "Darkshore"
+       },
+       {
+        "name": "Desolace"
+       },
+       {
+        "name": "Durotar"
+       },
+       {
+        "name": "Dustwallow Marsh"
+       },
+       {
+        "name": "Felwood"
+       },
+       {
+        "name": "Feralas"
+       },
+       {
+        "name": "Moonglade"
+       },
+       {
+        "name": "Mount Hyjal"
+       },
+       {
+        "name": "Mulgore"
+       },
+       {
+        "name": "Shen'dralas"
+       },
+       {
+        "name": "Silithus"
+       },
+       {
+        "name": "Stonetalon Mountains"
+       },
+       {
+        "name": "Tanaris"
+       },
+       {
+        "name": "Teldrassil"
+       },
+       {
+        "name": "Thousand Needles"
+       },
+       {
+        "name": "Un'goro Crater"
+       },
+       {
+        "name": "Winterspring"
+       }
+      ],
+      "name": "Explore Kalimdor"
+     },
+     "62356": {
+      "cat": 14778,
+      "criteria": [
+       0,
+       9
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Cradle of Tranquility"
+       },
+       {
+        "name": "Dae'gun"
+       },
+       {
+        "name": "Elderwild"
+       },
+       {
+        "name": "Felblood Scar"
+       },
+       {
+        "name": "Malorne's Retreat"
+       },
+       {
+        "name": "Mourning's Rest"
+       },
+       {
+        "name": "Shrine of Aviana"
+       },
+       {
+        "name": "Summit of Eternity"
+       },
+       {
+        "name": "Tainted Foothills"
+       }
+      ],
+      "name": "Explore Mount Hyjal"
+     },
+     "62382": {
+      "cat": 15596,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Explorer"
+       }
+      ],
+      "name": "Explorer",
+      "points": 1
+     },
+     "627": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       18
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Gates of Ironforge"
+       },
+       {
+        "name": "Frostmane Hold"
+       },
+       {
+        "name": "Iceflow Lake"
+       },
+       {
+        "name": "Gnomeregan"
+       },
+       {
+        "name": "Brewnall Village"
+       },
+       {
+        "name": "Coldridge Pass"
+       },
+       {
+        "name": "Anvilmar"
+       },
+       {
+        "name": "Amberstill Ranch"
+       },
+       {
+        "name": "South Gate Outpost"
+       },
+       {
+        "name": "Kharanos"
+       },
+       {
+        "name": "The Grizzled Den"
+       },
+       {
+        "name": "Misty Pine Refuge"
+       },
+       {
+        "name": "Chill Breeze Valley"
+       },
+       {
+        "name": "Helm's Bed Lake"
+       },
+       {
+        "name": "North Gate Outpost"
+       },
+       {
+        "name": "Gol'Bolar Quarry"
+       },
+       {
+        "name": "The Tundrid Hills"
+       },
+       {
+        "name": "Shimmer Ridge"
+       }
+      ],
+      "name": "Explore Dun Morogh"
+     },
+     "63340": {
+      "cat": 15620,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Complete Field of Honor: Week 4"
+       }
+      ],
+      "name": "Field of Honor: Week 4",
+      "points": 1
+     },
+     "63341": {
+      "cat": 15620,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Complete Field of Honor: Week 7"
+       }
+      ],
+      "name": "Field of Honor: Week 7",
+      "points": 1
+     },
+     "63342": {
+      "cat": 15620,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Complete Field of Honor: Week 10"
+       }
+      ],
+      "name": "Field of Honor: Week 10",
+      "points": 1
+     },
+     "63684": {
+      "cat": 14778,
+      "criteria": [
+       0,
+       6
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Bristleback Retreat"
+       },
+       {
+        "name": "Evenshade's Overlook"
+       },
+       {
+        "name": "Forlorn Gardens"
+       },
+       {
+        "name": "Magram Front"
+       },
+       {
+        "name": "Outcast Hideaway"
+       },
+       {
+        "name": "Valley of Bones"
+       }
+      ],
+      "name": "Explore Shen'dralas"
+     },
+     "684": {
+      "cat": 15594,
+      "done": false,
+      "mine": false,
+      "name": "Conqueror of the Lair",
+      "points": 1
+     },
+     "728": {
+      "cat": 14778,
+      "criteria": [
+       4,
+       11
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Skull Rock"
+       },
+       {
+        "name": "Valley of Trials"
+       },
+       {
+        "name": "Tiragarde Keep"
+       },
+       {
+        "name": "Sen'jin Village"
+       },
+       {
+        "name": "Drygulch Ravine"
+       },
+       {
+        "name": "Kolkar Crag"
+       },
+       {
+        "name": "Echo Isles"
+       }
+      ],
+      "name": "Explore Durotar"
+     },
+     "736": {
+      "cat": 14778,
+      "criteria": [
+       3,
+       14
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Windfury Ridge"
+       },
+       {
+        "name": "Bael'Dun Digsite"
+       },
+       {
+        "name": "The Venture Co. Mine"
+       },
+       {
+        "name": "Palemane Rock"
+       },
+       {
+        "name": "The Rolling Plains"
+       },
+       {
+        "name": "Wildmane Water Well"
+       },
+       {
+        "name": "Red Rocks"
+       },
+       {
+        "name": "Winterhoof Water Well"
+       },
+       {
+        "name": "Red Cloud Mesa"
+       },
+       {
+        "name": "Bloodhoof Village"
+       },
+       {
+        "name": "Thunderhorn Water Well"
+       }
+      ],
+      "name": "Explore Mulgore"
+     },
+     "750": {
+      "cat": 14778,
+      "criteria": [
+       8,
+       25
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Honor's Stand"
+       },
+       {
+        "name": "Raptor Grounds"
+       },
+       {
+        "name": "Lushwater Oasis"
+       },
+       {
+        "name": "The Dry Hills"
+       },
+       {
+        "name": "The Merchant Coast"
+       },
+       {
+        "name": "Field of Giants"
+       },
+       {
+        "name": "Razorfen Kraul"
+       },
+       {
+        "name": "Blackthorn Ridge"
+       },
+       {
+        "name": "Camp Taurajo"
+       },
+       {
+        "name": "The Sludge Fen"
+       },
+       {
+        "name": "Dreadmist Peak"
+       },
+       {
+        "name": "Bael Modan"
+       },
+       {
+        "name": "Ratchet"
+       },
+       {
+        "name": "Bramblescar"
+       },
+       {
+        "name": "Razorfen Downs"
+       },
+       {
+        "name": "Boulder Lode Mine"
+       },
+       {
+        "name": "Northwatch Hold"
+       }
+      ],
+      "name": "Explore The Barrens"
+     },
+     "760": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       15
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Crushridge Hold"
+       },
+       {
+        "name": "Corrahn's Dagger"
+       },
+       {
+        "name": "Misty Shore"
+       },
+       {
+        "name": "Lordamere Internment Camp"
+       },
+       {
+        "name": "Dalaran"
+       },
+       {
+        "name": "Dandred's Fold"
+       },
+       {
+        "name": "The Headland"
+       },
+       {
+        "name": "Ruins of Alterac"
+       },
+       {
+        "name": "Growless Cave"
+       },
+       {
+        "name": "Chillwind Point"
+       },
+       {
+        "name": "Gavin's Naze"
+       },
+       {
+        "name": "Sofera's Naze"
+       },
+       {
+        "name": "The Uplands"
+       },
+       {
+        "name": "Gallows' Corner"
+       },
+       {
+        "name": "Strahnbrad"
+       }
+      ],
+      "name": "Explore Alterac Mountains"
+     },
+     "761": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       16
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Boulderfist Hall"
+       },
+       {
+        "name": "Hammerfall"
+       },
+       {
+        "name": "Faldir's Cove"
+       },
+       {
+        "name": "Northfold Manor"
+       },
+       {
+        "name": "Circle of Inner Binding"
+       },
+       {
+        "name": "Circle of Outer Binding"
+       },
+       {
+        "name": "Boulder'gor"
+       },
+       {
+        "name": "Refuge Pointe"
+       },
+       {
+        "name": "Thandol Span"
+       },
+       {
+        "name": "Circle of West Binding"
+       },
+       {
+        "name": "Thoradin's Wall"
+       },
+       {
+        "name": "Go'Shek Farm"
+       },
+       {
+        "name": "Stromgarde Keep"
+       },
+       {
+        "name": "Circle of East Binding"
+       },
+       {
+        "name": "Witherbark Village"
+       },
+       {
+        "name": "Dabyrie's Farmstead"
+       }
+      ],
+      "name": "Explore Arathi Highlands"
+     },
+     "765": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       14
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Kargath"
+       },
+       {
+        "name": "Camp Cagg"
+       },
+       {
+        "name": "The Dustbowl"
+       },
+       {
+        "name": "Camp Kosh"
+       },
+       {
+        "name": "Agmond's End"
+       },
+       {
+        "name": "Camp Boff"
+       },
+       {
+        "name": "Mirage Flats"
+       },
+       {
+        "name": "Dustwind Gulch"
+       },
+       {
+        "name": "Angor Fortress"
+       },
+       {
+        "name": "Apocryphan's Rest"
+       },
+       {
+        "name": "Lethlor Ravine"
+       },
+       {
+        "name": "The Maker's Terrace"
+       },
+       {
+        "name": "Valley of Fangs"
+       },
+       {
+        "name": "Hammertoe's Digsite"
+       }
+      ],
+      "name": "Explore Badlands"
+     },
+     "766": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       9
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Garrison Armory"
+       },
+       {
+        "name": "Rise of the Defiler"
+       },
+       {
+        "name": "Dreadmaul Hold"
+       },
+       {
+        "name": "Dreadmaul Post"
+       },
+       {
+        "name": "The Dark Portal"
+       },
+       {
+        "name": "The Tainted Scar"
+       },
+       {
+        "name": "Nethergarde Keep"
+       },
+       {
+        "name": "Altar of Storms"
+       },
+       {
+        "name": "Serpent's Coil"
+       }
+      ],
+      "name": "Explore Blasted Lands"
+     },
+     "768": {
+      "cat": 14777,
+      "criteria": [
+       12,
+       16
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Brightwater Lake"
+       },
+       {
+        "name": "Whispering Gardens"
+       },
+       {
+        "name": "The Bulwark"
+       },
+       {
+        "name": "Scarlet Watch Post"
+       }
+      ],
+      "name": "Explore Tirisfal Glades"
+     },
+     "769": {
+      "cat": 14777,
+      "criteria": [
+       6,
+       15
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "North Tide's Hollow"
+       },
+       {
+        "name": "Pyrewood Village"
+       },
+       {
+        "name": "The Greymane Wall"
+       },
+       {
+        "name": "Fenris Isle"
+       },
+       {
+        "name": "The Decrepit Ferry"
+       },
+       {
+        "name": "Ambermill"
+       },
+       {
+        "name": "Olsen's Farthing"
+       },
+       {
+        "name": "Shadowfang Keep"
+       },
+       {
+        "name": "Beren's Peril"
+       }
+      ],
+      "name": "Explore Silverpine Forest"
+     },
+     "770": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       13
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Thondroril River"
+       },
+       {
+        "name": "Sorrow Hill"
+       },
+       {
+        "name": "Northridge Lumber Camp"
+       },
+       {
+        "name": "Darrowmere Lake"
+       },
+       {
+        "name": "Dalson's Tears"
+       },
+       {
+        "name": "The Bulwark"
+       },
+       {
+        "name": "The Writhing Haunt"
+       },
+       {
+        "name": "Hearthglen"
+       },
+       {
+        "name": "Ruins of Andorhal"
+       },
+       {
+        "name": "The Weeping Cave"
+       },
+       {
+        "name": "Gahrron's Withering"
+       },
+       {
+        "name": "Felstone Field"
+       },
+       {
+        "name": "Caer Darrow"
+       }
+      ],
+      "name": "Explore Western Plaguelands"
+     },
+     "771": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       22
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Plaguewood"
+       },
+       {
+        "name": "Lake Mereldar"
+       },
+       {
+        "name": "Corin's Crossing"
+       },
+       {
+        "name": "Darrowshire"
+       },
+       {
+        "name": "Stratholme"
+       },
+       {
+        "name": "Tyr's Hand"
+       },
+       {
+        "name": "Pestilent Scar"
+       },
+       {
+        "name": "Eastwall Tower"
+       },
+       {
+        "name": "Northdale"
+       },
+       {
+        "name": "Blackwood Lake"
+       },
+       {
+        "name": "Zul'Mashar"
+       },
+       {
+        "name": "Quel'Lithien Lodge"
+       },
+       {
+        "name": "Thondroril River"
+       },
+       {
+        "name": "The Undercroft"
+       },
+       {
+        "name": "Northpass Tower"
+       },
+       {
+        "name": "Light's Hope Chapel"
+       },
+       {
+        "name": "Terrordale"
+       },
+       {
+        "name": "The Marris Stead"
+       },
+       {
+        "name": "Crown Guard Tower"
+       },
+       {
+        "name": "The Fungal Vale"
+       },
+       {
+        "name": "The Noxious Glade"
+       },
+       {
+        "name": "The Infectis Scar"
+       }
+      ],
+      "name": "Explore Eastern Plaguelands"
+     },
+     "772": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       12
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Hillsbrad Fields"
+       },
+       {
+        "name": "Azurelode Mine"
+       },
+       {
+        "name": "Durnholde Keep"
+       },
+       {
+        "name": "Eastern Strand"
+       },
+       {
+        "name": "Darrow Hill"
+       },
+       {
+        "name": "Purgation Isle"
+       },
+       {
+        "name": "Southpoint Tower"
+       },
+       {
+        "name": "Dun Garok"
+       },
+       {
+        "name": "Nethander Stead"
+       },
+       {
+        "name": "Southshore"
+       },
+       {
+        "name": "Tarren Mill"
+       },
+       {
+        "name": "Western Strand"
+       }
+      ],
+      "name": "Explore Hillsbrad Foothills"
+     },
+     "773": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       14
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Quel'Danil Lodge"
+       },
+       {
+        "name": "Skulk Rock"
+       },
+       {
+        "name": "Jintha'Alor"
+       },
+       {
+        "name": "Shadra'Alor"
+       },
+       {
+        "name": "The Creeping Ruin"
+       },
+       {
+        "name": "Plaguemist Ravine"
+       },
+       {
+        "name": "Hiri'watha"
+       },
+       {
+        "name": "The Altar of Zul"
+       },
+       {
+        "name": "Seradane"
+       },
+       {
+        "name": "The Overlook Cliffs"
+       },
+       {
+        "name": "Agol'watha"
+       },
+       {
+        "name": "Aerie Peak"
+       },
+       {
+        "name": "Shaol'watha"
+       },
+       {
+        "name": "Valorwind Lake"
+       }
+      ],
+      "name": "Explore The Hinterlands"
+     },
+     "774": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       7
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Grimesilt Dig Site"
+       },
+       {
+        "name": "The Sea of Cinders"
+       },
+       {
+        "name": "Firewatch Ridge"
+       },
+       {
+        "name": "Blackchar Cave"
+       },
+       {
+        "name": "Tanner Camp"
+       },
+       {
+        "name": "The Cauldron"
+       },
+       {
+        "name": "Dustfire Valley"
+       }
+      ],
+      "name": "Explore Searing Gorge"
+     },
+     "775": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       10
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Blackrock Mountain"
+       },
+       {
+        "name": "Morgan's Vigil"
+       },
+       {
+        "name": "Dreadmaul Rock"
+       },
+       {
+        "name": "Blackrock Stronghold"
+       },
+       {
+        "name": "Ruins of Thaurissan"
+       },
+       {
+        "name": "Altar of Storms"
+       },
+       {
+        "name": "The Pillar of Ash"
+       },
+       {
+        "name": "Draco'dar"
+       },
+       {
+        "name": "Blackrock Pass"
+       },
+       {
+        "name": "Terror Wing Path"
+       }
+      ],
+      "name": "Explore Burning Steppes"
+     },
+     "776": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       12
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Brackwell Pumpkin Patch"
+       },
+       {
+        "name": "Crystal Lake"
+       },
+       {
+        "name": "Jerod's Landing"
+       },
+       {
+        "name": "Goldshire"
+       },
+       {
+        "name": "Fargodeep Mine"
+       },
+       {
+        "name": "Stone Cairn Lake"
+       },
+       {
+        "name": "Northshire Valley"
+       },
+       {
+        "name": "Forest's Edge"
+       },
+       {
+        "name": "Eastvale Logging Camp"
+       },
+       {
+        "name": "Stormwind City"
+       },
+       {
+        "name": "Ridgepoint Tower"
+       },
+       {
+        "name": "Tower of Azora"
+       }
+      ],
+      "name": "Explore Elwynn Forest"
+     },
+     "777": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       3
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Karazhan"
+       },
+       {
+        "name": "Deadman's Crossing"
+       },
+       {
+        "name": "The Vice"
+       }
+      ],
+      "name": "Explore Deadwind Pass"
+     },
+     "778": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       13
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Brightwood Grove"
+       },
+       {
+        "name": "Darkshire"
+       },
+       {
+        "name": "The Rotting Orchard"
+       },
+       {
+        "name": "Raven Hill Cemetery"
+       },
+       {
+        "name": "Twilight Grove"
+       },
+       {
+        "name": "Raven Hill"
+       },
+       {
+        "name": "Tranquil Gardens Cemetery"
+       },
+       {
+        "name": "Addle's Stead"
+       },
+       {
+        "name": "The Hushed Bank"
+       },
+       {
+        "name": "Manor Mistmantle"
+       },
+       {
+        "name": "Vul'Gol Ogre Mound"
+       },
+       {
+        "name": "The Yorgen Farmstead"
+       },
+       {
+        "name": "The Darkened Bank"
+       }
+      ],
+      "name": "Explore Duskwood"
+     },
+     "779": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       11
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Stonesplinter Valley"
+       },
+       {
+        "name": "Mo'grosh Stronghold"
+       },
+       {
+        "name": "Stonewrought Dam"
+       },
+       {
+        "name": "The Loch"
+       },
+       {
+        "name": "North Gate Pass"
+       },
+       {
+        "name": "Valley of Kings"
+       },
+       {
+        "name": "Thelsamar"
+       },
+       {
+        "name": "The Farstrider Lodge"
+       },
+       {
+        "name": "Grizzlepaw Ridge"
+       },
+       {
+        "name": "Silver Stream Mine"
+       },
+       {
+        "name": "Ironband's Excavation Site"
+       }
+      ],
+      "name": "Explore Loch Modan"
+     },
+     "780": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       11
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Stonewatch Falls"
+       },
+       {
+        "name": "Lakeshire"
+       },
+       {
+        "name": "Galardell Valley"
+       },
+       {
+        "name": "Lakeridge Highway"
+       },
+       {
+        "name": "Alther's Mill"
+       },
+       {
+        "name": "Render's Camp"
+       },
+       {
+        "name": "Three Corners"
+       },
+       {
+        "name": "Redridge Canyons"
+       },
+       {
+        "name": "Stonewatch"
+       },
+       {
+        "name": "Render's Valley"
+       },
+       {
+        "name": "Lake Everstill"
+       }
+      ],
+      "name": "Explore Redridge Mountains"
+     },
+     "781": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       27
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Venture Co. Base Camp"
+       },
+       {
+        "name": "Ruins of Jubuwal"
+       },
+       {
+        "name": "Grom'gol Base Camp"
+       },
+       {
+        "name": "Nesingwary's Expedition"
+       },
+       {
+        "name": "Crystalvein Mine"
+       },
+       {
+        "name": "Ziata'jai Ruins"
+       },
+       {
+        "name": "Bal'lal Ruins"
+       },
+       {
+        "name": "Mizjah Ruins"
+       },
+       {
+        "name": "Ruins of Zul'Mamwe"
+       },
+       {
+        "name": "Kurzen's Compound"
+       },
+       {
+        "name": "Ruins of Aboraz"
+       },
+       {
+        "name": "Rebel Camp"
+       },
+       {
+        "name": "Nek'mani Wellspring"
+       },
+       {
+        "name": "Balia'mah Ruins"
+       },
+       {
+        "name": "Gurubashi Arena"
+       },
+       {
+        "name": "Zul'Gurub"
+       },
+       {
+        "name": "Bloodsail Compound"
+       },
+       {
+        "name": "Booty Bay"
+       },
+       {
+        "name": "Wild Shore"
+       },
+       {
+        "name": "Mosh'Ogg Ogre Mound"
+       },
+       {
+        "name": "Lake Nazferiti"
+       },
+       {
+        "name": "Kal'ai Ruins"
+       },
+       {
+        "name": "Jaguero Isle"
+       },
+       {
+        "name": "Ruins of Zul'Kunda"
+       },
+       {
+        "name": "Mistvale Valley"
+       },
+       {
+        "name": "Zuuldaia Ruins"
+       },
+       {
+        "name": "The Vile Reef"
+       }
+      ],
+      "name": "Explore Stranglethorn Vale"
+     },
+     "782": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       11
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Splinterspear Junction"
+       },
+       {
+        "name": "Itharius's Cave"
+       },
+       {
+        "name": "Pool of Tears"
+       },
+       {
+        "name": "Stonard"
+       },
+       {
+        "name": "Fallow Sanctuary"
+       },
+       {
+        "name": "The Shifting Mire"
+       },
+       {
+        "name": "Misty Reed Strand"
+       },
+       {
+        "name": "Stagalbog"
+       },
+       {
+        "name": "Sorrowmurk"
+       },
+       {
+        "name": "Misty Valley"
+       },
+       {
+        "name": "The Harborage"
+       }
+      ],
+      "name": "Explore Swamp of Sorrows"
+     },
+     "802": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       14
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Sentinel Hill"
+       },
+       {
+        "name": "Moonbrook"
+       },
+       {
+        "name": "The Dust Plains"
+       },
+       {
+        "name": "The Dead Acre"
+       },
+       {
+        "name": "The Dagger Hills"
+       },
+       {
+        "name": "Gold Coast Quarry"
+       },
+       {
+        "name": "The Molsen Farm"
+       },
+       {
+        "name": "Alexston Farmstead"
+       },
+       {
+        "name": "Demont's Place"
+       },
+       {
+        "name": "Saldean's Farm"
+       },
+       {
+        "name": "The Jansen Stead"
+       },
+       {
+        "name": "Westfall Lighthouse"
+       },
+       {
+        "name": "Furlbrow's Pumpkin Farm"
+       },
+       {
+        "name": "Jangolode Mine"
+       }
+      ],
+      "name": "Explore Westfall"
+     },
+     "841": {
+      "cat": 14777,
+      "criteria": [
+       0,
+       15
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Direforge Hill"
+       },
+       {
+        "name": "Black Channel Marsh"
+       },
+       {
+        "name": "Raptor Ridge"
+       },
+       {
+        "name": "Angerfang Encampment"
+       },
+       {
+        "name": "Sundown Marsh"
+       },
+       {
+        "name": "Dun Modr"
+       },
+       {
+        "name": "Grim Batol"
+       },
+       {
+        "name": "Menethil Harbor"
+       },
+       {
+        "name": "Ironbeard's Tomb"
+       },
+       {
+        "name": "Dun Algaz"
+       },
+       {
+        "name": "Saltspray Glen"
+       },
+       {
+        "name": "Whelgar's Excavation Site"
+       },
+       {
+        "name": "The Green Belt"
+       },
+       {
+        "name": "Bluegill Marsh"
+       },
+       {
+        "name": "Mosshide Fen"
+       }
+      ],
+      "name": "Explore Wetlands"
+     },
+     "842": {
+      "cat": 14778,
+      "criteria": [
+       0,
+       11
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Gnarlpine Hold"
+       },
+       {
+        "name": "Darnassus"
+       },
+       {
+        "name": "Wellspring Lake"
+       },
+       {
+        "name": "Shadowglen"
+       },
+       {
+        "name": "Lake Al'Ameth"
+       },
+       {
+        "name": "The Oracle Glade"
+       },
+       {
+        "name": "Rut'theran Village"
+       },
+       {
+        "name": "Ban'ethil Hollow"
+       },
+       {
+        "name": "Dolanaar"
+       },
+       {
+        "name": "Starbreeze Village"
+       },
+       {
+        "name": "Pools of Arlithrien"
+       }
+      ],
+      "name": "Explore Teldrassil"
+     },
+     "844": {
+      "cat": 14778,
+      "criteria": [
+       0,
+       9
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Auberdine"
+       },
+       {
+        "name": "Ruins of Mathystra"
+       },
+       {
+        "name": "Tower of Althalaxx"
+       },
+       {
+        "name": "Ameth'Aran"
+       },
+       {
+        "name": "Bashal'Aran"
+       },
+       {
+        "name": "Cliffspring River"
+       },
+       {
+        "name": "Grove of the Ancients"
+       },
+       {
+        "name": "Remtravel's Excavation"
+       },
+       {
+        "name": "The Master's Glaive"
+       }
+      ],
+      "name": "Explore Darkshore"
+     },
+     "845": {
+      "cat": 14778,
+      "criteria": [
+       2,
+       18
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "The Shrine of Aessina"
+       },
+       {
+        "name": "The Zoram Strand"
+       },
+       {
+        "name": "Lake Falathim"
+       },
+       {
+        "name": "The Ruins of Stardust"
+       },
+       {
+        "name": "Astranaar"
+       },
+       {
+        "name": "Mystral Lake"
+       },
+       {
+        "name": "Bough Shadow"
+       },
+       {
+        "name": "Thistlefur Village"
+       },
+       {
+        "name": "Raynewood Retreat"
+       },
+       {
+        "name": "Felfire Hill"
+       },
+       {
+        "name": "Maestra's Post"
+       },
+       {
+        "name": "Fire Scar Shrine"
+       },
+       {
+        "name": "The Howling Vale"
+       },
+       {
+        "name": "Warsong Lumber Camp"
+       },
+       {
+        "name": "Fallen Sky Lake"
+       },
+       {
+        "name": "Iris Lake"
+       }
+      ],
+      "name": "Explore Ashenvale"
+     },
+     "846": {
+      "cat": 14778,
+      "criteria": [
+       0,
+       9
+      ],
+      "done": true,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Windbreak Canyon"
+       },
+       {
+        "name": "Splithoof Crag"
+       },
+       {
+        "name": "Camp E'thok"
+       },
+       {
+        "name": "The Shimmering Flats"
+       },
+       {
+        "name": "Freewind Post"
+       },
+       {
+        "name": "The Great Lift"
+       },
+       {
+        "name": "The Screeching Canyon"
+       },
+       {
+        "name": "Highperch"
+       },
+       {
+        "name": "Darkcloud Pinnacle"
+       }
+      ],
+      "name": "Explore Thousand Needles",
+      "on": "2026-11-20"
+     },
+     "847": {
+      "cat": 14778,
+      "criteria": [
+       0,
+       11
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Camp Aparaje"
+       },
+       {
+        "name": "The Charred Vale"
+       },
+       {
+        "name": "Sun Rock Retreat"
+       },
+       {
+        "name": "Webwinder Path"
+       },
+       {
+        "name": "Mirkfallon Lake"
+       },
+       {
+        "name": "Sishir Canyon"
+       },
+       {
+        "name": "Boulderslide Ravine"
+       },
+       {
+        "name": "Grimtotem Post"
+       },
+       {
+        "name": "Windshear Crag"
+       },
+       {
+        "name": "Stonetalon Peak"
+       },
+       {
+        "name": "Malaka'jin"
+       }
+      ],
+      "name": "Explore Stonetalon Mountains"
+     },
+     "848": {
+      "cat": 14778,
+      "criteria": [
+       0,
+       15
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Kolkar Village"
+       },
+       {
+        "name": "Gelkis Village"
+       },
+       {
+        "name": "Nijel's Point"
+       },
+       {
+        "name": "Kormek's Hut"
+       },
+       {
+        "name": "Valley of Spears"
+       },
+       {
+        "name": "Ethel Rethor"
+       },
+       {
+        "name": "Ranazjar Isle"
+       },
+       {
+        "name": "Mannoroc Coven"
+       },
+       {
+        "name": "Kodo Graveyard"
+       },
+       {
+        "name": "Shadowprey Village"
+       },
+       {
+        "name": "Magram Village"
+       },
+       {
+        "name": "Tethris Aran"
+       },
+       {
+        "name": "Thunder Axe Fortress"
+       },
+       {
+        "name": "Shadowbreak Ravine"
+       },
+       {
+        "name": "Sargeron"
+       }
+      ],
+      "name": "Explore Desolace"
+     },
+     "849": {
+      "cat": 14778,
+      "criteria": [
+       0,
+       16
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Frayfeather Highlands"
+       },
+       {
+        "name": "Grimtotem Compound"
+       },
+       {
+        "name": "Ruins of Ravenwind"
+       },
+       {
+        "name": "Feral Scar Vale"
+       },
+       {
+        "name": "Dream Bough"
+       },
+       {
+        "name": "Camp Mojache"
+       },
+       {
+        "name": "Dire Maul"
+       },
+       {
+        "name": "Sardor Isle"
+       },
+       {
+        "name": "Isle of Dread"
+       },
+       {
+        "name": "Lower Wilds"
+       },
+       {
+        "name": "The Writhing Deep"
+       },
+       {
+        "name": "Oneiros"
+       },
+       {
+        "name": "The Twin Colossals"
+       },
+       {
+        "name": "Gordunni Outpost"
+       },
+       {
+        "name": "The Forgotten Coast"
+       },
+       {
+        "name": "Ruins of Isildien"
+       }
+      ],
+      "name": "Explore Feralas"
+     },
+     "850": {
+      "cat": 14778,
+      "criteria": [
+       0,
+       7
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Theramore Isle"
+       },
+       {
+        "name": "The Den of Flame"
+       },
+       {
+        "name": "The Quagmire"
+       },
+       {
+        "name": "Brackenwall Village"
+       },
+       {
+        "name": "Alcaz Island"
+       },
+       {
+        "name": "Witch Hill"
+       },
+       {
+        "name": "Wyrmbog"
+       }
+      ],
+      "name": "Explore Dustwallow Marsh"
+     },
+     "851": {
+      "cat": 14778,
+      "criteria": [
+       0,
+       20
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "The Noxious Lair"
+       },
+       {
+        "name": "Abyssal Sands"
+       },
+       {
+        "name": "Steamwheedle Port"
+       },
+       {
+        "name": "Eastmoon Ruins"
+       },
+       {
+        "name": "Southmoon Ruins"
+       },
+       {
+        "name": "Zalashji's Den"
+       },
+       {
+        "name": "Dunemaul Compound"
+       },
+       {
+        "name": "The Gaping Chasm"
+       },
+       {
+        "name": "Broken Pillar"
+       },
+       {
+        "name": "Valley of the Watchers"
+       },
+       {
+        "name": "Caverns of Time"
+       },
+       {
+        "name": "Southbreak Shore"
+       },
+       {
+        "name": "Land's End Beach"
+       },
+       {
+        "name": "Thistleshrub Valley"
+       },
+       {
+        "name": "Sandsorrow Watch"
+       },
+       {
+        "name": "Lost Rigger Cove"
+       },
+       {
+        "name": "Zul'Farrak"
+       },
+       {
+        "name": "Gadgetzan"
+       },
+       {
+        "name": "Noonshade Ruins"
+       },
+       {
+        "name": "Waterspring Field"
+       }
+      ],
+      "name": "Explore Tanaris"
+     },
+     "852": {
+      "cat": 14778,
+      "criteria": [
+       0,
+       19
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Haldarr Encampment"
+       },
+       {
+        "name": "The Ruined Reaches"
+       },
+       {
+        "name": "Ursolan"
+       },
+       {
+        "name": "Thalassian Base Camp"
+       },
+       {
+        "name": "Legash Encampment"
+       },
+       {
+        "name": "Ruins of Eldarath"
+       },
+       {
+        "name": "Temple of Arkkoran"
+       },
+       {
+        "name": "Jagged Reef"
+       },
+       {
+        "name": "Bay of Storms"
+       },
+       {
+        "name": "Shadowsong Shrine"
+       },
+       {
+        "name": "Tower of Eldara"
+       },
+       {
+        "name": "The Shattered Strand"
+       },
+       {
+        "name": "Southridge Beach"
+       },
+       {
+        "name": "Bitter Reaches"
+       },
+       {
+        "name": "Ravencrest Monument"
+       },
+       {
+        "name": "Forlorn Ridge"
+       },
+       {
+        "name": "Valormok"
+       },
+       {
+        "name": "Timbermaw Hold"
+       },
+       {
+        "name": "Lake Mennar"
+       }
+      ],
+      "name": "Explore Azshara"
+     },
+     "853": {
+      "cat": 14778,
+      "criteria": [
+       0,
+       12
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Jadefire Glen"
+       },
+       {
+        "name": "Jaedenar"
+       },
+       {
+        "name": "Felpaw Village"
+       },
+       {
+        "name": "Bloodvenom Falls"
+       },
+       {
+        "name": "Emerald Sanctuary"
+       },
+       {
+        "name": "Shatter Scar Vale"
+       },
+       {
+        "name": "Deadwood Village"
+       },
+       {
+        "name": "Morlos'Aran"
+       },
+       {
+        "name": "Irontree Woods"
+       },
+       {
+        "name": "Talonbranch Glade"
+       },
+       {
+        "name": "Jadefire Run"
+       },
+       {
+        "name": "Ruins of Constellas"
+       }
+      ],
+      "name": "Explore Felwood"
+     },
+     "854": {
+      "cat": 14778,
+      "criteria": [
+       0,
+       7
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Lakkari Tar Pits"
+       },
+       {
+        "name": "Terror Run"
+       },
+       {
+        "name": "The Marshlands"
+       },
+       {
+        "name": "The Slithering Scar"
+       },
+       {
+        "name": "Ironstone Plateau"
+       },
+       {
+        "name": "Golakka Hot Springs"
+       },
+       {
+        "name": "Fire Plume Ridge"
+       }
+      ],
+      "name": "Explore Un'Goro Crater"
+     },
+     "855": {
+      "cat": 14778,
+      "criteria": [
+       0,
+       1
+      ],
+      "done": true,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Lake Elune'ara"
+       }
+      ],
+      "name": "Explore Moonglade",
+      "on": "2026-12-24"
+     },
+     "856": {
+      "cat": 14778,
+      "criteria": [
+       0,
+       6
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Cenarion Hold"
+       },
+       {
+        "name": "Valor's Rest"
+       },
+       {
+        "name": "The Crystal Vale"
+       },
+       {
+        "name": "The Scarab Wall"
+       },
+       {
+        "name": "Hive'Zora"
+       },
+       {
+        "name": "Hive'Regal"
+       }
+      ],
+      "name": "Explore Silithus"
+     },
+     "857": {
+      "cat": 14778,
+      "criteria": [
+       0,
+       13
+      ],
+      "done": false,
+      "mine": false,
+      "missing": [
+       {
+        "name": "Owl Wing Thicket"
+       },
+       {
+        "name": "Everlook"
+       },
+       {
+        "name": "Frostsaber Rock"
+       },
+       {
+        "name": "Darkwhisper Gorge"
+       },
+       {
+        "name": "Ice Thistle Hills"
+       },
+       {
+        "name": "Timbermaw Post"
+       },
+       {
+        "name": "Frostwhisper Gorge"
+       },
+       {
+        "name": "Lake Kel'Theril"
+       },
+       {
+        "name": "Frostfire Hot Springs"
+       },
+       {
+        "name": "The Hidden Grove"
+       },
+       {
+        "name": "Starfall Village"
+       },
+       {
+        "name": "Winterfall Village"
+       },
+       {
+        "name": "Mazthoril"
+       }
+      ],
+      "name": "Explore Winterspring"
+     }
+    }
+   },
+   "achAt": 1798881583.0,
    "auctions": {
     "at": 1797783222,
     "list": []
    },
    "bags": {
-    "at": 1798131468,
+    "at": 1798881584,
     "bound": {
      "16210": 1,
      "16746": 1,
@@ -6040,7 +9219,133 @@
      "quantity": 0
     }
    },
-   "currencyAt": 1798131468.0,
+   "currencyAt": 1798881583.0,
+   "done": {
+    "count": 120,
+    "ids": [
+     8,
+     354,
+     355,
+     356,
+     358,
+     359,
+     360,
+     362,
+     363,
+     364,
+     365,
+     367,
+     368,
+     369,
+     370,
+     371,
+     375,
+     376,
+     380,
+     381,
+     382,
+     383,
+     398,
+     404,
+     407,
+     421,
+     422,
+     426,
+     427,
+     429,
+     430,
+     435,
+     437,
+     445,
+     449,
+     492,
+     840,
+     842,
+     870,
+     877,
+     886,
+     1358,
+     1359,
+     1881,
+     1882,
+     1884,
+     1960,
+     3098,
+     3221,
+     3901,
+     3902,
+     5481,
+     5482,
+     5722,
+     5723,
+     5724,
+     5725,
+     5761,
+     6321,
+     6322,
+     6323,
+     6395,
+     6541,
+     79095,
+     79096,
+     86784,
+     91920,
+     92421,
+     92422,
+     95189,
+     95204,
+     95998,
+     96056,
+     96101,
+     96604,
+     96605,
+     96606,
+     96607,
+     96608,
+     96626,
+     96627,
+     96628,
+     96629,
+     96630,
+     96634,
+     96638,
+     96646,
+     96652,
+     96655,
+     96656,
+     96658,
+     96659,
+     96661,
+     96895,
+     96897,
+     96898,
+     97286,
+     97288,
+     97289,
+     97290,
+     97291,
+     97292,
+     97558,
+     97891,
+     97908,
+     97924,
+     97936,
+     97949,
+     97960,
+     97971,
+     98247,
+     98248,
+     98289,
+     98389,
+     99134,
+     99141,
+     99142,
+     99144,
+     99156,
+     99582
+    ]
+   },
+   "doneAt": 1798881580.0,
    "dungeonQuests": [
     914,
     1013,
@@ -6055,10 +9360,220 @@
     95216,
     97288
    ],
+   "explored": {
+    "1411": {
+     "areas": 4,
+     "name": "Durotar"
+    },
+    "1412": {
+     "areas": 3,
+     "name": "Mulgore"
+    },
+    "1413": {
+     "areas": 8,
+     "name": "The Barrens"
+    },
+    "1416": {
+     "areas": 1,
+     "name": "Alterac Mountains"
+    },
+    "1417": {
+     "areas": 0,
+     "name": "Arathi Highlands"
+    },
+    "1418": {
+     "areas": 0,
+     "name": "Badlands"
+    },
+    "1419": {
+     "areas": 0,
+     "name": "Blasted Lands"
+    },
+    "1420": {
+     "areas": 12,
+     "name": "Tirisfal Glades"
+    },
+    "1421": {
+     "areas": 6,
+     "name": "Silverpine Forest"
+    },
+    "1422": {
+     "areas": 0,
+     "name": "Western Plaguelands"
+    },
+    "1423": {
+     "areas": 0,
+     "name": "Eastern Plaguelands"
+    },
+    "1424": {
+     "areas": 0,
+     "name": "Hillsbrad Foothills"
+    },
+    "1425": {
+     "areas": 0,
+     "name": "The Hinterlands"
+    },
+    "1426": {
+     "areas": 0,
+     "name": "Dun Morogh"
+    },
+    "1427": {
+     "areas": 0,
+     "name": "Searing Gorge"
+    },
+    "1428": {
+     "areas": 0,
+     "name": "Burning Steppes"
+    },
+    "1429": {
+     "areas": 1,
+     "name": "Elwynn Forest"
+    },
+    "1430": {
+     "areas": 0,
+     "name": "Deadwind Pass"
+    },
+    "1431": {
+     "areas": 0,
+     "name": "Duskwood"
+    },
+    "1432": {
+     "areas": 0,
+     "name": "Loch Modan"
+    },
+    "1433": {
+     "areas": 0,
+     "name": "Redridge Mountains"
+    },
+    "1434": {
+     "areas": 0,
+     "name": "Stranglethorn Vale"
+    },
+    "1435": {
+     "areas": 0,
+     "name": "Swamp of Sorrows"
+    },
+    "1436": {
+     "areas": 0,
+     "name": "Westfall"
+    },
+    "1437": {
+     "areas": 0,
+     "name": "Wetlands"
+    },
+    "1438": {
+     "areas": 0,
+     "name": "Teldrassil"
+    },
+    "1439": {
+     "areas": 0,
+     "name": "Darkshore"
+    },
+    "1440": {
+     "areas": 1,
+     "name": "Ashenvale"
+    },
+    "1441": {
+     "areas": 0,
+     "name": "Thousand Needles"
+    },
+    "1442": {
+     "areas": 0,
+     "name": "Stonetalon Mountains"
+    },
+    "1443": {
+     "areas": 0,
+     "name": "Desolace"
+    },
+    "1444": {
+     "areas": 0,
+     "name": "Feralas"
+    },
+    "1445": {
+     "areas": 0,
+     "name": "Dustwallow Marsh"
+    },
+    "1446": {
+     "areas": 0,
+     "name": "Tanaris"
+    },
+    "1447": {
+     "areas": 0,
+     "name": "Azshara"
+    },
+    "1448": {
+     "areas": 0,
+     "name": "Felwood"
+    },
+    "1449": {
+     "areas": 0,
+     "name": "Un'Goro Crater"
+    },
+    "1450": {
+     "areas": 1,
+     "name": "Moonglade"
+    },
+    "1451": {
+     "areas": 0,
+     "name": "Silithus"
+    },
+    "1452": {
+     "areas": 0,
+     "name": "Winterspring"
+    },
+    "1453": {
+     "areas": 0,
+     "name": "Stormwind City"
+    },
+    "1454": {
+     "areas": 0,
+     "name": "Orgrimmar"
+    },
+    "1455": {
+     "areas": 0,
+     "name": "Ironforge"
+    },
+    "1456": {
+     "areas": 0,
+     "name": "Thunder Bluff"
+    },
+    "1457": {
+     "areas": 0,
+     "name": "Darnassus"
+    },
+    "1458": {
+     "areas": 0,
+     "name": "Undercity"
+    },
+    "2482": {
+     "areas": 0,
+     "name": "Mount Hyjal"
+    },
+    "2521": {
+     "areas": 0,
+     "name": "Zephras Isle"
+    },
+    "2548": {
+     "areas": 0,
+     "name": "Riverglades"
+    },
+    "2652": {
+     "areas": 0,
+     "name": "Shen'dralas"
+    }
+   },
+   "exploredAt": 1798881583.0,
    "faction": "Horde",
+   "flights": [
+    "Crossroads, The Barrens",
+    "Orgrimmar, Durotar",
+    "The Sepulcher, Silverpine Forest",
+    "Undercity, Tirisfal"
+   ],
+   "flightsAt": 1798881586.0,
    "gear": {
     "10": {
-     "dur": 13,
+     "dur": 20,
      "dur_max": 20,
      "enchant": 8485,
      "ilvl": 20,
@@ -6080,7 +9595,7 @@
      "quality": 2
     },
     "16": {
-     "dur": 59,
+     "dur": 90,
      "dur_max": 90,
      "healing": 26,
      "ilvl": 24,
@@ -6089,7 +9604,7 @@
      "quality": 3
     },
     "18": {
-     "dur": 30,
+     "dur": 45,
      "dur_max": 45,
      "healing": 2,
      "ilvl": 23,
@@ -6098,7 +9613,7 @@
      "quality": 2
     },
     "5": {
-     "dur": 43,
+     "dur": 65,
      "dur_max": 65,
      "healing": 1,
      "ilvl": 23,
@@ -6107,7 +9622,7 @@
      "quality": 2
     },
     "6": {
-     "dur": 12,
+     "dur": 20,
      "dur_max": 20,
      "ilvl": 18,
      "item": 4699,
@@ -6115,7 +9630,7 @@
      "quality": 2
     },
     "7": {
-     "dur": 6,
+     "dur": 45,
      "dur_max": 45,
      "enchant": 8485,
      "healing": 7,
@@ -6125,7 +9640,7 @@
      "quality": 3
     },
     "8": {
-     "dur": 1,
+     "dur": 25,
      "dur_max": 25,
      "healing": 2,
      "ilvl": 16,
@@ -6134,7 +9649,7 @@
      "quality": 2
     },
     "9": {
-     "dur": 9,
+     "dur": 20,
      "dur_max": 20,
      "ilvl": 18,
      "item": 15452,
@@ -6142,9 +9657,27 @@
      "quality": 2
     }
    },
-   "gearAt": 1798131468.0,
+   "gearAt": 1798881583.0,
+   "guide": {
+    "group": "RestedXP Forever Dungeon Guide (H)",
+    "name": "18-21 The Barrens",
+    "step": 4
+   },
+   "guideAt": 1798881586.0,
+   "legacy": {
+    "earned": 7,
+    "max": 65,
+    "spent": 7,
+    "trees": {
+     "1187": 0,
+     "1188": 7,
+     "1189": 0
+    },
+    "unspent": 0
+   },
+   "legacyAt": 1798881583.0,
    "level": 19,
-   "levelAt": 1798131468.0,
+   "levelAt": 1798881583.0,
    "levelLog": {
     "1": {
      "f": 392.0,
@@ -6153,8 +9686,8 @@
      },
      "quest": {},
      "s": 0.0,
-     "wf": 1794544800.0,
-     "ws": 1794544380.0
+     "wf": 1794541200.0,
+     "ws": 1794540780.0
     },
     "10": {
      "f": 21097.0,
@@ -6167,8 +9700,8 @@
       "Tirisfal Glades": 2990
      },
      "s": 11020.0,
-     "wf": 1795643820.0,
-     "ws": 1795475940.0
+     "wf": 1795640220.0,
+     "ws": 1795472340.0
     },
     "11": {
      "f": 28724.0,
@@ -6180,8 +9713,8 @@
       "Undercity": 85
      },
      "s": 21098.0,
-     "wf": 1796101320.0,
-     "ws": 1795643820.0
+     "wf": 1796097720.0,
+     "ws": 1795640220.0
     },
     "12": {
      "f": 33289.0,
@@ -6192,8 +9725,8 @@
       "Tirisfal Glades": 5270
      },
      "s": 28725.0,
-     "wf": 1796106360.0,
-     "ws": 1796101320.0
+     "wf": 1796102760.0,
+     "ws": 1796097720.0
     },
     "13": {
      "f": 37182.0,
@@ -6205,8 +9738,8 @@
       "Undercity": 1010
      },
      "s": 33290.0,
-     "wf": 1796110200.0,
-     "ws": 1796106360.0
+     "wf": 1796106600.0,
+     "ws": 1796102760.0
     },
     "14": {
      "f": 43290.0,
@@ -6219,8 +9752,8 @@
       "Undercity": 900
      },
      "s": 37183.0,
-     "wf": 1796264040.0,
-     "ws": 1796110200.0
+     "wf": 1796260440.0,
+     "ws": 1796106600.0
     },
     "15": {
      "f": 47828.0,
@@ -6234,8 +9767,8 @@
       "Undercity": 2950
      },
      "s": 43291.0,
-     "wf": 1796271660.0,
-     "ws": 1796264040.0
+     "wf": 1796268060.0,
+     "ws": 1796260440.0
     },
     "16": {
      "f": 57439.0,
@@ -6250,8 +9783,8 @@
       "Undercity": 2300
      },
      "s": 47829.0,
-     "wf": 1797707220.0,
-     "ws": 1796271660.0
+     "wf": 1797703620.0,
+     "ws": 1796268060.0
     },
     "17": {
      "f": 59115.0,
@@ -6260,8 +9793,8 @@
      },
      "quest": {},
      "s": 57440.0,
-     "wf": 1797708900.0,
-     "ws": 1797707220.0
+     "wf": 1797705300.0,
+     "ws": 1797703620.0
     },
     "18": {
      "f": 61393.0,
@@ -6271,8 +9804,8 @@
       "Undercity": 20100
      },
      "s": 59116.0,
-     "wf": 1797787200.0,
-     "ws": 1797708900.0
+     "wf": 1797783600.0,
+     "ws": 1797705300.0
     },
     "19": {
      "f": null,
@@ -6282,7 +9815,7 @@
      },
      "s": 61394.0,
      "wf": null,
-     "ws": 1797787200.0
+     "ws": 1797783600.0
     },
     "2": {
      "f": 902.0,
@@ -6293,8 +9826,8 @@
       "Tirisfal Glades": 40
      },
      "s": 393.0,
-     "wf": 1794545280.0,
-     "ws": 1794544800.0
+     "wf": 1794541680.0,
+     "ws": 1794541200.0
     },
     "3": {
      "f": 1650.0,
@@ -6305,8 +9838,8 @@
       "Tirisfal Glades": 210
      },
      "s": 903.0,
-     "wf": 1794546060.0,
-     "ws": 1794545280.0
+     "wf": 1794542460.0,
+     "ws": 1794541680.0
     },
     "4": {
      "f": 2489.0,
@@ -6317,8 +9850,8 @@
       "Tirisfal Glades": 1460
      },
      "s": 1651.0,
-     "wf": 1794546900.0,
-     "ws": 1794546060.0
+     "wf": 1794543300.0,
+     "ws": 1794542460.0
     },
     "5": {
      "f": 3488.0,
@@ -6329,8 +9862,8 @@
       "Tirisfal Glades": 1825
      },
      "s": 2490.0,
-     "wf": 1794547920.0,
-     "ws": 1794546900.0
+     "wf": 1794544320.0,
+     "ws": 1794543300.0
     },
     "6": {
      "f": 4751.0,
@@ -6341,8 +9874,8 @@
       "Tirisfal Glades": 2235
      },
      "s": 3489.0,
-     "wf": 1794627180.0,
-     "ws": 1794547920.0
+     "wf": 1794623580.0,
+     "ws": 1794544320.0
     },
     "7": {
      "f": 7213.0,
@@ -6354,8 +9887,8 @@
       "Tirisfal Glades": 1750
      },
      "s": 4752.0,
-     "wf": 1795465320.0,
-     "ws": 1794627180.0
+     "wf": 1795461720.0,
+     "ws": 1794623580.0
     },
     "8": {
      "f": 9525.0,
@@ -6366,8 +9899,8 @@
       "Tirisfal Glades": 2510
      },
      "s": 7214.0,
-     "wf": 1795473420.0,
-     "ws": 1795465320.0
+     "wf": 1795469820.0,
+     "ws": 1795461720.0
     },
     "9": {
      "f": 11019.0,
@@ -6378,20 +9911,48 @@
       "Tirisfal Glades": 3295
      },
      "s": 9526.0,
-     "wf": 1795475940.0,
-     "ws": 1795473420.0
+     "wf": 1795472340.0,
+     "ws": 1795469820.0
     }
    },
-   "levelLogAt": 1798131476.0,
+   "levelLogAt": 1798881586.0,
+   "lockouts": [],
+   "lockoutsAt": 1798881586.0,
    "mail": {
     "at": 1797782354,
     "expires": {},
     "items": {},
     "money": 0
    },
-   "money": 12388,
-   "moneyAt": 1798130273,
+   "money": 11551,
+   "moneyAt": 1798881583,
    "name": "Glas",
+   "perks": {
+    "1187": {
+     "name": "Professions",
+     "points": 0,
+     "ranks": {}
+    },
+    "1188": {
+     "name": "Adventure",
+     "points": 7,
+     "ranks": {
+      "Talented": 2,
+      "Well Rested": 5
+     }
+    },
+    "1189": {
+     "name": "Progression",
+     "points": 0,
+     "ranks": {}
+    }
+   },
+   "perksAt": 1798881586.0,
+   "played": {
+    "level": 2182,
+    "total": 63576
+   },
+   "playedAt": 1798881584.0,
    "professions": [
     {
      "max": 150,
@@ -6414,7 +9975,174 @@
      "rank": 5
     }
    ],
-   "profsAt": 1798881045.0,
+   "profsAt": 1798881586.0,
+   "pvp": {
+    "days": {
+     "2027-01-01": {
+      "hk": 0,
+      "kb": 0
+     },
+     "2027-01-02": {
+      "hk": 0,
+      "kb": 0
+     }
+    },
+    "highest_rank": 81,
+    "honor": 0,
+    "kills": [],
+    "lifetime_hk": 0,
+    "rank": 0,
+    "rank_next": 750,
+    "rank_points": 0,
+    "season": 1,
+    "today": {
+     "dk": 0,
+     "hk": 0
+    },
+    "yesterday": {
+     "dk": 0,
+     "hk": 0
+    }
+   },
+   "pvpAt": 1798881586.0,
+   "questlog": {
+    "count": 16,
+    "max": 40,
+    "quests": [
+     {
+      "id": 6503,
+      "level": 0,
+      "objectives": [],
+      "ready": false,
+      "title": "Ashenvale Outrunners",
+      "zone": "Ashenvale"
+     },
+     {
+      "id": 1013,
+      "level": 0,
+      "objectives": [],
+      "ready": false,
+      "tag": "Dungeon",
+      "title": "The Book of Ur",
+      "zone": "Shadowfang Keep"
+     },
+     {
+      "id": 6324,
+      "level": 0,
+      "objectives": [],
+      "ready": false,
+      "title": "Return to Podrig",
+      "zone": "Silverpine Forest"
+     },
+     {
+      "id": 91921,
+      "level": 0,
+      "objectives": [],
+      "ready": false,
+      "title": "Return to Quinn (Again)",
+      "zone": "Silverpine Forest"
+     },
+     {
+      "id": 447,
+      "level": 0,
+      "objectives": [],
+      "ready": false,
+      "title": "A Recipe For Death",
+      "zone": "Silverpine Forest"
+     },
+     {
+      "id": 423,
+      "level": 0,
+      "objectives": [],
+      "ready": false,
+      "title": "Arugal's Folly",
+      "zone": "Silverpine Forest"
+     },
+     {
+      "id": 477,
+      "level": 0,
+      "objectives": [],
+      "ready": false,
+      "title": "Border Crossings",
+      "zone": "Silverpine Forest"
+     },
+     {
+      "id": 438,
+      "level": 0,
+      "objectives": [],
+      "ready": false,
+      "title": "The Decrepit Ferry",
+      "zone": "Silverpine Forest"
+     },
+     {
+      "id": 1492,
+      "level": 0,
+      "objectives": [],
+      "ready": false,
+      "title": "Wharfmaster Dizzywig",
+      "zone": "The Barrens"
+     },
+     {
+      "id": 6543,
+      "level": 0,
+      "objectives": [],
+      "ready": false,
+      "title": "The Warsong Reports",
+      "zone": "The Barrens"
+     },
+     {
+      "id": 899,
+      "level": 0,
+      "objectives": [],
+      "ready": false,
+      "title": "Consumed by Hatred",
+      "zone": "The Barrens"
+     },
+     {
+      "id": 4921,
+      "level": 0,
+      "objectives": [],
+      "ready": false,
+      "title": "Lost in Battle",
+      "zone": "The Barrens"
+     },
+     {
+      "id": 97003,
+      "level": 0,
+      "objectives": [],
+      "ready": false,
+      "tag": "Elite",
+      "title": "Chol'aruk the Ravener",
+      "zone": "The Barrens"
+     },
+     {
+      "id": 100361,
+      "level": 0,
+      "objectives": [],
+      "ready": false,
+      "title": "You're Hired!",
+      "zone": "The Barrens"
+     },
+     {
+      "id": 8368,
+      "level": 0,
+      "objectives": [],
+      "ready": false,
+      "tag": "PvP",
+      "title": "Battle of Warsong Gulch",
+      "zone": "Warsong Gulch"
+     },
+     {
+      "id": 1961,
+      "level": 0,
+      "objectives": [],
+      "ready": false,
+      "title": "Gathering Materials",
+      "zone": "Mage"
+     }
+    ]
+   },
+   "questlogAt": 1798881586.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -6503,17 +10231,121 @@
      "value": 1221
     }
    },
-   "repsAt": 1798131468,
-   "savedAt": 1798881045.0,
+   "repsAt": 1798881583,
+   "savedAt": 1798881586.0,
    "sheetApi": {
+    "ach": "GetAchievementInfo 111",
     "currency": "C_CurrencyInfo",
+    "done": "C_QuestLog.GetAllCompletedQuestIDs",
+    "explored": "C_MapExplorationInfo 50",
+    "flights": "RXPGuides",
     "gear": "GetInventoryItemLink+C_TooltipInfo",
-    "talents": "C_ClassTalents only"
+    "legacy": "renown+C_Traits",
+    "lockouts": "GetSavedInstanceInfo",
+    "perks": "C_Traits 3 trees",
+    "pvp": "GetPVPSessionStats",
+    "questlog": "C_QuestLog.GetInfo",
+    "stats": "zero",
+    "talents": "C_Traits by talent group"
    },
+   "stats": {
+    "agi": 26,
+    "armor": 258,
+    "crit": 3.87,
+    "haste": 15,
+    "heal": 47,
+    "hp": 787,
+    "int": 58,
+    "mana": 933,
+    "regen": 17.13,
+    "regen_casting": 2,
+    "spell_power": {
+     "arcane": 47,
+     "fire": 47,
+     "frost": 47,
+     "holy": 47,
+     "nature": 47,
+     "shadow": 47
+    },
+    "spi": 71,
+    "sta": 35,
+    "str": 21
+   },
+   "statsAt": 1798881580.0,
+   "talents": {
+    "active": 1,
+    "free": 0,
+    "specs": [
+     {
+      "code": "CocBa4lXwG/uhPtZpvfHj+nHTAG8AGegHYAAAAAAA",
+      "free": 0,
+      "group": 1,
+      "spent": 12,
+      "trees": [
+       {
+        "name": "Arcane",
+        "points": 0,
+        "ranks": {}
+       },
+       {
+        "name": "Fire",
+        "points": 0,
+        "ranks": {}
+       },
+       {
+        "name": "Frost",
+        "points": 12,
+        "ranks": {
+         "Frostbite": 3,
+         "Ice Lance": 1,
+         "Ice Shards": 1,
+         "Improved Blizzard": 1,
+         "Improved Frostbolt": 5,
+         "Precision": 1
+        }
+       }
+      ]
+     }
+    ],
+    "spent": 12,
+    "trees": [
+     {
+      "name": "Arcane",
+      "points": 0,
+      "ranks": {}
+     },
+     {
+      "name": "Fire",
+      "points": 0,
+      "ranks": {}
+     },
+     {
+      "name": "Frost",
+      "points": 12,
+      "ranks": {
+       "Frostbite": 3,
+       "Ice Lance": 1,
+       "Ice Shards": 1,
+       "Improved Blizzard": 1,
+       "Improved Frostbolt": 5,
+       "Precision": 1
+      }
+     }
+    ]
+   },
+   "talentsAt": 1798881586.0,
+   "where": {
+    "hearth": "Undercity",
+    "map": null,
+    "resting": false,
+    "subzone": "Ruins of Lordaeron",
+    "zone": "Undercity"
+   },
+   "whereAt": 1798881586.0,
    "xp": 1037,
-   "xpAt": 1798131468,
+   "xpAt": 1798881583,
    "xpMax": 21300,
-   "xpRested": 22674
+   "xpRested": 38338
   }
  },
  "flight_times": {
@@ -6633,6 +10465,6 @@
   "Zoram'gar Outpost, Ashenvale>Freewind Post, Thousand Needles": 412,
   "Zoram'gar Outpost, Ashenvale>Thunder Bluff, Mulgore": 410
  },
- "flight_times_at": 1798881045.0,
- "updated": "2027-01-02T09:12:31.805223+00:00"
+ "flight_times_at": 1798881586.0,
+ "updated": "2027-01-02T09:20:43.139659+00:00"
 }
