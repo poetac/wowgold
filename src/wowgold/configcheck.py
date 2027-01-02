@@ -376,7 +376,7 @@ def settings_errors(raw: dict) -> list[str]:
         if v is not None and (not _num(v) or not 0 <= v < 1):
             out.append(f"settings: {key} must be a fraction between 0 and 1")
     for key, allowed in (("forecast.drift_mode", ("legacy", "clamped")), ("forecast.best_target", ("legacy", "risk_adjusted")),
-                         ("forecast.model", ("legacy", "v2")), ("forecast.cross_house", ("off", "offset")),
+                         ("forecast.model", ("legacy", "v2", "v3")), ("forecast.cross_house", ("off", "offset")),
                          ("forecast.shadow", ("off", "legacy", "v2", "v3"))):
         v = g(key)
         if key in ("forecast.cross_house", "forecast.shadow") and v is False:     # YAML reads a bare off as false
@@ -388,8 +388,8 @@ def settings_errors(raw: dict) -> list[str]:
         out.append(f"settings: forecast.scorecard_fallback must be true, false, no_edge, harms or off, not {v!r}")
     if g("selling.cross_house") not in (None, True, False):
         out.append(f"settings: selling.cross_house must be true or false, not {g('selling.cross_house')!r}")
-    if g("forecast.cross_house") == "offset" and g("forecast.model") != "v2":
-        out.append("settings: forecast.cross_house offset works with forecast.model v2 only (it is ignored on legacy)")
+    if g("forecast.cross_house") == "offset" and g("forecast.model") not in ("v2", "v3"):
+        out.append("settings: forecast.cross_house offset works with forecast.model v2 or v3 only (it is ignored on legacy)")
     v2 = g("forecast.v2")
     if v2 is not None:
         from .levelmodel import OPT_VALUES

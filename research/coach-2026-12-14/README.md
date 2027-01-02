@@ -21,3 +21,12 @@ first said 2/15); Hardcore has no announced date (a worker's "Jan 20" was droppe
 Nothing here changes `config/`. The proposed changes (calendar corrections, the Mooncloth and raid-consumable drifts, a
 `phase_announcement` event type, the Black Market caps) go to the owner through a research update.
 Outside sites are references for history and game facts, never price data for Forever.
+
+## Each monthly run: is the auction house tracking paying? (from Feb 1, 2027)
+The owner asked on Jan 1, 2027 that the AH tracking's value be checked, not assumed
+(`research/studies/2027-01-02-ah-value.md`). The monthly coach reruns it on last month's log:
+`python research/studies/ah_value.py --data /tmp/ds --since <first of last month>` and puts one line in its STATUS
+entry and its message: gold bought and sold, paid against the 7-day median, the gear spread (paid against the suffix's
+median), spike alerts sent and how many sold at the spike, and the shopping lists' wait-call scores. If a part of the
+tracking shows no value two months running, name it in the message as a candidate to switch off; switching off is the
+owner's decision.

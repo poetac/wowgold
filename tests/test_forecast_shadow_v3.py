@@ -147,7 +147,7 @@ def test_the_shadow_report_command(tmp_path, monkeypatch, capsys):
 
 
 # ------------------------------------------------------------------------------------------------ the whole run
-def _selftest(monkeypatch, shadow, fail_v3=False):
+def _selftest(monkeypatch, shadow, fail_v3=False, model=None):
     """One selftest with the learn step (logging and scoring) and forecast.shadow = `shadow` (None: settings.yaml as
     it is). Returns (the kept output directory, the context)."""
     from wowgold import forecast_v3
@@ -161,6 +161,8 @@ def _selftest(monkeypatch, shadow, fail_v3=False):
         st = real_load(*a, **k)
         if shadow is not None:
             st.raw.setdefault("forecast", {})["shadow"] = shadow
+        if model is not None:
+            st.raw.setdefault("forecast", {})["model"] = model
         return st
 
     def analyze(ctx):
@@ -211,7 +213,7 @@ def test_the_default_changes_no_byte_and_a_v3_shadow_only_adds_its_own(monkeypat
     try:
         for name, shadow, fail in (("default", "v2", False), ("off", False, False), ("v3", "v3", False),
                                    ("v3_down", "v3", True)):
-            runs[name] = _selftest(monkeypatch, shadow, fail)
+            runs[name] = _selftest(monkeypatch, shadow, fail, model="v2")     # the shadow beside a live v2
         content = {k: _content(root) for k, (root, _) in runs.items()}
         d, off, v3, down = content["default"], content["off"], content["v3"], content["v3_down"]
         assert runs["default"][1].fc_shadow_model is None and "forecast_shadow" not in runs["default"][1].health
@@ -255,3 +257,41 @@ def test_the_shadow_report_resamples_blocks_of_neighbouring_days():
     wi = iid["wis_ratio_range"][1] - iid["wis_ratio_range"][0]
     wb = blk["wis_ratio_range"][1] - blk["wis_ratio_range"][0]
     assert wb > 1.3 * wi
+
+
+# ------------------------------------------------------------------------------------------------ v3 as the live engine
+def test_a_live_v3_logs_its_columns_and_keeps_v2_as_the_shadow(monkeypatch):
+    """forecast.model v3 (research/studies/2027-01-02-forecast-v3-live.md): the whole run with no step error, the
+    live log's rows carry the engine's name and v3's columns (its calibration reads them back once scored), and v2
+    runs as the shadow in its own namespace."""
+    root, ctx = _selftest(monkeypatch, "v2", model="v3")
+    try:
+        assert not ctx.health["errors"]
+        assert ctx.fc_call["model"] == "v3" and "calibration_rows" in ctx.health["forecast_v3"]
+        live = [r for f in sorted((Path(ctx.store.root) / "learn" / "forecasts").glob("*.jsonl"))
+                for r in ctx.store.read_jsonl(f.relative_to(ctx.store.root).as_posix())]
+        assert live and {r["model"] for r in live} == {"v3"} and all(r.get("scale") for r in live)
+        assert ctx.fc_shadow_model == "v2" and ctx.health["forecast_shadow"]["points"] > 0
+        assert (Path(ctx.store.root) / "learn" / "forecasts_v2").exists()
+        assert ctx.forecast_card["edge"]["model"] == "v3"
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def test_live_v3_scores_keep_its_columns_and_its_record_reads_the_shadow_days(tmp_path):
+    ctx, store = _ctx(tmp_path)
+    _, pts = forecast_items(ctx.view, ctx.hourly, ctx.calendar, ctx.priors, NOW, pipeline.LAUNCH, model="v3")
+    log_forecasts(store, pts, NOW, {1, 2}, market_day=MDAY, model="v3")
+    later = NOW + timedelta(days=2)
+    ctx2, _ = _ctx(tmp_path, now=later, hourly=_hourly(later, hours=120))
+    score_forecasts(store, ctx2.hourly, later, market_day=MDAY)
+    sc = store.read_scores(months=2)
+    assert sc and {r["model"] for r in sc} == {"v3"} and set(V3_SCORE_FIELDS) <= set(sc[0])
+    # the shadow's older rows join the live ones, each item, horizon and time made once
+    old = [dict(r, made="2026-12-01T11:00:00+00:00") for r in sc] + [dict(sc[0])]
+    store.append_monthly("learn/scores_v3", old, "target")
+    rows = pipeline.v3_rows(store)
+    keys = [(r["item"], r["label"], r["made"]) for r in rows]
+    assert len(keys) == len(set(keys)) == 2 * len(sc)
+    cal = pipeline.v3_calibration(store, later + timedelta(hours=1), health := {})
+    assert health["forecast_v3"]["calibration_rows"] == cal.n > 0
