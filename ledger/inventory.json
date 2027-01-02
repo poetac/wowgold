@@ -1,6 +1,6 @@
 {
  "addon_version": "0.16.3",
- "addon_written": 1798881586.0,
+ "addon_written": 1798907819.0,
  "chars": {
   "Edgarr": {
    "ach": {
@@ -2464,13 +2464,13 @@
      }
     }
    },
-   "achAt": 1798881053.0,
+   "achAt": 1798907105.0,
    "auctions": {
     "at": 1798878866,
     "list": []
    },
    "bags": {
-    "at": 1798881052,
+    "at": 1798907710,
     "bound": {
      "11864": 1,
      "12262": 1,
@@ -2483,7 +2483,7 @@
      "6948": 1,
      "8524": 1
     },
-    "free": 51,
+    "free": 49,
     "items": {
      "11018": 3,
      "11185": 6,
@@ -2495,7 +2495,9 @@
      "13446": 4,
      "13452": 12,
      "13933": 15,
-     "14256": 2,
+     "14342": 1,
+     "14669": 1,
+     "14922": 1,
      "15788": 1,
      "15790": 1,
      "17056": 13,
@@ -2597,7 +2599,7 @@
    },
    "class": "PRIEST",
    "cooldowns": {
-    "Mooncloth": 1798823714
+    "Mooncloth": 1799249476
    },
    "currency": {
     "1792": {
@@ -2615,7 +2617,7 @@
      "quantity": 6
     }
    },
-   "currencyAt": 1798881053.0,
+   "currencyAt": 1798907710.0,
    "done": {
     "count": 805,
     "ids": [
@@ -3426,7 +3428,7 @@
      99582
     ]
    },
-   "doneAt": 1798881057.0,
+   "doneAt": 1798907109.0,
    "dungeonQuests": [
     709,
     914,
@@ -3736,7 +3738,7 @@
      "name": "Shen'dralas"
     }
    },
-   "exploredAt": 1798881053.0,
+   "exploredAt": 1798907105.0,
    "faction": "Horde",
    "flights": [
     "bloodvenom post, felwood",
@@ -3771,7 +3773,7 @@
     "valormok, azshara",
     "zoram'gar outpost, ashenvale"
    ],
-   "flightsAt": 1798881222.0,
+   "flightsAt": 1798907819.0,
    "gear": {
     "1": {
      "dur": 50,
@@ -3915,7 +3917,7 @@
      "quality": 3
     }
    },
-   "gearAt": 1798881208.0,
+   "gearAt": 1798907710.0,
    "guide": {
     "group": "RestedXP Forever Dungeon Guide (H)",
     "name": "56-57 Blackrock Depths",
@@ -3933,9 +3935,9 @@
     },
     "unspent": 0
    },
-   "legacyAt": 1798881053.0,
+   "legacyAt": 1798907105.0,
    "level": 56,
-   "levelAt": 1798881165.0,
+   "levelAt": 1798907710.0,
    "levelLog": {
     "11": {
      "f": 36828.0,
@@ -4674,15 +4676,15 @@
    },
    "levelLogAt": 1798878212.0,
    "lockouts": [],
-   "lockoutsAt": 1798881222.0,
+   "lockoutsAt": 1798907819.0,
    "mail": {
-    "at": 1798881040,
+    "at": 1798907113,
     "expires": {},
     "items": {},
     "money": 0
    },
-   "money": 76034,
-   "moneyAt": 1798881052,
+   "money": 75287,
+   "moneyAt": 1798907169,
    "name": "Edgarr",
    "perks": {
     "1187": {
@@ -4704,17 +4706,17 @@
      "ranks": {}
     }
    },
-   "perksAt": 1798881055.0,
+   "perksAt": 1798907713.0,
    "played": {
-    "level": 6978,
-    "total": 936011
+    "level": 7153,
+    "total": 936186
    },
-   "playedAt": 1798881048.0,
+   "playedAt": 1798907101.0,
    "professions": [
     {
      "max": 300,
      "name": "Tailoring",
-     "rank": 232
+     "rank": 233
     },
     {
      "max": 225,
@@ -4737,7 +4739,7 @@
      "rank": 289
     }
    ],
-   "profsAt": 1798881586.0,
+   "profsAt": 1798907819.0,
    "pvp": {
     "days": {
      "2026-12-27": {
@@ -4769,7 +4771,7 @@
       "kb": 0
      }
     },
-    "highest_rank": 30,
+    "highest_rank": 97,
     "honor": 41,
     "kills": [
      {
@@ -4794,7 +4796,7 @@
      "hk": 0
     }
    },
-   "pvpAt": 1798881222.0,
+   "pvpAt": 1798907819.0,
    "questlog": {
     "count": 24,
     "max": 40,
@@ -5155,7 +5157,7 @@
      }
     ]
    },
-   "questlogAt": 1798881180.0,
+   "questlogAt": 1798907715.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -5269,6 +5271,7 @@
      "Soft-soled Linen Boots",
      "Linen Boots",
      "Gray Woolen Shirt",
+     "Green Linen Shirt",
      "Brown Linen Shirt"
     ]
    },
@@ -5393,8 +5396,8 @@
      "value": -23900
     }
    },
-   "repsAt": 1798881048,
-   "savedAt": 1798881586.0,
+   "repsAt": 1798907710,
+   "savedAt": 1798907819.0,
    "sheetApi": {
     "ach": "GetAchievementInfo 111",
     "currency": "C_CurrencyInfo",
@@ -5412,15 +5415,15 @@
    },
    "stats": {
     "agi": 21,
-    "armor": 672,
+    "armor": 1842,
     "crit": 14.86,
     "haste": 15,
     "heal": 524,
-    "hp": 2452,
+    "hp": 3292,
     "int": 222,
     "mana": 4345,
-    "regen": 43.6,
-    "regen_casting": 23.6,
+    "regen": 47.73,
+    "regen_casting": 25.66,
     "spell_power": {
      "arcane": 264,
      "fire": 264,
@@ -5429,11 +5432,11 @@
      "nature": 264,
      "shadow": 264
     },
-    "spi": 270,
-    "sta": 81,
+    "spi": 303,
+    "sta": 137,
     "str": 33
    },
-   "statsAt": 1798881057.0,
+   "statsAt": 1798907109.0,
    "talents": {
     "active": 2,
     "free": 0,
@@ -5562,7 +5565,7 @@
      }
     ]
    },
-   "talentsAt": 1798881055.0,
+   "talentsAt": 1798907713.0,
    "trainers": {
     "Josef Gregorian": {
      "api": "classic",
@@ -5956,17 +5959,17 @@
     }
    },
    "where": {
-    "hearth": "Camp Taurajo",
+    "hearth": "Everlook",
     "map": null,
     "resting": false,
     "subzone": "Everlook",
     "zone": "Winterspring"
    },
-   "whereAt": 1798881222.0,
+   "whereAt": 1798907819.0,
    "xp": 33600,
-   "xpAt": 1798881165,
+   "xpAt": 1798907710,
    "xpMax": 187900,
-   "xpRested": 73816
+   "xpRested": 83962
   },
   "Glas": {
    "ach": {
@@ -9975,7 +9978,7 @@
      "rank": 5
     }
    ],
-   "profsAt": 1798881586.0,
+   "profsAt": 1798907819.0,
    "pvp": {
     "days": {
      "2027-01-01": {
@@ -10232,7 +10235,7 @@
     }
    },
    "repsAt": 1798881583,
-   "savedAt": 1798881586.0,
+   "savedAt": 1798907819.0,
    "sheetApi": {
     "ach": "GetAchievementInfo 111",
     "currency": "C_CurrencyInfo",
@@ -10465,6 +10468,6 @@
   "Zoram'gar Outpost, Ashenvale>Freewind Post, Thousand Needles": 412,
   "Zoram'gar Outpost, Ashenvale>Thunder Bluff, Mulgore": 410
  },
- "flight_times_at": 1798881586.0,
- "updated": "2027-01-02T16:35:15.006541+00:00"
+ "flight_times_at": 1798907819.0,
+ "updated": "2027-01-02T16:38:06.922333+00:00"
 }

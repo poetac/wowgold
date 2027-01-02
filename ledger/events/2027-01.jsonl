@@ -54,3 +54,5 @@
 {"asked": false, "c": "Edgarr", "e": "cancelled_now", "id": 0, "key": "da17a1a3d793809d", "t": 1798878860}
 {"c": "Edgarr", "commodity": true, "e": "buy", "item": 8483, "key": "3cb23c38c47daee9", "qty": 5, "t": 1798878860, "total": 3900, "unit": 780}
 {"bid": 3900, "buyout": 5, "c": "Edgarr", "count": 5, "cut": 0, "deposit": 0, "e": "won", "gross": 3900, "invoice": "buyer", "item": 8483, "key": "e93f99592333812c", "name": "Wastewander Water Pouch", "qty": 5, "subject": "Auction won: Wastewander Water Pouch (5)", "t": 1798879025, "total": 3900}
+{"c": "Edgarr", "e": "expired", "item": 14669, "key": "6ba8ac986ff22639", "name": "Keeper's Mantle", "qty": 1, "subject": "Auction expired: Keeper's Mantle", "t": 1798907111}
+{"c": "Edgarr", "e": "expired", "item": 14922, "key": "54c871a2364077b3", "name": "Lofty Sabatons of the Falcon", "qty": 1, "subject": "Auction expired: Lofty Sabatons of the Falcon", "t": 1798907111}
