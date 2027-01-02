@@ -12,7 +12,8 @@ Six reads of his own log (ledger/events on the data branch) against house 114's 
   shopping  the score of every shopping list's "wait" calls (wowgold.shopping.score)
   weeks     gold through the house each week, bought and sold
 
-Usage:  python research/studies/ah_value.py --data /tmp/ds [--out x.json]
+Usage:  python research/studies/ah_value.py --data /tmp/ds [--since 2027-01-01] [--out x.json]
+`--since` keeps his log from that day (UTC) on: the monthly coach passes the first of last month.
 `--data` is a copy of the data branch. Nothing raw is written.
 """
 from __future__ import annotations
@@ -165,8 +166,11 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, required=True)
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--since", help="YYYY-MM-DD: only his log from this day (UTC)")
     a = ap.parse_args()
     ev, names = load(a.data)
+    if a.since:
+        ev = ev[ev["ts"] >= pd.Timestamp(a.since, tz="UTC")]
     b = buys(ev, names, a.data)
     R = b.pop("_frame")
     res = {"buys": b, "gear": gear(R, a.data), "posts": posts(ev, a.data), "alerts": alerts(a.data),

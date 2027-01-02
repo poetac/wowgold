@@ -2323,3 +2323,12 @@ the 24-hour veto.
 - **Changed**: `anomalies.spike_units` caps the units he could sell into a spike by the gold buyers spend on the good a
   day. Replayed on December, the 13 loud writ alerts go quiet and nothing else changes. Under the 24-hour veto.
 - **Source**: `research/studies/2027-01-02-ah-value.md`. **Undo**: revert the PR.
+
+## 2027-01-02: a slow-buy list for Tailoring 300; the value check runs monthly
+- **Asked** (owner, Jan 2: "keep pushing forward"), the next items of the AH value check's ranked list.
+- **Added**: the `tailoring-300` shopping list (Runecloth, Rune Thread, Essence of Earth, Ironweb Spider Silk, Ghost Dye,
+  quantities from `wowgold profession tailoring --to 300 --disenchant`), gated on `level60` with a far date, so it
+  only watches and scores its wait calls until then. A gold-plan change: waits for his word.
+- **Added**: the monthly coach reruns `research/studies/ah_value.py --since <first of last month>` and reports one line;
+  a part with no value two months running is named as a candidate to switch off (his decision).
+- **Undo**: delete the list from config/shopping.yaml; drop the README section.
