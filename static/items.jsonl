@@ -21234,3 +21234,4 @@
 {"binding": "ON_EQUIP", "buy": 100906, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2026-12-31", "id": 276539, "inv_type": "HAND", "level": 60, "name": "Spiritcaller Gloves", "quality": "EPIC", "req_level": 60, "sell": 20181, "stackable": false, "subclass": "Mail", "subclass_id": 3}
 {"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 273917, "inv_type": "INVTYPE_HAND", "level": 60, "name": "Justice Handguards", "quality": "EPIC", "req_level": 60, "sell": 24015, "source": "client", "stack": 1, "stackable": false, "subclass": "Plate", "subclass_id": 4}
 {"fetched": "2027-01-02", "id": 3223, "missing": true}
+{"binding": null, "buy": 473, "class": "Armor", "class_id": 4, "equippable": true, "fetched": "2027-01-02", "id": 1201, "inv_type": "SHIELD", "level": 10, "name": "Dull Heater Shield", "quality": "COMMON", "req_level": 5, "sell": 94, "stackable": false, "subclass": "Shield", "subclass_id": 6}
