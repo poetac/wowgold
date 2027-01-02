@@ -1,6 +1,8 @@
 {
- "errors": [],
- "last_check": "2027-01-02T11:09:50+00:00",
+ "errors": [
+  "Forever hotfix thread: HTTPError"
+ ],
+ "last_check": "2027-01-02T12:09:55+00:00",
  "open": [],
  "seen": {
   "https://us.forums.blizzard.com/en/wow/t/a-letter-from-the-wow-forever-team/2455660/1": "2026-12-19T02:06:35+00:00",
