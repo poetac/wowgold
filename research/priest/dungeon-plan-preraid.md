@@ -51,6 +51,7 @@ Jewel of the Guard Captain 10.1, Theka's Last Breath 12.0, Charstone Dirk 126.9 
 | 55 | BRD, quest The Princess Saved? (4004) | Eye of Orgrimmar (12545) | - | quest | 1 | 22.4, +4.4 over Crimson |
 | 55 | BRD, Moira (after The Royal Rescue) | Hands of the Exalted Herald (12554) | 54 | 22.05% | 4.5, 6 | 51.9, +12.6 (pair rule) |
 | 55 | BRD, Emperor | Emperor's Seal of Healing (11934) | 55 | 18.23% | 5.5, 7 | 37.0, +17.2 over Lagrave's |
+| 55 | BRD, Emperor (same kills, added Jan 2) | Thaurissan's Royal Scepter (11928) | 55 | 17.55% | - | 37.1, +17.0 over the Tankard, until Penelope's Rose (+2.4 more) |
 | 55 | BRD, Argelmach | Second Wind (11819) | 54 | 22.03% | 4.5, 6 | +3.1% with its use |
 | 55 | BRD, Verek (rare) | Verek's Loyal Wraps (276884) | 51 | 29.71% | 3.4, 4 | 34.8, +8.2 (pair rule) |
 | 56 | DME, quest Lethtendris's Web (7489) | Lorespinner (18491) | - | quest | 1 | 139.1, +12.2 over the Dirk |
@@ -65,7 +66,9 @@ Jewel of the Guard Captain 10.1, Theka's Last Breath 12.0, Charstone Dirk 126.9 
 | 58 | Strat Scarlet, Galford | Archivist Cape of Healing (13386) | 56 | 18.81% | 5.3, 7 | 41.0, +10.0 |
 | 58 | Strat Undead, Baron | Robes of the Exalted (13346) | 58 | 14.14% | 7.1, 10 | 71.5, +13.5 |
 | 58 | Strat Undead, Ramstein | Animated Chain Necklace (18723) | 57 | 10.91% | 9.2, 13 | 40.4, +15.4 |
+| 58 | Strat Undead, Maleki and Baron (same runs, added Jan 2) | Devout Sandals (16691), Devout Skirt (16694) | 56 | 22%, 14% | - | with his three Devout pieces: the 5-piece mana proc, +2.7% over the plan's five pieces (`preraid-path.md` section 8) |
 | 55+ | Scholo, quest Kirtonos the Herald (5384) | Penelope's Rose (15805) | - | quest | 1-2 | 39.5, +19.4 over the Tankard |
+| 56 | Scholo, Kirtonos (same kill, added Jan 2) | Heart of the Fiend (13960) | 56 | 19.11% | - | 33.6, +4.7 over Dragon's Eye; the neck to keep if Animated Chain (10.9%) misses its 5-run cap |
 | 60 | Reals, quest In Dreams | Blessed Band of Light, Fordring's Seal | 60 | - | - | 39.5, 40.8 |
 
 Together (simulated, `runs.py`): BRD Senior Designer's + Herald + Emperor's Seal 8.6 runs (median 7, 3 in 4 by 11),
