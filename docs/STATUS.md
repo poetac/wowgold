@@ -65,6 +65,11 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
 
 261 (the Dec 28 research update and the name-check fix) merged Jan 1 after its 24-hour veto passed with no objection.
 
+- Priest gap pass, Jan 2 (`research/priest/notes-2027-01-02-gaps/`; docs plus one recipe count in `config/professions/enchanting.yaml`): 24-hour veto ends Saturday Jan 2, 11:30 pm Phoenix (not Friday night); the next session merges it if he has not said no.
+
+Before it: none open (Jan 1, 9 am Phoenix). 261 (the Dec 28 research update and the name-check fix) merged Jan 1 after its
+24-hour veto passed with no objection.
+
 Merged Dec 30 on his tap ("Merge them now", 3:50 pm Phoenix), each brought up to date with main and the full suite
 run on the result: 254 (are battlegrounds broken? `research/endgame/notes-2026-12-30-pvp-queues.md`), 255 (patch
 check, `research/news/2026-12-30-patch-check.md`), 256 (gold and profession tips), 257 (leveling and system tricks,

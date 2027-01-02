@@ -2332,3 +2332,14 @@ the 24-hour veto.
 - **Added**: the monthly coach reruns `research/studies/ah_value.py --since <first of last month>` and reports one line;
   a part with no value two months running is named as a candidate to switch off (his decision).
 - **Undo**: delete the list from config/shopping.yaml; drop the README section.
+
+## 2027-01-02: priest gap pass (owner: "push to further improve our research and analysis")
+- **Settled**: Greater Mageblood lasts 1 hour; Necklace - Healing Power takes 2 Large Radiant Shards (client table and live
+  hotfix; `config/professions/enchanting.yaml` said 5); crafted Conviction is Unique-Equipped (1); Torch of Light's formula
+  is raid trash loot (Hyjal Summit, Barrow Deeps), BoP, about 1 in 1,400 kills. No Forever hotfix since Dec 18: Weapon -
+  Insight stays on hold.
+- **Legacy order at 60**: Permanence dropped until fixed (players to Jan 2: it lengthens no class buff); reset budget 10g
+  (players), with spare gold in case both talent groups must be reset first.
+- **Unchanged**: stat weights, trinket order, talent order, the kit.
+- **Source**: `research/priest/notes-2027-01-02-gaps/README.md`. **Undo**: revert the PR.
+
