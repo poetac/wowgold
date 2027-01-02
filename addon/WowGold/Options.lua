@@ -153,12 +153,16 @@ function O:Build()
 		WG:Print("Windows back in their default places.")
 	end)
 	p.reset = reset
+	local track = W.Button(p, "Kit check: what to track...", 190, 22)
+	track:SetPoint("TOPLEFT", reset, "BOTTOMLEFT", 0, -6)
+	track:SetScript("OnClick", function() if WG.KitCheck then WG.KitCheck.Picker() end end)
+	p.track = track
 	local bug = W.Button(p, "Report a bug...", 140, 22)
 	bug:SetPoint("LEFT", reset, "RIGHT", 10, 0)
 	bug:SetScript("OnClick", function() if WG.Bug then WG.Bug.Open() end end)
 	p.bug = bug
 	local keys = W.Text(p, "GameFontHighlightSmall", "LEFT")
-	keys:SetPoint("TOPLEFT", reset, "BOTTOMLEFT", 0, -14)
+	keys:SetPoint("TOPLEFT", track, "BOTTOMLEFT", 0, -14)
 	keys:SetWidth(560)
 	if keys.SetWordWrap then keys:SetWordWrap(true) end
 	keys:SetText("Keys: Options > Keybindings > AddOns > Goblin Ledger. Chat: /gl (the ledger), /gl wagers, "
