@@ -1,0 +1,64 @@
+{
+ "_about": "Facts sessions checked by hand, merged into items.json.gz at build time (research/gear-library/scripts/build_items.py --notes). Each note names its source and date.",
+ "279246": [
+  {
+   "note": "Formula: Torch of Light (item 279295, binds on pickup, Enchanting 300) drops from raid trash only: Hyjal Summit and Barrow Deeps elites, about 1 in 1,400 kills (Frost Elemental 9 of 44,899). A rare raid drop for an enchanter, not a buyable recipe.",
+   "source": "Wowhead Forever drop table, read Jan 2, 2027 (wowgold PR 268, research/priest/notes-2027-01-02-gaps/README.md)"
+  }
+ ],
+ "1936": [
+  {
+   "note": "Drops from trash at 2.79% on Wowhead Forever.",
+   "source": "Wowhead Forever drop table, as read by the gear-plans recheck thread on Jan 2, 2027 (not rechecked by this session)",
+   "chance": 0.0279
+  }
+ ],
+ "9479": [
+  {
+   "note": "Wowhead Forever: Ruuzlu, 31.8%.",
+   "source": "Wowhead Forever drop table, as read by the gear-plans recheck thread on Jan 2, 2027 (not rechecked by this session)",
+   "chance": 0.318
+  }
+ ],
+ "10847": [
+  {
+   "note": "Wowhead Forever: Shade of Eranikus, 1.42%.",
+   "source": "Wowhead Forever drop table, as read by the gear-plans recheck thread on Jan 2, 2027 (not rechecked by this session)",
+   "chance": 0.014199999999999999
+  }
+ ],
+ "11684": [
+  {
+   "note": "Wowhead Forever: Emperor Dagran Thaurissan, 1.03%.",
+   "source": "Wowhead Forever drop table, as read by the gear-plans recheck thread on Jan 2, 2027 (not rechecked by this session)",
+   "chance": 0.0103
+  }
+ ],
+ "13960": [
+  {
+   "note": "Wowhead Forever: Kirtonos the Herald, 19.11%. This library's 43% rests on 14 kills or loots.",
+   "source": "Wowhead Forever drop table, as read by the gear-plans recheck thread on Jan 2, 2027 (not rechecked by this session)",
+   "chance": 0.1911
+  }
+ ],
+ "18044": [
+  {
+   "note": "Wowhead Forever names Hurley Blackbreath as the source (this library: Guzzler; the same encounter).",
+   "source": "Wowhead Forever drop table, as read by the gear-plans recheck thread on Jan 2, 2027 (not rechecked by this session)"
+  }
+ ],
+ "274602": [
+  {
+   "note": "Wowhead Forever: Var'Taka, 32.37%. This library's 60% rests on 5 kills or loots.",
+   "source": "Wowhead Forever drop table, as read by the gear-plans recheck thread on Jan 2, 2027 (not rechecked by this session)",
+   "chance": 0.3237
+  }
+ ],
+ "287010": [
+  {
+   "note": "Drops from trash at 4.23% on Wowhead Forever.",
+   "source": "Wowhead Forever drop table, as read by the gear-plans recheck thread on Jan 2, 2027 (not rechecked by this session)",
+   "chance": 0.042300000000000004
+  }
+ ]
+}

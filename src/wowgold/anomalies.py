@@ -36,6 +36,13 @@ def spike_gain(units: float, mn: float, median: float, cut: float = 0.05) -> flo
     return max(0.0, float(units)) * max(0.0, SPIKE_KEEP_3H * float(mn) - float(median)) * (1 - cut)
 
 
+def spike_units(sold_day: float, median: float, mn: float) -> float:
+    """Units a day buyers could take at a spike: the gold they spend on the good a day at its usual price
+    (`sold_day` units at `median`), spent at what is left of the spike three hours on (SPIKE_KEEP_3H of `mn`)."""
+    at = SPIKE_KEEP_3H * float(mn)
+    return max(0.0, float(sold_day)) * max(0.0, float(median)) / at if at > 0 else 0.0
+
+
 def _g(c: float) -> float:
     return c / 10_000.0
 
@@ -122,8 +129,11 @@ def detect(
             # (a "spike" to what a merchant sells it for, or above, is skipped: buyers walk to the merchant, so the
             # listing says nothing about demand and listing his own there would be a dud. Recipes keep their
             # alerts: many are sold by one merchant, in one place or a few at a time, and do trade above his price)
-            # only what buyers take at that price counts (none measured: none)
-            gain_held = spike_gain(min(held, sold_day), mn, med_min, cut)
+            # only what buyers take at that price counts (none measured: none). The sales count is measured at the
+            # usual price, so the units buyers take at the spike are capped by the gold they spend on the good a day
+            # (Jan 2, 2027, research/studies/2027-01-02-ah-value.md: 15 of 29 spike alerts to his phone in December
+            # were two Craftsman's Writs whose whole market trades under 10s a day; not one sold at the spike price)
+            gain_held = spike_gain(min(held, sold_day, spike_units(sold_day, med_min, mn)), mn, med_min, cut)
             sev = min(1.0, 0.4 + (ratio - spike_ratio) / 4 + (0.3 if held and gain_held >= 5_000 else 0))
             nums = {"min": mn, "median": med_min, "ratio": ratio, "held": held, "sold_day": sold_day}
             rts = r.get("reset_ts")
