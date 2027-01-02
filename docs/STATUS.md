@@ -56,27 +56,16 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-- **AH value check and quiet writ spikes** (PR 266, Jan 2, `research/studies/2027-01-02-ah-value.md`): under the 24-hour veto,
-  window ends **Jan 2, 11 pm Phoenix**. Alerts only: spike alerts on goods whose whole market trades under his floor
-  stay off his phone. Also: `ah_value.py --since` and the monthly coach's rerun of it (research/coach-2026-12-14/README.md).
-  The `tailoring-300` shopping list (config/shopping.yaml; gated on level 60) has his yes (card, Jan 2, 1:52 am Phoenix).
+Open: 265 (Dependabot: five Python package bumps in requirements/; not on his Jan 2 list, so it waits for a session to
+check it).
 
-- **Gear library** (Jan 2): `library/gear/` + `wowgold bis`, best gear from every source for 25 builds at every level. Docs,
-  data and a read-only command (no addon, bets or gold): under the 24-hour veto. A second pass the same night (set bonuses
-  and caster procs simulated, healer and tank effects estimated, flags on rare drops and battleground vendors) restarted
-  the window: it ends Jan 3, ~1:30 am Phoenix.
-
-- **Priest gear checked against the gear library** (Jan 2, `research/priest/preraid-path.md` section 8, two rows in
-  `dungeon-plan-preraid.md`): docs only; Devout 5-piece and Robes of Insight checked after the library's second pass; 24-hour veto ends Jan 3, about 1:30 am Phoenix.
-- **Forecast v3 live** (PR 267, Jan 2, `research/studies/2027-01-02-forecast-v3-live.md`): v3 with fallback only on
-  HARMS, on his card of Jan 2. Merges when CI is green; recheck on the Jan 12 scoring day.
-
-261 (the Dec 28 research update and the name-check fix) merged Jan 1 after its 24-hour veto passed with no objection.
-
-- Priest gap pass, Jan 2 (`research/priest/notes-2027-01-02-gaps/`; docs plus one recipe count in `config/professions/enchanting.yaml`): 24-hour veto ends Saturday Jan 2, 11:30 pm Phoenix (not Friday night); the next session merges it if he has not said no.
-
-Before it: none open (Jan 1, 9 am Phoenix). 261 (the Dec 28 research update and the name-check fix) merged Jan 1 after its
-24-hour veto passed with no objection.
+Merged Jan 2 on his word ("merge now and update everything so when i play next its ready", 9:07 am Phoenix), each
+brought up to date with main and the full suite run on the result: 262 first (kit check 0.16.3: choose what to track,
+Camp Benefits, potion row only when due; main's Goblin Ledger matches addon-test/GoblinLedger-0.16.3-test-build.zip,
+the build on his Mac since Dec 31, file for file), then 266 (AH value check: spike alerts need buyers at the spike
+price; the `tailoring-300` list he approved), 268 (priest gap pass: Legacy reset 10g, Permanence out, necklace
+shards), 269 (gear library, `library/gear/` and `wowgold bis`) and 270 (priest gear plan checked against the
+library). Also merged Jan 2: 267 (forecast v3 live, on his card). 261 merged Jan 1 after its 24-hour veto.
 
 Merged Dec 30 on his tap ("Merge them now", 3:50 pm Phoenix), each brought up to date with main and the full suite
 run on the result: 254 (are battlegrounds broken? `research/endgame/notes-2026-12-30-pvp-queues.md`), 255 (patch
