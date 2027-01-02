@@ -555,9 +555,9 @@ checks this line first.
 3. Elixir of Fortitude under his own Fortitude: does max health rise by 200?
 4. Scroll of Intellect IV with an Intellect elixir up and no mage buff: does Intellect rise by 16?
 5. Camp buff (Fish Bowl) at a dungeon door: is it still there inside?
-6. Enchanting window, Necklace - Healing Power: how many Large Radiant Shards?
-7. A crafted Pauldrons of Conviction on the auction house: the number after "Unique-Equipped: Artisan's Tier".
-8. Class trainer: the price to reset talents.
+6. Answered Jan 2: Necklace - Healing Power takes 2 Large Radiant Shards (client table and live hotfix agree; section 16).
+7. Answered Jan 2: crafted Pauldrons of Conviction read "Unique-Equipped: Artisan's Tier (1)" (tooltip; section 16).
+8. Answered Jan 2 (players, C): first talent reset 1g; the Legacy reset is 10g (section 16).
 9. Answered Dec 28: "Adaptability" is not in the live Legacy trees (Wowhead calculator data, build 1.60.1.71346, lists
    every node: 9 per tree, 2 of them locked "To be added in a future update"). No free respec; see section 13.
 10. Answered Dec 27: Blood of Morphaz gives all three (`research/consistency-2026-12-27.md`).
@@ -592,10 +592,11 @@ nodes a tree. **No Adaptability (free respec) node.**
   it all, so the fill rate counts. Logging out in an inn or city fills 4 times faster than in the field
   (`leveling-xp-rules.md`), about 12% of a level for 16 h offline with Well Rested 5. Thrill of Adventure does
   nothing in dungeons and his measured rest time is 0%: no reason to swap.
-- At 60: one reset (price U: a guide says 10g at the class trainer). Then Resourcefulness for a raiding healer, in
-  this order: Quick and the Dead 2, Gourmand 3, Permanence 2, Reinforce 3, Reagent Economy 1, then Diplomat or For
-  Great Honor by whether reputations or PvP rank matter more then. (Dec 30: players report Permanence not
-  lengthening class buffs, unfixed on Dec 25; check before spending there, `tricks-2026-12-30.md`.) Frequent Flier needs 10 Adventure points first:
+- At 60: one reset (10g, players Dec 29 and 31; keep about 20g spare in case the game again asks for both talent groups
+  to be reset first, section 16). Then Resourcefulness for a raiding healer, in this order: Quick and the Dead 2,
+  Gourmand 3, Reinforce 3, Reagent Economy 1, then Diplomat or For Great Honor by whether reputations or PvP rank matter
+  more then. **Permanence is out until fixed** (Jan 2: still not lengthening class buffs, reports to Jan 2; it only
+  lengthens camp buffs). Quick and the Dead fails after a release in Sonya Darkhallow's room (two players). Frequent Flier needs 10 Adventure points first:
   not worth it for a 60.
 - Glas spends the same account points separately: if she levels again (no plan past about 20: owner, Dec 28), Thrill of Adventure 5
   first (solo mage drinking), then Well Rested.
@@ -631,3 +632,18 @@ Mutanus): best done by Glas at 20-24 in groups, where those runs are also her le
 - **Burst of Knowledge** takes its 150 off the cost before talents: use the 10 seconds for Greater Heal, Flash Heal or
   Prayer of Healing. The trinket order is unchanged.
 - **Quest rewards** can be missing from the window: close and reopen it before accepting.
+
+## 16. Gap pass, Jan 2 (`notes-2027-01-02-gaps/README.md`; owner: "push to further improve our research and analysis")
+- **His save (Jan 1)**: level 56, Holy group 14/34/0 with one point free (section 13: Mental Agility), Shadow 14/0/35.
+  The sheet's Spirit 678 is Spirit Tap (Shadow, +100% for 15 s after a kill): his own is about 339.
+- **Settled (T)**: Greater Mageblood lasts 1 hour; Necklace - Healing Power takes 2 Large Radiant Shards; crafted
+  Conviction is Unique-Equipped (1); Torch of Light's formula drops from Hyjal Summit and Barrow Deeps trash, about 1 in
+  1,400 kills, BoP: the wand plan can't count on it. No Forever hotfix since Dec 18, so **Weapon - Insight stays on hold**.
+- **Players (C)**: Legacy reset 10g; Permanence still does not lengthen class buffs (dropped from the order, section 13);
+  Quick and the Dead fails in Sonya's room; camp and Well Fed buffs were lost inside a dungeon and camp objects can't be
+  placed there, so a Fish Bowl before a dungeon is likely wasted.
+- **wowsims (B-sim)**: a Scroll of Intellect adds nothing beside a stronger Intellect elixir, and Arcane Intellect wipes
+  an elixir only when it is bigger (R-0054); Shadow Resistance Aura adds to Shadow Protection (EV-0350).
+- **Macros**: Method's Holy page adds stop-cast Greater Heal, Inner Focus + Prayer of Healing, and one smart Dispel key.
+- **Shadow (Mobalytics, C)**: no pandemic, so never recast a DoT before it ends; DoTs can crit.
+
