@@ -213,7 +213,7 @@ def test_the_default_changes_no_byte_and_a_v3_shadow_only_adds_its_own(monkeypat
     try:
         for name, shadow, fail in (("default", "v2", False), ("off", False, False), ("v3", "v3", False),
                                    ("v3_down", "v3", True)):
-            runs[name] = _selftest(monkeypatch, shadow, fail)
+            runs[name] = _selftest(monkeypatch, shadow, fail, model="v2")     # the shadow beside a live v2
         content = {k: _content(root) for k, (root, _) in runs.items()}
         d, off, v3, down = content["default"], content["off"], content["v3"], content["v3_down"]
         assert runs["default"][1].fc_shadow_model is None and "forecast_shadow" not in runs["default"][1].health

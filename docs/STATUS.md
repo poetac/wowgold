@@ -56,9 +56,8 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-- **Forecast v3 can run live** (Jan 2, `research/studies/2027-01-02-forecast-v3-live.md`): code and study only; no
-  setting changes, so nothing he sees changes. Under the 24-hour veto to Jan 3, 11 pm Phoenix. The switch itself
-  (`forecast.model: v3`, `forecast.shadow: v2`, `forecast.scorecard_fallback: harms`) waits for his card answer.
+- **Forecast v3 live** (PR 267, Jan 2, `research/studies/2027-01-02-forecast-v3-live.md`): v3 with fallback only on
+  HARMS, on his card of Jan 2. Merges when CI is green; recheck on the Jan 12 scoring day.
 None open (Jan 1, 9 am Phoenix). 261 (the Dec 28 research update and the name-check fix) merged Jan 1 after its
 24-hour veto passed with no objection.
 

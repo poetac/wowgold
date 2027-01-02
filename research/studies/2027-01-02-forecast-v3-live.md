@@ -84,14 +84,13 @@ Moving the median by the recent miss is momentum, and momentum does not hold her
 week's move had a correlation of +0.08 with next week's. **The median stays v2's. No rule we tried beats no change
 for cloth's median, or for herbs' over a whole period that includes a shock.**
 
-## What it proposes (waits for the owner's word: it changes the forecast he sees)
+## What it changes (the owner's card, Jan 2: "v3, fallback only on HARMS")
 
 - `forecast.model: v3` (v3's band, v2's median), with `forecast.shadow: v2`, so v2 keeps being scored next to it and
   the switch can be undone on the same record.
 - `forecast.scorecard_fallback: harms`: a kind of good and horizon falls back to no change only where the forecast
   HARMS, not where it merely ties.
-- The code that lets v3 run live changes nothing until the setting does, so it merges under the 24-hour veto; the
-  three settings lines follow only on his word. v3 is
+- The code that lets v3 run live is in the same pull request. v3 is
   calibrated on its own scored rows: the shadow's since Dec 14, then the live ones. Its scorecard reads the shadow's
   days, so its record does not restart at the switch.
 
