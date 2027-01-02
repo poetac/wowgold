@@ -1,6 +1,6 @@
 {
  "addon_version": "0.16.3",
- "addon_written": 1798878212.0,
+ "addon_written": 1798879765.0,
  "chars": {
   "Edgarr": {
    "ach": {
@@ -2377,15 +2377,12 @@
      "854": {
       "cat": 14778,
       "criteria": [
-       5,
+       6,
        7
       ],
       "done": false,
       "mine": false,
       "missing": [
-       {
-        "name": "Golakka Hot Springs"
-       },
        {
         "name": "Fire Plume Ridge"
        }
@@ -2467,38 +2464,30 @@
      }
     }
    },
-   "achAt": 1798874597.0,
+   "achAt": 1798878221.0,
    "auctions": {
-    "at": 1798875781,
+    "at": 1798878866,
     "list": []
    },
    "bags": {
-    "at": 1798877733,
+    "at": 1798879744,
     "bound": {
-     "11315": 15,
-     "11320": 1,
-     "11477": 8,
-     "11482": 1,
-     "11511": 1,
+     "11864": 1,
      "12262": 1,
      "211527": 1,
      "21325": 1,
      "275903": 1,
      "281371": 1,
      "6948": 1,
-     "8523": 1
+     "8524": 1
     },
-    "free": 52,
+    "free": 53,
     "items": {
      "11018": 3,
      "11185": 6,
-     "11315": 15,
-     "11320": 1,
-     "11477": 8,
-     "11482": 1,
-     "11511": 1,
+     "11864": 1,
      "12262": 1,
-     "13443": 5,
+     "13443": 6,
      "13444": 5,
      "13445": 4,
      "13446": 4,
@@ -2522,8 +2511,9 @@
      "281371": 1,
      "5634": 5,
      "6948": 1,
-     "8523": 1,
-     "8766": 40,
+     "8524": 1,
+     "8766": 41,
+     "8952": 2,
      "9179": 11,
      "9264": 2
     },
@@ -2621,9 +2611,9 @@
      "quantity": 6
     }
    },
-   "currencyAt": 1798874597.0,
+   "currencyAt": 1798878221.0,
    "done": {
-    "count": 803,
+    "count": 805,
     "ids": [
      2,
      8,
@@ -2684,6 +2674,7 @@
      374,
      375,
      376,
+     379,
      380,
      381,
      382,
@@ -3019,6 +3010,7 @@
      4289,
      4290,
      4296,
+     4300,
      4321,
      4324,
      4449,
@@ -3430,7 +3422,7 @@
      99582
     ]
    },
-   "doneAt": 1798878212.0,
+   "doneAt": 1798879765.0,
    "dungeonQuests": [
     709,
     914,
@@ -3740,42 +3732,42 @@
      "name": "Shen'dralas"
     }
    },
-   "exploredAt": 1798877324.0,
+   "exploredAt": 1798878221.0,
    "faction": "Horde",
    "flights": [
-    "Bloodvenom Post, Felwood",
-    "Booty Bay, Stranglethorn",
-    "Brackenwall Village, Dustwallow Marsh",
-    "Camp Mojache, Feralas",
-    "Camp Taurajo, The Barrens",
-    "Cenarion Hold, Silithus",
-    "Crossroads, The Barrens",
-    "Everlook, Winterspring",
-    "Flame Crest, Burning Steppes",
-    "Freewind Post, Thousand Needles",
-    "Gadgetzan, Tanaris",
-    "Grom'gol, Stranglethorn",
-    "Hammerfall, Arathi",
-    "Kargath, Badlands",
-    "Marshal's Refuge, Un'Goro Crater",
-    "Moonglade",
-    "Orgrimmar, Durotar",
-    "Ratchet, The Barrens",
-    "Revantusk Village, The Hinterlands",
-    "Rog'mar, Riverglades",
-    "Shadowprey Village, Desolace",
-    "Splintertree Post, Ashenvale",
-    "Stonard, Swamp of Sorrows",
-    "Sun Rock Retreat, Stonetalon Mountains",
-    "Tarren Mill, Hillsbrad",
-    "The Sepulcher, Silverpine Forest",
-    "Thorium Point, Searing Gorge",
-    "Thunder Bluff, Mulgore",
-    "Undercity, Tirisfal",
-    "Valormok, Azshara",
-    "Zoram'gar Outpost, Ashenvale"
+    "bloodvenom post, felwood",
+    "booty bay, stranglethorn",
+    "brackenwall village, dustwallow marsh",
+    "camp mojache, feralas",
+    "camp taurajo, the barrens",
+    "cenarion hold, silithus",
+    "crossroads, the barrens",
+    "everlook, winterspring",
+    "flame crest, burning steppes",
+    "freewind post, thousand needles",
+    "gadgetzan, tanaris",
+    "grom'gol, stranglethorn",
+    "hammerfall, arathi",
+    "kargath, badlands",
+    "marshal's refuge, un'goro crater",
+    "moonglade",
+    "orgrimmar, durotar",
+    "ratchet, the barrens",
+    "revantusk village, the hinterlands",
+    "rog'mar, riverglades",
+    "shadowprey village, desolace",
+    "splintertree post, ashenvale",
+    "stonard, swamp of sorrows",
+    "sun rock retreat, stonetalon mountains",
+    "tarren mill, hillsbrad",
+    "the sepulcher, silverpine forest",
+    "thorium point, searing gorge",
+    "thunder bluff, mulgore",
+    "undercity, tirisfal",
+    "valormok, azshara",
+    "zoram'gar outpost, ashenvale"
    ],
-   "flightsAt": 1798878212.0,
+   "flightsAt": 1798879765.0,
    "gear": {
     "1": {
      "dur": 50,
@@ -3919,7 +3911,7 @@
      "quality": 3
     }
    },
-   "gearAt": 1798877944.0,
+   "gearAt": 1798879588.0,
    "guide": {
     "group": "RestedXP Forever Dungeon Guide (H)",
     "name": "56-57 Blackrock Depths",
@@ -3937,9 +3929,9 @@
     },
     "unspent": 0
    },
-   "legacyAt": 1798874597.0,
+   "legacyAt": 1798878221.0,
    "level": 56,
-   "levelAt": 1798877732.0,
+   "levelAt": 1798879533.0,
    "levelLog": {
     "11": {
      "f": 36828.0,
@@ -4678,15 +4670,15 @@
    },
    "levelLogAt": 1798878212.0,
    "lockouts": [],
-   "lockoutsAt": 1798878212.0,
+   "lockoutsAt": 1798879765.0,
    "mail": {
-    "at": 1798875797,
+    "at": 1798879026,
     "expires": {},
     "items": {},
     "money": 0
    },
-   "money": 79570,
-   "moneyAt": 1798877936,
+   "money": 78266,
+   "moneyAt": 1798879598,
    "name": "Edgarr",
    "perks": {
     "1187": {
@@ -4708,12 +4700,12 @@
      "ranks": {}
     }
    },
-   "perksAt": 1798874599.0,
+   "perksAt": 1798878223.0,
    "played": {
-    "level": 522,
-    "total": 929555
+    "level": 4146,
+    "total": 933179
    },
-   "playedAt": 1798874592.0,
+   "playedAt": 1798878217.0,
    "professions": [
     {
      "max": 300,
@@ -4741,7 +4733,7 @@
      "rank": 289
     }
    ],
-   "profsAt": 1798878212.0,
+   "profsAt": 1798879765.0,
    "pvp": {
     "days": {
      "2026-12-27": {
@@ -4798,9 +4790,9 @@
      "hk": 1
     }
    },
-   "pvpAt": 1798878212.0,
+   "pvpAt": 1798879765.0,
    "questlog": {
-    "count": 18,
+    "count": 16,
     "max": 40,
     "quests": [
      {
@@ -5016,21 +5008,6 @@
       "zone": "Felwood"
      },
      {
-      "id": 4300,
-      "level": 52,
-      "objectives": [
-       {
-        "done": true,
-        "have": 8,
-        "need": 8,
-        "text": "8/8 White Ravasaur Claw"
-       }
-      ],
-      "ready": true,
-      "title": "Bone-Bladed Weapons",
-      "zone": "Orgrimmar"
-     },
-     {
       "id": 7723,
       "level": 49,
       "objectives": [
@@ -5044,21 +5021,6 @@
       "ready": true,
       "title": "Curse These Fat Fingers",
       "zone": "Searing Gorge"
-     },
-     {
-      "id": 379,
-      "level": 46,
-      "objectives": [
-       {
-        "done": false,
-        "have": 0,
-        "need": 5,
-        "text": "0/5 Wastewander Water Pouch"
-       }
-      ],
-      "ready": false,
-      "title": "Slake That Thirst",
-      "zone": "Tanaris"
      },
      {
       "id": 92020,
@@ -5075,7 +5037,7 @@
      }
     ]
    },
-   "questlogAt": 1798878141.0,
+   "questlogAt": 1798879753.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -5198,7 +5160,7 @@
      "min": 9000,
      "name": "Booty Bay",
      "standing": 6,
-     "value": 9245
+     "value": 9283
     },
     "2587": {
      "max": 3000,
@@ -5226,21 +5188,21 @@
      "min": 3000,
      "name": "Powderfuse",
      "standing": 5,
-     "value": 8621
+     "value": 8659
     },
     "369": {
      "max": 21000,
      "min": 9000,
      "name": "Gadgetzan",
      "standing": 6,
-     "value": 9314
+     "value": 9389
     },
     "470": {
      "max": 9000,
      "min": 3000,
      "name": "Ratchet",
      "standing": 5,
-     "value": 8939
+     "value": 8976
     },
     "529": {
      "max": 3000,
@@ -5254,7 +5216,7 @@
      "min": 9000,
      "name": "Darkspear Trolls",
      "standing": 6,
-     "value": 10098
+     "value": 10217
     },
     "576": {
      "max": 0,
@@ -5268,7 +5230,7 @@
      "min": 3000,
      "name": "Everlook",
      "standing": 5,
-     "value": 7479
+     "value": 7516
     },
     "59": {
      "max": 3000,
@@ -5289,21 +5251,21 @@
      "min": 9000,
      "name": "Undercity",
      "standing": 6,
-     "value": 18023
+     "value": 18123
     },
     "76": {
      "max": 21000,
      "min": 9000,
      "name": "Orgrimmar",
      "standing": 6,
-     "value": 14971
+     "value": 15015
     },
     "81": {
      "max": 21000,
      "min": 9000,
      "name": "Thunder Bluff",
      "standing": 6,
-     "value": 11732
+     "value": 11776
     },
     "87": {
      "max": -6000,
@@ -5313,14 +5275,14 @@
      "value": -23900
     }
    },
-   "repsAt": 1798876537,
-   "savedAt": 1798878212.0,
+   "repsAt": 1798879532,
+   "savedAt": 1798879765.0,
    "sheetApi": {
     "ach": "GetAchievementInfo 111",
     "currency": "C_CurrencyInfo",
     "done": "C_QuestLog.GetAllCompletedQuestIDs",
     "explored": "C_MapExplorationInfo 50",
-    "flights": "RXPGuides",
+    "flights": "ForeverDungeonJournal",
     "gear": "GetInventoryItemLink+C_TooltipInfo",
     "legacy": "renown+C_Traits",
     "lockouts": "GetSavedInstanceInfo",
@@ -5353,7 +5315,7 @@
     "sta": 147,
     "str": 35
    },
-   "statsAt": 1798878212.0,
+   "statsAt": 1798879765.0,
    "talents": {
     "active": 2,
     "free": 0,
@@ -5482,7 +5444,7 @@
      }
     ]
    },
-   "talentsAt": 1798874599.0,
+   "talentsAt": 1798878223.0,
    "trainers": {
     "Josef Gregorian": {
      "api": "classic",
@@ -5877,16 +5839,16 @@
    },
    "where": {
     "hearth": "Camp Taurajo",
-    "map": 1445,
+    "map": 1449,
     "resting": false,
-    "subzone": "The Great Sea",
-    "zone": "Dustwallow Marsh"
+    "subzone": "Marshal's Refuge",
+    "zone": "Un'Goro Crater"
    },
-   "whereAt": 1798878212.0,
-   "xp": 25347,
-   "xpAt": 1798877732,
+   "whereAt": 1798879765.0,
+   "xp": 32196,
+   "xpAt": 1798879533,
    "xpMax": 187900,
-   "xpRested": 74888
+   "xpRested": 75162
   },
   "Glas": {
    "auctions": {
@@ -6334,7 +6296,7 @@
      "rank": 5
     }
    ],
-   "profsAt": 1798878212.0,
+   "profsAt": 1798879765.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -6424,7 +6386,7 @@
     }
    },
    "repsAt": 1798131468,
-   "savedAt": 1798878212.0,
+   "savedAt": 1798879765.0,
    "sheetApi": {
     "currency": "C_CurrencyInfo",
     "gear": "GetInventoryItemLink+C_TooltipInfo",
@@ -6479,7 +6441,7 @@
   "Gadgetzan, Tanaris>Camp Mojache, Feralas": 199,
   "Gadgetzan, Tanaris>Crossroads, The Barrens": 301,
   "Gadgetzan, Tanaris>Freewind Post, Thousand Needles": 87,
-  "Gadgetzan, Tanaris>Marshal's Refuge, Un'Goro Crater": 107,
+  "Gadgetzan, Tanaris>Marshal's Refuge, Un'Goro Crater": 108,
   "Gadgetzan, Tanaris>Orgrimmar, Durotar": 350,
   "Gadgetzan, Tanaris>Ratchet, The Barrens": 331,
   "Gadgetzan, Tanaris>Shadowprey Village, Desolace": 400,
@@ -6552,6 +6514,6 @@
   "Zoram'gar Outpost, Ashenvale>Freewind Post, Thousand Needles": 412,
   "Zoram'gar Outpost, Ashenvale>Thunder Bluff, Mulgore": 410
  },
- "flight_times_at": 1798878212.0,
- "updated": "2027-01-02T08:37:25.616829+00:00"
+ "flight_times_at": 1798879765.0,
+ "updated": "2027-01-02T08:50:30.647266+00:00"
 }

@@ -99,3 +99,4 @@
 {"c": "Edgarr", "items": [{"i": 11315, "q": 1}], "key": "306304b9dd65fca5", "lvl": 56, "src": "container", "sub": "Terror Run", "t": 1798877271, "zone": "Un'Goro Crater"}
 {"c": "Edgarr", "items": [{"i": 11185, "q": 2}], "key": "0cf803bde0507ce9", "lvl": 56, "src": "container", "sub": "Golakka Hot Springs", "t": 1798877349, "zone": "Un'Goro Crater"}
 {"c": "Edgarr", "items": [{"i": 11185, "q": 2}], "key": "274bb8dcf86ed087", "lvl": 56, "src": "container", "sub": "Golakka Hot Springs", "t": 1798877359, "zone": "Un'Goro Crater"}
+{"c": "Edgarr", "items": [{"i": 8766, "q": 1}, {"i": 8952, "q": 2}, {"i": 13443, "q": 1}], "key": "901e1cdb98cf2192", "lvl": 56, "src": "container", "sub": "Marshal's Refuge", "t": 1798879738, "zone": "Un'Goro Crater"}
