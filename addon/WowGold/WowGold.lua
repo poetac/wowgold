@@ -10,7 +10,7 @@ local WG = {}
 ns.WG = WG
 _G.WowGold = WG
 
-WG.version = "0.16.3"
+WG.version = "0.16.4"
 WG.brand = "Goblin Ledger"
 local LOG_CAP = 6000
 local MAIL_SEEN_CAP = 3000

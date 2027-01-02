@@ -202,6 +202,15 @@ the kit check, a right-click on the window, the settings page's "Kit check: what
 `/gl buffs track <row>` flips one row. Saved in `WowGoldDB.ui.kitTrack`. Fear Ward is now a row solo too ("ready",
 or its cooldown).
 
+0.16.4 (owner, Jan 2, after a missed Mooncloth: "build mooncloth timer into our buff addon. Only when out of combat in
+city or something so it's not a bother"; "all the important, cool downs, such as moon cloth reminded"): **long
+cooldowns** show only while you rest (a city or an inn) and are out of combat: **Mooncloth** (its time left, yellow
+"ready" when it can be made), an Alchemy **Transmute** (they share one cooldown; the mage's Arcanite path), and the
+**Hearthstone** (only while it cools). A character sees a row only for a recipe it knows (synced recipes or saved
+cooldowns). Time left is the spell's own cooldown when the client gives it, else the ready time saved when the
+profession window was last open. Coming to rest with one ready prints one chat line ("Mooncloth is ready to make.")
+once a session, under the Town check setting. Each is a box in the picker. Dismissing a timer is for later.
+
 **Buying wagers (0.7.0, Dec 14; the real-wager scoreboard found 13 of 15 real trades bought without Place and 5 that
 paid 3g 14s over their cards' limits).** A tall **Wager** button sits above Restock while today's War Chest buys hold a
 card: it names the next one with what is left to buy and the stake ("Wager: Peacebloom x20, 2g 40s"), placed cards

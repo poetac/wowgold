@@ -55,6 +55,20 @@ K.KEEP = {
 	{ key = "motes", name = "Motes", item = 281371, itemName = "Elemental Attractor", spell = 1297774,
 		aura = "Magical Awareness", soon = 600 },
 }
+-- Profession cooldowns (owner, Jan 2, after a missed Mooncloth: "build mooncloth timer into our buff addon. Only when
+-- out of combat in city or something so it's not a bother"): a row only while you rest (a city or an inn) and are out
+-- of combat, for a recipe you know. Time left from the spell's own cooldown when the client gives it, else from the
+-- ready time the addon saved when Tailoring was last opened (char `cooldowns`).
+-- Owner, the same morning: "it would be helpful to have all the important, cool downs, such as moon cloth reminded".
+-- The long ones his characters can have: Mooncloth (the priest's Tailoring), an Alchemy transmute (every transmute
+-- shares one cooldown; the mage's Arcanite path), and the Hearthstone, which shows only while it cools (ready is the
+-- normal state, so it stays out of the compact window). Dismissing a timer is for later (owner: "that's gonna take
+-- some time and testing").
+K.TIMERS = {
+	{ key = "mooncloth", name = "Mooncloth", recipe = "Mooncloth", spell = 18560 },
+	{ key = "transmute", name = "Transmute", prefix = "Transmute: ", spell = 17187 },
+	{ key = "hearth", name = "Hearthstone", item = 6948, quietReady = true },
+}
 -- Your own spell buffs (owner, Dec 28: "reminders for inner fire touch of weakness along with fear ward"). Ranks from
 -- Forever's SpellName table (wago.tools, 1.60.1.71619); text from Wowhead Forever's tooltips: Inner Fire 10 min or 20
 -- charges; Touch of Weakness 10 min, one charge; Fear Ward 3 min on any friendly target, 3-minute cooldown, so its row
@@ -524,6 +538,13 @@ function K.Rows()
 			at = at + 1
 		end
 	end
+	-- profession cooldowns, last, only at rest and out of combat
+	if K.AtRest() then
+		for _, t in ipairs(K.TIMERS) do
+			local r = K.TimerRow(t, now)
+			if r and #out.rows < K.ROW_CAP then table.insert(out.rows, r) end
+		end
+	end
 	-- only what you chose to track (/gl buffs track)
 	local chosen = {}
 	for _, r in ipairs(out.rows) do if K.Tracked(r.slot) then table.insert(chosen, r) end end
@@ -605,6 +626,92 @@ function K.SpellRow(sp, st, now)
 	return r
 end
 
+-- In a city or an inn (the game's resting) and out of combat.
+function K.AtRest()
+	if call(g("InCombatLockdown")) or call(g("UnitAffectingCombat"), "player") then return false end
+	local r = call(g("IsResting"))
+	return r == true
+end
+
+-- The recipe of a timer this character knows (its name), or nil; an item timer: the item, when carried.
+local function knowsRecipe(t)
+	if t.item then return inBags(t.item) > 0 and t.name or nil end
+	local ch = WG.Char and WG.Char()
+	if not ch then return nil end
+	local function match(n)
+		return type(n) == "string" and (n == t.recipe or (t.prefix and n:sub(1, #t.prefix) == t.prefix))
+	end
+	for n in pairs(type(ch.cooldowns) == "table" and ch.cooldowns or {}) do if match(n) then return n end end
+	for _, list in pairs(type(ch.recipes) == "table" and ch.recipes or {}) do
+		for _, n in ipairs(type(list) == "table" and list or {}) do if match(n) then return n end end
+	end
+	return nil
+end
+K.KnowsRecipe = knowsRecipe
+
+-- "1d 4h", "3h 20m", "12 min"
+local function dhm(sec)
+	sec = math.max(0, math.floor(sec))
+	local d, h, m = math.floor(sec / 86400), math.floor(sec % 86400 / 3600), math.floor(sec % 3600 / 60)
+	if d > 0 then return d .. "d " .. h .. "h" end
+	if h > 0 then return h .. "h " .. m .. "m" end
+	return math.max(1, m) .. " min"
+end
+K.DHM = dhm
+
+function K.TimerRow(t, now)
+	local recipe = knowsRecipe(t)
+	if not recipe then return nil end
+	if t.item then
+		local left = cooldownLeft(t.item, now)
+		local r = { slot = t.key, name = t.name, timer = t, recipe = recipe, icon = W.ItemIcon(t.item) }
+		if left and left > 0 then r.state, r.left, r.text = "wait", left, dhm(left)
+		else r.state, r.text = "up", "ready" end
+		return r
+	end
+	local left
+	local CS = g("C_Spell")
+	local info = CS and CS.GetSpellCooldown and call(CS.GetSpellCooldown, t.spell)
+	if type(info) == "table" and not secret(info.startTime) and not secret(info.duration) then
+		local st0, dur = num(info.startTime), num(info.duration)
+		if st0 and dur and st0 > 0 and dur > 60 then left = st0 + dur - now end
+	end
+	if not left then
+		local ch = WG.Char()
+		local at = nil
+		for n, v in pairs(type(ch.cooldowns) == "table" and ch.cooldowns or {}) do
+			if n == t.recipe or (t.prefix and type(n) == "string" and n:sub(1, #t.prefix) == t.prefix) then
+				at = math.max(at or 0, num(v) or 0)
+			end
+		end
+		left = at and (at - time()) or 0
+	end
+	local r = { slot = t.key, name = t.name, timer = t, recipe = recipe, icon = K.SpellIcon({ ids = { t.spell } }) }
+	if left > 0 then
+		r.state, r.left, r.text = "wait", left, dhm(left)
+	else
+		r.state, r.text = "cast", "ready"
+	end
+	return r
+end
+
+-- One chat line when you come to rest with a cooldown ready (once a session per cooldown, while it stays ready), so
+-- a missed reminder is not only in a window you may have hidden. Follows the "Town check" setting.
+K.nudged = {}
+function K.RestNudge()
+	if not K.AtRest() or not WG.UI().nudges then return end
+	local now = clock()
+	for _, t in ipairs(K.TIMERS) do
+		local r = K.Tracked(t.key) and K.TimerRow(t, now)
+		if r and r.state == "cast" and not K.nudged[t.key] then
+			K.nudged[t.key] = true
+			WG:Print(t.name .. " is ready to make.")
+		elseif r and r.state == "wait" then
+			K.nudged[t.key] = nil
+		end
+	end
+end
+
 -- The camp buff on you, if any: { left, what }.
 function K.CampBuff(st, now)
 	local a
@@ -656,6 +763,9 @@ function K.Trackable()
 	for _, k in ipairs(K.KEEP) do
 		if inBags(k.item) > 0 then table.insert(out, { key = k.key, name = k.name, kind = "item", on = K.Tracked(k.key) }) end
 	end
+	for _, t in ipairs(K.TIMERS) do
+		if knowsRecipe(t) then table.insert(out, { key = t.key, name = t.name, kind = "cooldown", on = K.Tracked(t.key) }) end
+	end
 	for _, sp in ipairs(K.SPELLS[class() or ""] or {}) do
 		if K.Knows(sp.ids) then
 			table.insert(out, { key = sp.key, name = sp.auras[1], kind = "spell", on = K.Tracked(sp.key) })
@@ -703,7 +813,8 @@ function K.Picker()
 			p.boxes[i] = cb
 		end
 		cb.key = t.key
-		cb.label:SetText(t.name .. (t.kind == "spell" and W.Color(LIGHT.GRAY, " (spell)") or ""))
+		local tag = t.kind == "spell" and " (spell)" or t.kind == "cooldown" and " (cooldown, in town)" or ""
+		cb.label:SetText(t.name .. W.Color(LIGHT.GRAY, tag))
 		cb:SetChecked(t.on)
 		cb:Show()
 	end
@@ -839,6 +950,9 @@ function K.Tip(row)
 	if r.keep then
 		GameTooltip:AddLine(r.keep.itemName, 1, 1, 1)
 		GameTooltip:AddLine("In bags: " .. inBags(r.keep.item), 0.7, 0.7, 0.7)
+	elseif r.timer then
+		GameTooltip:AddLine(r.recipe or r.timer.name, 1, 1, 1)
+		GameTooltip:AddLine(r.state == "wait" and ("Ready in " .. r.text) or "Ready", 0.7, 0.7, 0.7)
 	elseif r.spell then
 		GameTooltip:AddLine(r.spell.auras[1], 1, 1, 1)
 	elseif r.line then
@@ -1008,12 +1122,17 @@ frame:SetScript("OnEvent", function(_, event, a1, a2, a3)
 		elseif event == "PLAYER_REGEN_ENABLED" then
 			K.dirty = true
 			if K.frame and K.frame:IsShown() then K.Read(); K.Draw() end
+		elseif event == "PLAYER_UPDATE_RESTING" then
+			K.dirty = true
+			if K.frame and K.frame:IsShown() then K.Tick() end
+			K.RestNudge()
 		elseif event == "PLAYER_LOGIN" then
 			K.Apply()
 		elseif event == "PLAYER_ENTERING_WORLD" then
 			K.dirty = true
 			K.Apply()
 			K.OnInstance()
+			K.RestNudge()
 		elseif event == "PLAYER_LEVEL_UP" or event == "ACTIVE_TALENT_GROUP_CHANGED" or event == "TRAIT_CONFIG_UPDATED"
 			or event == "PLAYER_TALENT_UPDATE" then
 			K.dirty = true
@@ -1027,6 +1146,6 @@ frame:SetScript("OnEvent", function(_, event, a1, a2, a3)
 end)
 for _, e in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "UNIT_AURA", "UNIT_INVENTORY_CHANGED", "BAG_UPDATE_DELAYED",
 	"BAG_UPDATE_COOLDOWN", "SPELL_UPDATE_COOLDOWN", "UNIT_SPELLCAST_SUCCEEDED", "PLAYER_REGEN_ENABLED", "PLAYER_LEVEL_UP",
-	"ACTIVE_TALENT_GROUP_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE" }) do
+	"ACTIVE_TALENT_GROUP_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE", "PLAYER_UPDATE_RESTING" }) do
 	pcall(frame.RegisterEvent, frame, e)
 end
