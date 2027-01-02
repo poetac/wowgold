@@ -56,9 +56,11 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
   `gear.yaml`, `enchanting.yaml` and `raid_ready.yaml` fixes listed in DECISIONS (Dec 25 night).
 
 ## Open pull requests (keep this list true)
-- **AH value check and quiet writ spikes** (Jan 2, `research/studies/2027-01-02-ah-value.md`): under the 24-hour veto,
+- **AH value check and quiet writ spikes** (PR 266, Jan 2, `research/studies/2027-01-02-ah-value.md`): under the 24-hour veto,
   window ends **Jan 2, 11 pm Phoenix**. Alerts only: spike alerts on goods whose whole market trades under his floor
   stay off his phone. No addon, bet or gold change.
+- **Forecast v3 live** (PR 267, Jan 2, `research/studies/2027-01-02-forecast-v3-live.md`): v3 with fallback only on
+  HARMS, on his card of Jan 2. Merges when CI is green; recheck on the Jan 12 scoring day.
 
 261 (the Dec 28 research update and the name-check fix) merged Jan 1 after its 24-hour veto passed with no objection.
 

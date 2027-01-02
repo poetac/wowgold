@@ -701,12 +701,13 @@ def score_forecasts(store, hourly: pd.DataFrame, now: datetime, daily: pd.DataFr
             by[lab] = int(by.get(lab, 0)) + n
         unscored = {"reason": "no data", "total": int(unscored.get("total", 0)) + sum(expired.values()), "by_label": by}
     if out:
+        from .store import SCORE_FIELDS
         if ns:
-            from .store import SCORE_FIELDS
             keep = SCORE_FIELDS + (V3_SCORE_FIELDS if ns == "_v3" else ())
             store.append_monthly(f"learn/scores{ns}", [{k: r[k] for k in keep if k in r} for r in out], "target")
-        else:
-            store.append_scores(out)
+        else:   # a live v3 keeps its own columns too (its calibration reads them back); other engines have none
+            keep = SCORE_FIELDS + V3_SCORE_FIELDS
+            store.append_monthly("learn/scores", [{k: r[k] for k in keep if k in r} for r in out], "target")
     st = {"until": max(hi, lo).isoformat(), "pending": sorted(still)}
     if unscored:
         st["unscored"] = unscored

@@ -441,14 +441,19 @@ forecast:
   drift_mode: legacy          # "clamped": clamp tag + market drift together to -6%..+3%/wk; drift alone never picks a target past 7 days
   best_target: legacy         # "risk_adjusted": best target by the 25th percentile, among +Nd horizons up to best_max_days and event peaks
   best_max_days: 14           # the furthest +Nd horizon "risk_adjusted" may pick (event peaks count wherever they fall)
-  model: v2                   # the owner switched it on Dec 2, 2026 (decision card); "legacy": the 12h median + daily-vol band (docs/MODEL.md "Forecast v2")
+  # v3 (owner's card, Jan 2, 2027: "v3, fallback only on HARMS"; research/studies/2027-01-02-forecast-v3-live.md): v2's median with each
+  # good's band from its own recent swings. Undo: v2 (switched on Dec 2, 2026) or "legacy" (the 12h median + daily-vol band)
+  model: v3
   cross_house: "off"          # "offset" (v2 only): add the item's gap to the other houses minus its usual gap (daily rows for daily-only houses)
   v2:                         # v2's own switches (docs/MODEL.md "Forecast v2.1"); each default is v2 as switched on Dec 2, 2026
     liquidity: sold_lo        # "sold_sure" / "mix": liquidity buckets from the certain-sale count (or its geometric mean with sold_lo)
     band_growth: tail         # on since Dec 2, 2026 (owner: "use your best judgement"); undo: legacy. "tail": past the longest fitted lag the band grows like the lags near it, at most as t^0.25
     short_shrink: "off"       # "on": up to 12 h, blend toward the last price as far as the house's own past says (median miss)
-  shadow: v3                  # "off": no shadow. v2 (while model is legacy): v2 runs too, logged and scored only (learn/forecasts_v2, learn/scores_v2); nothing shown changes but its scorecard line
+  shadow: v2                  # v2 keeps being scored beside the live v3 (undo the switch on the same record). "off": no shadow. v2 (while model is legacy): v2 runs too, logged and scored only (learn/forecasts_v2, learn/scores_v2); nothing shown changes but its scorecard line
   cost_push: {enabled: false, beta: 0.121, horizon_days: 7}
+  # the strict fallback (Dec 15, his tap) showed no change wherever the forecast did not beat it; with v3 that cost
+  # accuracy (the study above), so only a HARMS cell falls back. Undo: true
+  scorecard_fallback: harms
 research:
   weekly_auto_update: {weekday: sunday, utc_hour: 16}
   # News watcher: each research update lists new posts whose title mentions Forever and an economy word (hotfix,
