@@ -435,3 +435,53 @@ def test_a_mage_tracks_arcane_intellect_and_an_armor(wow):
     wow.execute('AURAS = { { name = "Frost Armor", spellId = 168, expirationTime = NOW + 1500 } }')
     r = rows(wow)[1]
     assert r["armor"] == ("up", "25 min") and r["intellect"] == ("take", "cast")
+
+
+def test_mooncloth_and_long_cooldowns_show_only_at_rest_out_of_combat(wow):
+    """Owner, Jan 2: "build mooncloth timer into our buff addon. Only when out of combat in city or something so it's
+    not a bother", and "all the important, cool downs, such as moon cloth reminded"."""
+    g = setup(wow)
+    wow.execute(SPELLS)
+    wow.execute("""RESTING = false; COMBAT = false
+      function IsResting() return RESTING end
+      function InCombatLockdown() return COMBAT end
+      local c = WowGold.Char()
+      c.recipes = { Tailoring = { "Bolt of Runecloth", "Mooncloth" } }
+      c.cooldowns = { Mooncloth = time() + 90000 }""")
+    assert "mooncloth" not in rows(wow)[1]                          # questing: no timer
+    g.RESTING = True
+    assert rows(wow)[1]["mooncloth"] == ("wait", "1d 1h")           # in town: the time left
+    g.COMBAT = True
+    assert "mooncloth" not in rows(wow)[1]                          # a fight in town: hidden
+    g.COMBAT = False
+    wow.execute("WowGold.Char().cooldowns.Mooncloth = time() - 60")
+    assert rows(wow)[1]["mooncloth"] == ("cast", "ready")
+    assert "transmute" not in rows(wow)[1]                          # no Alchemy on the priest
+    # the game's own spell cooldown wins over the saved time when it gives one
+    wow.execute("SPELLCD[18560] = { NOW - 100, 342000 }")
+    assert rows(wow)[1]["mooncloth"][0] == "wait"
+    wow.execute("SPELLCD[18560] = nil")
+    # the Hearthstone shows only while it cools
+    wow.execute("COUNT[6948] = 1")
+    assert rows(wow)[1]["hearth"][0] == "up"
+    wow.execute("CDS[6948] = { NOW - 600, 3600 }")
+    assert rows(wow)[1]["hearth"] == ("wait", "50 min")
+    keys = [t["key"] for t in _list(wow.eval("WowGold.KitCheck.Trackable()"))]
+    assert "mooncloth" in keys and "hearth" in keys and "transmute" not in keys
+    # compact: a ready Mooncloth shows, a ready hearth does not
+    wow.execute("WowGold.UI().kitFull = nil; CDS = {}")
+    compact = rows(wow)[1]
+    assert "mooncloth" in compact and "hearth" not in compact
+    # one chat line on coming to rest with it ready, once
+    g.PRINTED = ""
+    wow.execute("WowGold.KitCheck.RestNudge(); WowGold.KitCheck.RestNudge()")
+    assert g.PLAIN(g.PRINTED).count("Mooncloth is ready to make.") == 1
+
+
+def test_a_transmute_cooldown_for_an_alchemist(wow):
+    setup(wow)
+    wow.execute("""function IsResting() return true end
+      local c = WowGold.Char()
+      c.recipes = { Alchemy = { "Transmute: Iron to Gold", "Elixir of Fortitude" } }
+      c.cooldowns = { ["Transmute: Iron to Gold"] = time() + 7200 }""")
+    assert rows(wow)[1]["transmute"] == ("wait", "2h 0m")
