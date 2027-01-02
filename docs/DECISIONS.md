@@ -2314,3 +2314,15 @@ the 24-hour veto.
 - **Check**: the Jan 12 scoring day reruns `forecast_v3_live.py`; if v3 + HARMS is not below v2's strict setup at +1 and
   +3 days on the days after the switch, switch back.
 - **Undo**: `forecast.model: v2`, `forecast.shadow: v3`, `forecast.scorecard_fallback: true`.
+
+## 2027-01-02: a gear library of our own, every class, spec and level
+- **Asked** (owner, Jan 2): "ensure we have BiS fully accurate for each class/spec/level so we can use it at any point going
+  forward without having to scrape other databases".
+- **Built**: `library/gear/` (items with every source, stats, suffixes, sets, effects; rankings and whole loadouts for 25 builds
+  at levels 1-60; stat worths) and `wowgold bis`. Method and rebuild: `research/gear-library/README.md`.
+- **Fixed on the way**: the Dec 26 rankings gave bind-on-pickup effect pieces (Heart of Wyrmthalak, Blackhand's Breadth, Eye of
+  the Beast) no value; they are now simulated. Percent bonuses and plain-stat set bonuses count.
+- **Checked**: 7,230 of 7,242 ranked items match Wowhead's Forever tooltips in every number; 1,486 weapons match the live
+  game's tooltips; 76% of the Forever simulator's published set pieces are in our top 10 (`research/gear-library/verify-2027-01-02.md`).
+- **Not claimed**: healer and tank effects, non-stat set bonuses and raid-specific biome bonuses are listed, not scored.
+- **Undo**: revert the PR; nothing else reads the library yet.

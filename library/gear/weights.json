@@ -1,0 +1,9551 @@
+{
+"druid_balance": {
+"10": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.0007,
+"HasteRating": 0.0008,
+"HitRating": 0.0019,
+"Intellect": 0.0085,
+"MP5": 0.0085,
+"NatureDamage": 0.003,
+"SpellDamage": 0.003,
+"Spirit": 0.0038
+},
+"dps": 8.7,
+"mh": 0,
+"note": "mean of two gear mixes, 45-135 s",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.0186,
+"HasteRating": 0.0098,
+"HitRating": 0.0535,
+"Intellect": 1.6918,
+"MP5": 0.6056,
+"NatureDamage": 1.0,
+"SpellDamage": 1.0,
+"Spirit": 0.2648,
+"Stamina": 0.1
+}
+},
+"15": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.0008,
+"HasteRating": 0.0016,
+"HitRating": 0.0026,
+"Intellect": 0.0095,
+"MP5": 0.0081,
+"NatureDamage": 0.0029,
+"SpellDamage": 0.0029,
+"Spirit": 0.002
+},
+"dps": 22.9,
+"mh": 0,
+"note": "mean of two gear mixes, 45-135 s",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.0281,
+"HasteRating": 0.03,
+"HitRating": 0.0821,
+"Intellect": 1.3123,
+"MP5": 0.4369,
+"NatureDamage": 1.0,
+"SpellDamage": 1.0,
+"Spirit": 0.0885,
+"Stamina": 0.1
+}
+},
+"20": {
+"caps": {
+"HitRating": 10
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.0008,
+"HasteRating": 0.0018,
+"HitRating": 0.0027,
+"Intellect": 0.0075,
+"MP5": 0.0082,
+"NatureDamage": 0.0022,
+"SpellDamage": 0.0022,
+"Spirit": 0.0034
+},
+"dps": 34.6,
+"mh": 0,
+"note": "mean of two gear mixes, 45-135 s",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.0371,
+"HasteRating": 0.0508,
+"HitRating": 0.1173,
+"Intellect": 0.8959,
+"MP5": 0.5855,
+"NatureDamage": 1.0,
+"SpellDamage": 1.0,
+"Spirit": 0.1566,
+"Stamina": 0.1
+}
+},
+"25": {
+"caps": {
+"HitRating": 10
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.001,
+"HasteRating": 0.0027,
+"HitRating": 0.0036,
+"Intellect": 0.0082,
+"MP5": 0.0089,
+"NatureDamage": 0.0013,
+"SpellDamage": 0.0013,
+"Spirit": 0.002
+},
+"dps": 55.9,
+"mh": 0,
+"note": "mean of two gear mixes, 45-135 s",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.0501,
+"HasteRating": 0.1061,
+"HitRating": 0.1519,
+"Intellect": 0.6013,
+"MP5": 0.3974,
+"NatureDamage": 1.0,
+"SpellDamage": 1.0,
+"Spirit": 0.063,
+"Stamina": 0.1
+}
+},
+"30": {
+"caps": {
+"HitRating": 10
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.0026,
+"HasteRating": 0.0047,
+"HitRating": 0.0059,
+"Intellect": 0.0106,
+"MP5": 0.0132,
+"NatureDamage": 0.0021,
+"SpellDamage": 0.0021,
+"Spirit": 0.0019
+},
+"dps": 73.1,
+"mh": 0,
+"note": "mean of two gear mixes, 45-135 s",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.1306,
+"HasteRating": 0.1213,
+"HitRating": 0.2085,
+"Intellect": 0.964,
+"MP5": 0.5922,
+"NatureDamage": 1.0,
+"SpellDamage": 1.0,
+"Spirit": 0.0511,
+"Stamina": 0.1
+}
+},
+"35": {
+"caps": {
+"HitRating": 10
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.0037,
+"HasteRating": 0.0089,
+"HitRating": 0.0096,
+"Intellect": 0.011,
+"MP5": 0.0126,
+"NatureDamage": 0.0017,
+"SpellDamage": 0.0017,
+"Spirit": 0.0028
+},
+"dps": 108.8,
+"mh": 0,
+"note": "mean of two gear mixes, 45-135 s",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.139,
+"HasteRating": 0.1188,
+"HitRating": 0.2578,
+"Intellect": 0.7556,
+"MP5": 0.4906,
+"NatureDamage": 1.0,
+"SpellDamage": 1.0,
+"Spirit": 0.0784,
+"Stamina": 0.1
+}
+},
+"40": {
+"caps": {
+"HitRating": 10
+},
+"ci": {
+"ArcaneDamage": 0.0004,
+"CritRating": 0.0042,
+"HasteRating": 0.011,
+"HitRating": 0.0122,
+"Intellect": 0.0137,
+"MP5": 0.0158,
+"NatureDamage": 0.0019,
+"SpellDamage": 0.0023,
+"Spirit": 0.0019
+},
+"dps": 148.1,
+"mh": 0,
+"note": "mean of two gear mixes, 45-135 s",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0876,
+"CritRating": 0.1702,
+"HasteRating": 0.123,
+"HitRating": 0.3156,
+"Intellect": 1.1145,
+"MP5": 0.7012,
+"NatureDamage": 0.9124,
+"SpellDamage": 1.0,
+"Spirit": 0.0261,
+"Stamina": 0.1
+}
+},
+"45": {
+"caps": {
+"HitRating": 10
+},
+"ci": {
+"ArcaneDamage": 0.0004,
+"CritRating": 0.0044,
+"HasteRating": 0.0116,
+"HitRating": 0.0123,
+"Intellect": 0.011,
+"MP5": 0.0105,
+"NatureDamage": 0.001,
+"SpellDamage": 0.0012,
+"Spirit": 0.0019
+},
+"dps": 180.0,
+"mh": 0,
+"note": "mean of two gear mixes, 45-135 s",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0983,
+"CritRating": 0.1884,
+"HasteRating": 0.2089,
+"HitRating": 0.3388,
+"Intellect": 0.5541,
+"MP5": 0.3123,
+"NatureDamage": 0.9017,
+"SpellDamage": 1.0,
+"Spirit": 0.0331,
+"Stamina": 0.1
+}
+},
+"50": {
+"caps": {
+"HitRating": 10
+},
+"ci": {
+"ArcaneDamage": 0.0004,
+"CritRating": 0.0054,
+"HasteRating": 0.0138,
+"HitRating": 0.0148,
+"Intellect": 0.0146,
+"MP5": 0.0141,
+"NatureDamage": 0.0017,
+"SpellDamage": 0.002,
+"Spirit": 0.0017
+},
+"dps": 216.6,
+"mh": 0,
+"note": "mean of two gear mixes, 45-135 s",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0907,
+"CritRating": 0.2191,
+"HasteRating": 0.174,
+"HitRating": 0.3871,
+"Intellect": 1.0126,
+"MP5": 0.5642,
+"NatureDamage": 0.9093,
+"SpellDamage": 1.0,
+"Spirit": 0.0182,
+"Stamina": 0.1
+}
+},
+"55": {
+"caps": {
+"HitRating": 10
+},
+"ci": {
+"ArcaneDamage": 0.0004,
+"CritRating": 0.0058,
+"HasteRating": 0.0154,
+"HitRating": 0.0165,
+"Intellect": 0.012,
+"MP5": 0.0145,
+"NatureDamage": 0.0009,
+"SpellDamage": 0.0009,
+"Spirit": 0.0069
+},
+"dps": 276.4,
+"mh": 0,
+"note": "mean of two gear mixes, 45-135 s",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0992,
+"CritRating": 0.2561,
+"HasteRating": 0.2808,
+"HitRating": 0.462,
+"Intellect": 0.5244,
+"MP5": 0.623,
+"NatureDamage": 0.9008,
+"SpellDamage": 1.0,
+"Spirit": 0.2046,
+"Stamina": 0.1
+}
+},
+"60": {
+"caps": {
+"HitRating": 130
+},
+"ci": {},
+"dps": 200.2,
+"mh": 0.0,
+"note": "published weights ui/specs/druid/balance/presets.ts; Stamina tie-break added",
+"oh": 0,
+"ranged": 0,
+"src": "preset",
+"w": {
+"ArcaneDamage": 0.62,
+"CritRating": 0.72,
+"HasteRating": 1.0,
+"HitRating": 1.15,
+"Intellect": 0.23,
+"MP5": 0.08,
+"NatureDamage": 0.38,
+"SpellDamage": 1.0,
+"Spirit": 0.02,
+"Stamina": 0.1
+}
+}
+},
+"druid_bear": {
+"10": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0029,
+"Armor": 0.0002,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.0002,
+"CritRating": 0.001,
+"DefenseRating": 0.0016,
+"DodgeRating": 0.0015,
+"ExpertiseRating": 0.0026,
+"HasteRating": 0.0014,
+"HitRating": 0.0019,
+"Stamina": 0.0,
+"Strength": 0.0004
+},
+"dps": 11.7,
+"mh": 1.708,
+"note": "three dungeon mobs; score = 0.33 threat, 0.36 damage taken, 0.31 health, by percent; run on a private build, see druid_patch",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.1432,
+"Armor": 0.0508,
+"ArmorPenetration": 0.0186,
+"AttackPower": 0.122,
+"BonusArmor": 0.0508,
+"CritRating": 0.0252,
+"DefenseRating": 0.0413,
+"DodgeRating": 0.0284,
+"ExpertiseRating": 0.0747,
+"FeralAttackPower": 0.122,
+"HasteRating": 0.0272,
+"HitRating": 0.0364,
+"Stamina": 1.0,
+"Strength": 0.244
+}
+},
+"15": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0059,
+"Armor": 0.0003,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0003,
+"CritRating": 0.0019,
+"DefenseRating": 0.0038,
+"DodgeRating": 0.0037,
+"ExpertiseRating": 0.0046,
+"HasteRating": 0.0035,
+"HitRating": 0.0033,
+"Stamina": 0.0,
+"Strength": 0.0006
+},
+"dps": 16.2,
+"mh": 2.417,
+"note": "three dungeon mobs; score = 0.33 threat, 0.36 damage taken, 0.31 health, by percent; run on a private build, see druid_patch",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.2594,
+"Armor": 0.0894,
+"ArmorPenetration": 0.0265,
+"AttackPower": 0.1727,
+"BonusArmor": 0.0894,
+"CritRating": 0.0429,
+"DefenseRating": 0.1014,
+"DodgeRating": 0.0717,
+"ExpertiseRating": 0.1386,
+"FeralAttackPower": 0.1727,
+"HasteRating": 0.0457,
+"HitRating": 0.0673,
+"Stamina": 1.0,
+"Strength": 0.3453
+}
+},
+"20": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.011,
+"Armor": 0.0003,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0003,
+"CritRating": 0.0039,
+"DefenseRating": 0.0081,
+"DodgeRating": 0.0078,
+"ExpertiseRating": 0.0117,
+"HasteRating": 0.0073,
+"HitRating": 0.0089,
+"Stamina": 0.0,
+"Strength": 0.0007
+},
+"dps": 34.5,
+"mh": 1.39,
+"note": "three dungeon mobs; score = 0.33 threat, 0.36 damage taken, 0.31 health, by percent",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.3833,
+"Armor": 0.1066,
+"ArmorPenetration": 0.0368,
+"AttackPower": 0.2061,
+"BonusArmor": 0.1066,
+"CritRating": 0.1118,
+"DefenseRating": 0.4761,
+"DodgeRating": 0.0977,
+"ExpertiseRating": 0.3746,
+"FeralAttackPower": 0.2061,
+"HasteRating": 0.0533,
+"HitRating": 0.1788,
+"Stamina": 1.0,
+"Strength": 0.4123
+}
+},
+"25": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0186,
+"Armor": 0.0003,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0004,
+"CritRating": 0.0063,
+"DefenseRating": 0.0145,
+"DodgeRating": 0.014,
+"ExpertiseRating": 0.0208,
+"HasteRating": 0.0074,
+"HitRating": 0.0156,
+"Stamina": 0.0,
+"Strength": 0.0008
+},
+"dps": 52.9,
+"mh": 2.122,
+"note": "three dungeon mobs; score = 0.33 threat, 0.36 damage taken, 0.31 health, by percent",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.492,
+"Armor": 0.1232,
+"ArmorPenetration": 0.0375,
+"AttackPower": 0.2242,
+"BonusArmor": 0.1232,
+"CritRating": 0.1516,
+"DefenseRating": 0.6045,
+"DodgeRating": 0.1484,
+"ExpertiseRating": 0.4928,
+"FeralAttackPower": 0.2242,
+"HasteRating": 0.0699,
+"HitRating": 0.242,
+"Stamina": 1.0,
+"Strength": 0.4483
+}
+},
+"30": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0244,
+"Armor": 0.0002,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0004,
+"CritRating": 0.0128,
+"DefenseRating": 0.0184,
+"DodgeRating": 0.0182,
+"ExpertiseRating": 0.0266,
+"HasteRating": 0.0099,
+"HitRating": 0.0213,
+"Stamina": 0.0,
+"Strength": 0.0008
+},
+"dps": 69.3,
+"mh": 2.026,
+"note": "three dungeon mobs; score = 0.33 threat, 0.36 damage taken, 0.31 health, by percent",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.5909,
+"Armor": 0.1236,
+"ArmorPenetration": 0.0401,
+"AttackPower": 0.2193,
+"BonusArmor": 0.1236,
+"CritRating": 0.2544,
+"DefenseRating": 0.6443,
+"DodgeRating": 0.1747,
+"ExpertiseRating": 0.6165,
+"FeralAttackPower": 0.2193,
+"HasteRating": 0.0867,
+"HitRating": 0.3205,
+"Stamina": 1.0,
+"Strength": 0.4385
+}
+},
+"35": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0285,
+"Armor": 0.0002,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0004,
+"CritRating": 0.0148,
+"DefenseRating": 0.0231,
+"DodgeRating": 0.0219,
+"ExpertiseRating": 0.0316,
+"HasteRating": 0.0122,
+"HitRating": 0.0254,
+"Stamina": 0.0,
+"Strength": 0.0007
+},
+"dps": 103.6,
+"mh": 1.59,
+"note": "three dungeon mobs; score = 0.33 threat, 0.36 damage taken, 0.31 health, by percent",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.6911,
+"Armor": 0.1276,
+"ArmorPenetration": 0.0412,
+"AttackPower": 0.1929,
+"BonusArmor": 0.1276,
+"CritRating": 0.2843,
+"DefenseRating": 0.7549,
+"DodgeRating": 0.2715,
+"ExpertiseRating": 0.7624,
+"FeralAttackPower": 0.1929,
+"HasteRating": 0.1023,
+"HitRating": 0.3603,
+"Stamina": 1.0,
+"Strength": 0.3858
+}
+},
+"40": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.03,
+"Armor": 0.0003,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0004,
+"CritRating": 0.0147,
+"DefenseRating": 0.0281,
+"DodgeRating": 0.0253,
+"ExpertiseRating": 0.0327,
+"HasteRating": 0.0137,
+"HitRating": 0.026,
+"Stamina": 0.0,
+"Strength": 0.0007
+},
+"dps": 113.2,
+"mh": 2.318,
+"note": "three dungeon mobs; score = 0.33 threat, 0.36 damage taken, 0.31 health, by percent",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.7332,
+"Armor": 0.1839,
+"ArmorPenetration": 0.0396,
+"AttackPower": 0.2206,
+"BonusArmor": 0.1839,
+"CritRating": 0.2502,
+"DefenseRating": 1.1014,
+"DodgeRating": 0.4721,
+"ExpertiseRating": 0.742,
+"FeralAttackPower": 0.2206,
+"HasteRating": 0.0948,
+"HitRating": 0.3615,
+"Stamina": 1.0,
+"Strength": 0.4413
+}
+},
+"45": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0333,
+"Armor": 0.0003,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0003,
+"CritRating": 0.0173,
+"DefenseRating": 0.032,
+"DodgeRating": 0.0288,
+"ExpertiseRating": 0.039,
+"HasteRating": 0.0161,
+"HitRating": 0.0315,
+"Stamina": 0.0,
+"Strength": 0.0006
+},
+"dps": 138.4,
+"mh": 1.898,
+"note": "three dungeon mobs; score = 0.33 threat, 0.36 damage taken, 0.31 health, by percent",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.7581,
+"Armor": 0.1807,
+"ArmorPenetration": 0.0352,
+"AttackPower": 0.1799,
+"BonusArmor": 0.1807,
+"CritRating": 0.3095,
+"DefenseRating": 1.1343,
+"DodgeRating": 0.5052,
+"ExpertiseRating": 0.8395,
+"FeralAttackPower": 0.1799,
+"HasteRating": 0.1087,
+"HitRating": 0.4154,
+"Stamina": 1.0,
+"Strength": 0.3598
+}
+},
+"50": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0368,
+"Armor": 0.0003,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0003,
+"CritRating": 0.0201,
+"DefenseRating": 0.0371,
+"DodgeRating": 0.033,
+"ExpertiseRating": 0.0435,
+"HasteRating": 0.0183,
+"HitRating": 0.0356,
+"Stamina": 0.0,
+"Strength": 0.0007
+},
+"dps": 156.1,
+"mh": 2.131,
+"note": "three dungeon mobs; score = 0.33 threat, 0.36 damage taken, 0.31 health, by percent",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.7736,
+"Armor": 0.1981,
+"ArmorPenetration": 0.0366,
+"AttackPower": 0.1995,
+"BonusArmor": 0.1981,
+"CritRating": 0.356,
+"DefenseRating": 1.2662,
+"DodgeRating": 0.5762,
+"ExpertiseRating": 0.9192,
+"FeralAttackPower": 0.1995,
+"HasteRating": 0.13,
+"HitRating": 0.4825,
+"Stamina": 1.0,
+"Strength": 0.3991
+}
+},
+"55": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0436,
+"Armor": 0.0003,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0003,
+"CritRating": 0.0247,
+"DefenseRating": 0.0442,
+"DodgeRating": 0.0394,
+"ExpertiseRating": 0.0551,
+"HasteRating": 0.0227,
+"HitRating": 0.0442,
+"Stamina": 0.0,
+"Strength": 0.0006
+},
+"dps": 205.7,
+"mh": 2.034,
+"note": "three dungeon mobs; score = 0.33 threat, 0.36 damage taken, 0.31 health, by percent",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.82,
+"Armor": 0.2032,
+"ArmorPenetration": 0.0401,
+"AttackPower": 0.1898,
+"BonusArmor": 0.2032,
+"CritRating": 0.4178,
+"DefenseRating": 1.3967,
+"DodgeRating": 0.6577,
+"ExpertiseRating": 1.2181,
+"FeralAttackPower": 0.1898,
+"HasteRating": 0.1621,
+"HitRating": 0.633,
+"Stamina": 1.0,
+"Strength": 0.3796
+}
+},
+"60": {
+"caps": {
+"ExpertiseRating": 65,
+"HitRating": 80
+},
+"ci": {},
+"dps": 168.4,
+"mh": 2.632,
+"note": "published weights ui/specs/druid/feralbear/ep.ts",
+"oh": 0,
+"ranged": 0,
+"src": "preset",
+"w": {
+"Agility": 0.3961,
+"Armor": 0.182,
+"ArmorNoMods": 0.0396,
+"ArmorPenetration": 0.0658,
+"AttackPower": 0.188,
+"BonusArmor": 0.182,
+"CritRating": 0.3107,
+"DefenseRating": 1.6844,
+"DodgeRating": 0.2004,
+"ExpertiseRating": 1.9351,
+"FeralAttackPower": 0.188,
+"HP5": 0.0472,
+"HasteRating": 0.1343,
+"Health": 0.0469,
+"HitRating": 0.6604,
+"Intellect": 0.0009,
+"PhysicalDamage": 0.9426,
+"Stamina": 1.0,
+"Strength": 0.4136
+}
+}
+},
+"druid_cat": {
+"10": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0062,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0007,
+"CritRating": 0.0035,
+"ExpertiseRating": 0.0096,
+"HasteRating": 0.0042,
+"HitRating": 0.0071,
+"Strength": 0.0015
+},
+"dps": 11.3,
+"mh": 7.0,
+"note": "bear: no Cat Form yet; run on a private build, see druid_patch",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.2231,
+"ArmorPenetration": 0.0725,
+"AttackPower": 0.5,
+"CritRating": 0.1017,
+"ExpertiseRating": 0.3126,
+"FeralAttackPower": 0.5,
+"HasteRating": 0.1168,
+"HitRating": 0.1594,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"15": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0081,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0008,
+"CritRating": 0.0047,
+"ExpertiseRating": 0.0125,
+"HasteRating": 0.0064,
+"HitRating": 0.0089,
+"Strength": 0.0015
+},
+"dps": 16.7,
+"mh": 7.0,
+"note": "bear: no Cat Form yet; run on a private build, see druid_patch",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.2571,
+"ArmorPenetration": 0.0785,
+"AttackPower": 0.5,
+"CritRating": 0.137,
+"ExpertiseRating": 0.4449,
+"FeralAttackPower": 0.5,
+"HasteRating": 0.1598,
+"HitRating": 0.2136,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"20": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0058,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0004,
+"CritRating": 0.0038,
+"ExpertiseRating": 0.0117,
+"HasteRating": 0.0102,
+"HitRating": 0.0087,
+"Strength": 0.0008
+},
+"dps": 45.7,
+"mh": 5.981,
+"note": "cat, solo, Claw (the mob faces you)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.8427,
+"ArmorPenetration": 0.0778,
+"AttackPower": 0.5,
+"CritRating": 0.2139,
+"ExpertiseRating": 0.4255,
+"FeralAttackPower": 0.5,
+"HasteRating": 0.1137,
+"HitRating": 0.2267,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"25": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0051,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0004,
+"CritRating": 0.0036,
+"ExpertiseRating": 0.0115,
+"HasteRating": 0.0107,
+"HitRating": 0.0085,
+"Strength": 0.0007
+},
+"dps": 71.5,
+"mh": 4.229,
+"note": "cat, solo, Claw (the mob faces you)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.8291,
+"ArmorPenetration": 0.0557,
+"AttackPower": 0.5,
+"CritRating": 0.2278,
+"ExpertiseRating": 0.3958,
+"FeralAttackPower": 0.5,
+"HasteRating": 0.1164,
+"HitRating": 0.1969,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"30": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.009,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0004,
+"CritRating": 0.0068,
+"ExpertiseRating": 0.0173,
+"HasteRating": 0.0162,
+"HitRating": 0.0126,
+"Strength": 0.0008
+},
+"dps": 98.0,
+"mh": 4.167,
+"note": "cat, solo, Claw (the mob faces you)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.9161,
+"ArmorPenetration": 0.062,
+"AttackPower": 0.5,
+"CritRating": 0.3363,
+"ExpertiseRating": 0.5402,
+"FeralAttackPower": 0.5,
+"HasteRating": 0.1583,
+"HitRating": 0.2691,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"35": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0107,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0004,
+"CritRating": 0.0085,
+"ExpertiseRating": 0.0216,
+"HasteRating": 0.0213,
+"HitRating": 0.0157,
+"Strength": 0.0008
+},
+"dps": 122.0,
+"mh": 4.066,
+"note": "cat, solo, Claw (the mob faces you)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.9613,
+"ArmorPenetration": 0.061,
+"AttackPower": 0.5,
+"CritRating": 0.4016,
+"ExpertiseRating": 0.5834,
+"FeralAttackPower": 0.5,
+"HasteRating": 0.1796,
+"HitRating": 0.2843,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"40": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0134,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0004,
+"CritRating": 0.0113,
+"ExpertiseRating": 0.028,
+"HasteRating": 0.0165,
+"HitRating": 0.0209,
+"Intellect": 0.0288,
+"MP5": 0.0136,
+"Spirit": 0.0215,
+"Strength": 0.0008
+},
+"dps": 168.5,
+"mh": 3.765,
+"note": "cat, solo, Claw (the mob faces you)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.0265,
+"ArmorPenetration": 0.0607,
+"AttackPower": 0.5,
+"CritRating": 0.5255,
+"ExpertiseRating": 0.6931,
+"FeralAttackPower": 0.5,
+"HasteRating": 0.18,
+"HitRating": 0.3159,
+"Intellect": 0.3905,
+"MP5": 0.1386,
+"Spirit": 0.0146,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"45": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0144,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0004,
+"CritRating": 0.0124,
+"ExpertiseRating": 0.0296,
+"HasteRating": 0.0172,
+"HitRating": 0.0227,
+"Intellect": 0.0282,
+"MP5": 0.0196,
+"Spirit": 0.0161,
+"Strength": 0.0008
+},
+"dps": 198.0,
+"mh": 3.327,
+"note": "cat, solo, Claw (the mob faces you)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.9915,
+"ArmorPenetration": 0.0499,
+"AttackPower": 0.4545,
+"CritRating": 0.5809,
+"ExpertiseRating": 0.6966,
+"FeralAttackPower": 0.4545,
+"HasteRating": 0.174,
+"HitRating": 0.34,
+"Intellect": 0.624,
+"MP5": 0.4051,
+"Spirit": 0.1906,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"50": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0152,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0004,
+"CritRating": 0.0144,
+"ExpertiseRating": 0.0353,
+"HasteRating": 0.021,
+"HitRating": 0.0273,
+"Intellect": 0.0269,
+"MP5": 0.0223,
+"Spirit": 0.0174,
+"Strength": 0.0008
+},
+"dps": 240.9,
+"mh": 3.328,
+"note": "cat, solo, Claw (the mob faces you)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.9743,
+"ArmorPenetration": 0.0544,
+"AttackPower": 0.4545,
+"CritRating": 0.639,
+"ExpertiseRating": 0.8127,
+"FeralAttackPower": 0.4545,
+"HasteRating": 0.1734,
+"HitRating": 0.4166,
+"Intellect": 0.7822,
+"MP5": 0.3494,
+"Spirit": 0.1452,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"55": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0179,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0004,
+"CritRating": 0.0167,
+"ExpertiseRating": 0.0385,
+"HasteRating": 0.0231,
+"HitRating": 0.0297,
+"Intellect": 0.0258,
+"MP5": 0.0215,
+"Spirit": 0.0171,
+"Strength": 0.0008
+},
+"dps": 290.8,
+"mh": 3.197,
+"note": "cat, solo, Claw (the mob faces you)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.0452,
+"ArmorPenetration": 0.0496,
+"AttackPower": 0.4545,
+"CritRating": 0.7492,
+"ExpertiseRating": 0.8524,
+"FeralAttackPower": 0.4545,
+"HasteRating": 0.1717,
+"HitRating": 0.4469,
+"Intellect": 0.7382,
+"MP5": 0.3454,
+"Spirit": 0.1311,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"60": {
+"caps": {
+"ExpertiseRating": 65,
+"HitRating": 60
+},
+"ci": {},
+"dps": 340.9,
+"mh": 3.628,
+"note": "published weights ui/specs/druid/feral_ep.ts; Stamina tie-break added",
+"oh": 0,
+"ranged": 0,
+"src": "preset",
+"w": {
+"Agility": 1.1333,
+"ArmorPenetration": 0.1381,
+"AttackPower": 0.4096,
+"CritRating": 0.8872,
+"ExpertiseRating": 0.9199,
+"FeralAttackPower": 0.4096,
+"HasteRating": 0.3464,
+"HitRating": 0.9621,
+"Intellect": 0.0857,
+"MP5": 0.12,
+"PhysicalDamage": 3.1518,
+"Spirit": 0.0358,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+}
+},
+"druid_resto": {
+"10": {
+"caps": {},
+"ci": {},
+"dps": 11.8,
+"mh": 0,
+"note": "dps is healing a second over 150 s; half what the mana pays for, half full speed (46 a second)",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"CritRating": 0.0646,
+"HasteRating": 0.1081,
+"HealingPower": 1.0,
+"Intellect": 1.4193,
+"MP5": 2.5981,
+"SpellDamage": 0,
+"Spirit": 1.1939,
+"Stamina": 0.1
+}
+},
+"15": {
+"caps": {},
+"ci": {},
+"dps": 24.3,
+"mh": 0,
+"note": "dps is healing a second over 150 s; half what the mana pays for, half full speed (77 a second)",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"CritRating": 0.0942,
+"HasteRating": 0.1519,
+"HealingPower": 1.0,
+"Intellect": 1.2197,
+"MP5": 2.0301,
+"SpellDamage": 0,
+"Spirit": 0.7284,
+"Stamina": 0.1
+}
+},
+"20": {
+"caps": {},
+"ci": {},
+"dps": 45.8,
+"mh": 0,
+"note": "dps is healing a second over 150 s; half what the mana pays for, half full speed (130 a second)",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"CritRating": 0.139,
+"HasteRating": 0.2154,
+"HealingPower": 1.0,
+"Intellect": 1.2357,
+"MP5": 2.043,
+"SpellDamage": 0,
+"Spirit": 0.803,
+"Stamina": 0.1
+}
+},
+"25": {
+"caps": {},
+"ci": {},
+"dps": 67.0,
+"mh": 0,
+"note": "dps is healing a second over 150 s; half what the mana pays for, half full speed (164 a second)",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"CritRating": 0.1743,
+"HasteRating": 0.2526,
+"HealingPower": 1.0,
+"Intellect": 1.3237,
+"MP5": 2.1968,
+"SpellDamage": 0,
+"Spirit": 0.8748,
+"Stamina": 0.1
+}
+},
+"30": {
+"caps": {},
+"ci": {},
+"dps": 97.3,
+"mh": 0,
+"note": "dps is healing a second over 150 s; half what the mana pays for, half full speed (238 a second)",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"CritRating": 0.2015,
+"HasteRating": 0.2573,
+"HealingPower": 1.0,
+"Intellect": 1.1992,
+"MP5": 1.925,
+"SpellDamage": 0,
+"Spirit": 1.7033,
+"Stamina": 0.1
+}
+},
+"35": {
+"caps": {},
+"ci": {},
+"dps": 123.8,
+"mh": 0,
+"note": "dps is healing a second over 150 s; half what the mana pays for, half full speed (304 a second)",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"CritRating": 0.2456,
+"HasteRating": 0.3367,
+"HealingPower": 1.0,
+"Intellect": 1.1698,
+"MP5": 1.9205,
+"SpellDamage": 0,
+"Spirit": 1.8305,
+"Stamina": 0.1
+}
+},
+"40": {
+"caps": {},
+"ci": {},
+"dps": 192.4,
+"mh": 0,
+"note": "dps is healing a second over 150 s; half what the mana pays for, half full speed (418 a second)",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"CritRating": 0.2595,
+"HasteRating": 0.3354,
+"HealingPower": 1.0,
+"Intellect": 0.8591,
+"MP5": 2.1055,
+"SpellDamage": 0,
+"Spirit": 1.9572,
+"Stamina": 0.1
+}
+},
+"45": {
+"caps": {},
+"ci": {},
+"dps": 238.4,
+"mh": 0,
+"note": "dps is healing a second over 150 s; half what the mana pays for, half full speed (519 a second)",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"CritRating": 0.309,
+"HasteRating": 0.4103,
+"HealingPower": 1.0,
+"Intellect": 0.9388,
+"MP5": 2.3122,
+"SpellDamage": 0,
+"Spirit": 2.0502,
+"Stamina": 0.1
+}
+},
+"50": {
+"caps": {},
+"ci": {},
+"dps": 289.3,
+"mh": 0,
+"note": "dps is healing a second over 150 s; half what the mana pays for, half full speed (664 a second)",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"CritRating": 0.3752,
+"HasteRating": 0.5093,
+"HealingPower": 1.0,
+"Intellect": 1.0007,
+"MP5": 2.4678,
+"SpellDamage": 0,
+"Spirit": 2.0829,
+"Stamina": 0.1
+}
+},
+"55": {
+"caps": {},
+"ci": {},
+"dps": 395.7,
+"mh": 0,
+"note": "dps is healing a second over 150 s; half what the mana pays for, half full speed (830 a second)",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"CritRating": 0.4058,
+"HasteRating": 0.4697,
+"HealingPower": 1.0,
+"Intellect": 0.9381,
+"MP5": 2.3018,
+"SpellDamage": 0,
+"Spirit": 1.7803,
+"Stamina": 0.1
+}
+},
+"60": {
+"caps": {},
+"ci": {},
+"dps": 441.9,
+"mh": 0,
+"note": "dps is healing a second over 150 s; half what the mana pays for, half full speed (1080 a second)",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"CritRating": 0.5111,
+"HasteRating": 0.5622,
+"HealingPower": 1.0,
+"Intellect": 1.1268,
+"MP5": 2.7684,
+"SpellDamage": 0,
+"Spirit": 2.0675,
+"Stamina": 0.1
+}
+}
+},
+"hunter_melee": {
+"30": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 25
+},
+"ci": {
+"Agility": 0.0077,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0009,
+"CritRating": 0.0084,
+"ExpertiseRating": 0.0195,
+"HasteRating": 0.0311,
+"HitRating": 0.021,
+"Intellect": 0.0049,
+"MP5": 0.0029,
+"RangedAttackPower": 0.0001,
+"Spirit": 0.0018,
+"Strength": 0.0009
+},
+"dps": 112.1,
+"mh": 5.227,
+"note": "Stamina is a fixed tie-break, not measured. Intellect, Spirit and MP5 are the mean of 0.5 x and 2 x level Intellect on the gear. The hit cap is for special attacks (Surefooted gives 3%); dual-wield white swings still gain past it, at less. mana_at: their weights at 0.5 x and 2 x level gear Intellect.",
+"oh": 2.684,
+"ranged": 0.0,
+"src": "sim",
+"w": {
+"Agility": 1.0,
+"ArmorPenetration": 0.0807,
+"AttackPower": 0.5927,
+"CritRating": 0.4964,
+"ExpertiseRating": 0.6991,
+"HasteRating": 0.3953,
+"HitRating": 0.7732,
+"Intellect": 0.1207,
+"MP5": 0.0394,
+"RangedAttackPower": 0.066,
+"Spirit": 0.0117,
+"Stamina": 0.1,
+"Strength": 0.5927
+}
+},
+"35": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 25
+},
+"ci": {
+"Agility": 0.0085,
+"ArmorPenetration": 0.0002,
+"AttackPower": 0.0011,
+"CritRating": 0.0099,
+"ExpertiseRating": 0.0293,
+"HasteRating": 0.0399,
+"HitRating": 0.0304,
+"Intellect": 0.011,
+"MP5": 0.0073,
+"RangedAttackPower": 0.0001,
+"Spirit": 0.0037,
+"Strength": 0.0011
+},
+"dps": 149.2,
+"mh": 5.804,
+"note": "Stamina is a fixed tie-break, not measured. Intellect, Spirit and MP5 are the mean of 0.5 x and 2 x level Intellect on the gear. The hit cap is for special attacks (Surefooted gives 3%); dual-wield white swings still gain past it, at less. mana_at: their weights at 0.5 x and 2 x level gear Intellect.",
+"oh": 2.438,
+"ranged": 0.0,
+"src": "sim",
+"w": {
+"Agility": 1.0,
+"ArmorPenetration": 0.0879,
+"AttackPower": 0.5865,
+"CritRating": 0.5999,
+"ExpertiseRating": 0.7991,
+"HasteRating": 0.4705,
+"HitRating": 0.8851,
+"Intellect": 0.3522,
+"MP5": 0.131,
+"RangedAttackPower": 0.0678,
+"Spirit": 0.0234,
+"Stamina": 0.1,
+"Strength": 0.5865
+}
+},
+"40": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 25
+},
+"ci": {
+"Agility": 0.0067,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0008,
+"CritRating": 0.0088,
+"ExpertiseRating": 0.0283,
+"HasteRating": 0.0348,
+"HitRating": 0.0318,
+"Intellect": 0.0122,
+"MP5": 0.009,
+"RangedAttackPower": 0.0001,
+"Spirit": 0.0035,
+"Strength": 0.0008
+},
+"dps": 177.5,
+"mh": 5.002,
+"note": "Stamina is a fixed tie-break, not measured. Intellect, Spirit and MP5 are the mean of 0.5 x and 2 x level Intellect on the gear. The hit cap is for special attacks (Surefooted gives 3%); dual-wield white swings still gain past it, at less. mana_at: their weights at 0.5 x and 2 x level gear Intellect.",
+"oh": 2.635,
+"ranged": 0.0,
+"src": "sim",
+"w": {
+"Agility": 1.0,
+"ArmorPenetration": 0.0776,
+"AttackPower": 0.5829,
+"CritRating": 0.6818,
+"ExpertiseRating": 0.9696,
+"HasteRating": 0.6293,
+"HitRating": 1.1161,
+"Intellect": 0.4077,
+"MP5": 0.1891,
+"RangedAttackPower": 0.0747,
+"Spirit": 0.0166,
+"Stamina": 0.1,
+"Strength": 0.5829
+}
+},
+"45": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 25
+},
+"ci": {
+"Agility": 0.0088,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0011,
+"CritRating": 0.0119,
+"ExpertiseRating": 0.0388,
+"HasteRating": 0.0543,
+"HitRating": 0.0411,
+"Intellect": 0.0144,
+"MP5": 0.0101,
+"RangedAttackPower": 0.0001,
+"Spirit": 0.0048,
+"Strength": 0.0011
+},
+"dps": 199.7,
+"mh": 5.058,
+"note": "Stamina is a fixed tie-break, not measured. Intellect, Spirit and MP5 are the mean of 0.5 x and 2 x level Intellect on the gear. The hit cap is for special attacks (Surefooted gives 3%); dual-wield white swings still gain past it, at less. mana_at: their weights at 0.5 x and 2 x level gear Intellect.",
+"oh": 2.49,
+"ranged": 0.0,
+"src": "sim",
+"w": {
+"Agility": 1.0,
+"ArmorPenetration": 0.0769,
+"AttackPower": 0.5727,
+"CritRating": 0.8001,
+"ExpertiseRating": 1.217,
+"HasteRating": 0.7497,
+"HitRating": 1.3527,
+"Intellect": 0.4639,
+"MP5": 0.1776,
+"RangedAttackPower": 0.0697,
+"Spirit": 0.0172,
+"Stamina": 0.1,
+"Strength": 0.5727
+}
+},
+"50": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 25
+},
+"ci": {
+"Agility": 0.0078,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0009,
+"CritRating": 0.0118,
+"ExpertiseRating": 0.0383,
+"HasteRating": 0.0568,
+"HitRating": 0.0421,
+"Intellect": 0.0258,
+"MP5": 0.0185,
+"RangedAttackPower": 0.0002,
+"Spirit": 0.0083,
+"Strength": 0.0009
+},
+"dps": 267.7,
+"mh": 4.822,
+"note": "Stamina is a fixed tie-break, not measured. Intellect, Spirit and MP5 are the mean of 0.5 x and 2 x level Intellect on the gear. The hit cap is for special attacks (Surefooted gives 3%); dual-wield white swings still gain past it, at less. mana_at: their weights at 0.5 x and 2 x level gear Intellect.",
+"oh": 2.111,
+"ranged": 0.0,
+"src": "sim",
+"w": {
+"Agility": 1.0,
+"ArmorPenetration": 0.0681,
+"AttackPower": 0.4896,
+"CritRating": 0.8805,
+"ExpertiseRating": 1.212,
+"HasteRating": 0.7794,
+"HitRating": 1.3934,
+"Intellect": 0.9537,
+"MP5": 0.392,
+"RangedAttackPower": 0.1224,
+"Spirit": 0.0371,
+"Stamina": 0.1,
+"Strength": 0.4896
+}
+},
+"55": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 25
+},
+"ci": {
+"Agility": 0.0072,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0009,
+"CritRating": 0.0114,
+"ExpertiseRating": 0.0399,
+"HasteRating": 0.0592,
+"HitRating": 0.0432,
+"Intellect": 0.0287,
+"MP5": 0.021,
+"RangedAttackPower": 0.0002,
+"Spirit": 0.0108,
+"Strength": 0.0009
+},
+"dps": 302.2,
+"mh": 4.712,
+"note": "Stamina is a fixed tie-break, not measured. Intellect, Spirit and MP5 are the mean of 0.5 x and 2 x level Intellect on the gear. The hit cap is for special attacks (Surefooted gives 3%); dual-wield white swings still gain past it, at less. mana_at: their weights at 0.5 x and 2 x level gear Intellect.",
+"oh": 2.196,
+"ranged": 0.0,
+"src": "sim",
+"w": {
+"Agility": 1.0,
+"ArmorPenetration": 0.0674,
+"AttackPower": 0.5076,
+"CritRating": 0.9105,
+"ExpertiseRating": 1.2735,
+"HasteRating": 0.8157,
+"HitRating": 1.4547,
+"Intellect": 1.096,
+"MP5": 0.4411,
+"RangedAttackPower": 0.1231,
+"Spirit": 0.0465,
+"Stamina": 0.1,
+"Strength": 0.5076
+}
+},
+"60": {
+"caps": {
+"ExpertiseRating": 65,
+"HitRating": 50
+},
+"ci": {},
+"dps": 960.3,
+"mh": 4.368,
+"note": "Published weights, copied; mh/oh/ranged = its dps weight + average-hit weight x the speed of its pre-raid weapon; the parts are in preset_weapon. Hit measured below the cap. \"own\" is this setup. Stamina is a fixed tie-break.",
+"oh": 1.123,
+"ranged": 0.3,
+"src": "preset",
+"w": {
+"Agility": 1,
+"ArmorPenetration": 0.15,
+"AttackPower": 0.34,
+"CritRating": 1.13,
+"ExpertiseRating": 1.84,
+"HasteRating": 1.14,
+"HitRating": 2.32,
+"Intellect": 0.69,
+"MP5": 0.22,
+"RangedAttackPower": 0.14,
+"Spirit": 0,
+"Stamina": 0.1,
+"Strength": 0.38
+}
+}
+},
+"hunter_ranged": {
+"10": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0032,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.0,
+"CritRating": 0.0018,
+"HasteRating": 0.0036,
+"HitRating": 0.0035,
+"Intellect": 0.0074,
+"MP5": 0.0033,
+"RangedAttackPower": 0.0004,
+"Spirit": 0.0021
+},
+"dps": 33.5,
+"mh": 0.0,
+"note": "Stamina is a fixed tie-break, not measured. Intellect, Spirit and MP5 measured in the typical gear. mana_at: their weights at 0.5 x and 2 x level gear Intellect.",
+"ranged": 3.262,
+"src": "sim",
+"w": {
+"Agility": 1.0,
+"ArmorPenetration": 0.0301,
+"AttackPower": 0.0,
+"CritRating": 0.0979,
+"HasteRating": 0.0886,
+"HitRating": 0.1426,
+"Intellect": 0.4539,
+"MP5": 0.1012,
+"RangedAttackPower": 0.399,
+"Spirit": 0.0555,
+"Stamina": 0.1
+}
+},
+"15": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0035,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.0,
+"CritRating": 0.0025,
+"HasteRating": 0.0062,
+"HitRating": 0.0053,
+"Intellect": 0.0058,
+"MP5": 0.0026,
+"RangedAttackPower": 0.0004,
+"Spirit": 0.0019
+},
+"dps": 48.9,
+"mh": 0.0,
+"note": "Stamina is a fixed tie-break, not measured. Intellect, Spirit and MP5 measured in the typical gear. mana_at: their weights at 0.5 x and 2 x level gear Intellect.",
+"ranged": 3.437,
+"src": "sim",
+"w": {
+"Agility": 1.0,
+"ArmorPenetration": 0.0324,
+"AttackPower": 0.0,
+"CritRating": 0.1388,
+"HasteRating": 0.1301,
+"HitRating": 0.1994,
+"Intellect": 0.2545,
+"MP5": 0.0628,
+"RangedAttackPower": 0.4112,
+"Spirit": 0.037,
+"Stamina": 0.1
+}
+},
+"20": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0039,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0,
+"CritRating": 0.0032,
+"HasteRating": 0.0075,
+"HitRating": 0.0065,
+"Intellect": 0.0053,
+"MP5": 0.0041,
+"RangedAttackPower": 0.0005,
+"Spirit": 0.0021
+},
+"dps": 76.2,
+"mh": 0.0,
+"note": "Stamina is a fixed tie-break, not measured. Intellect, Spirit and MP5 measured with 2 x level Intellect on the gear. mana_at: their weights at 0.5 x and 2 x level gear Intellect.",
+"ranged": 3.591,
+"src": "sim",
+"w": {
+"Agility": 1.0,
+"ArmorPenetration": 0.0412,
+"AttackPower": 0.0,
+"CritRating": 0.1886,
+"HasteRating": 0.1835,
+"HitRating": 0.2801,
+"Intellect": 0.3597,
+"MP5": 0.1734,
+"RangedAttackPower": 0.4135,
+"Spirit": 0.0499,
+"Stamina": 0.1
+}
+},
+"25": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0045,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0,
+"CritRating": 0.0044,
+"HasteRating": 0.0122,
+"HitRating": 0.0093,
+"Intellect": 0.0057,
+"MP5": 0.0038,
+"RangedAttackPower": 0.0004,
+"Spirit": 0.0016
+},
+"dps": 110.9,
+"mh": 0.523,
+"note": "Stamina is a fixed tie-break, not measured. Intellect, Spirit and MP5 measured with 2 x level Intellect on the gear. mana_at: their weights at 0.5 x and 2 x level gear Intellect.",
+"ranged": 3.633,
+"src": "sim",
+"w": {
+"Agility": 1.0,
+"ArmorPenetration": 0.052,
+"AttackPower": 0.0,
+"CritRating": 0.2681,
+"HasteRating": 0.2159,
+"HitRating": 0.3744,
+"Intellect": 0.2981,
+"MP5": 0.1225,
+"RangedAttackPower": 0.4036,
+"Spirit": 0.0194,
+"Stamina": 0.1
+}
+},
+"30": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0048,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0,
+"CritRating": 0.0051,
+"HasteRating": 0.0178,
+"HitRating": 0.0115,
+"Intellect": 0.0075,
+"MP5": 0.006,
+"RangedAttackPower": 0.0005,
+"Spirit": 0.0031
+},
+"dps": 153.8,
+"mh": 0.574,
+"note": "Stamina is a fixed tie-break, not measured. Intellect, Spirit and MP5 measured with 2 x level Intellect on the gear. mana_at: their weights at 0.5 x and 2 x level gear Intellect.",
+"ranged": 3.68,
+"src": "sim",
+"w": {
+"Agility": 1.0,
+"ArmorPenetration": 0.0545,
+"AttackPower": 0.0,
+"CritRating": 0.32,
+"HasteRating": 0.2795,
+"HitRating": 0.458,
+"Intellect": 0.4016,
+"MP5": 0.2086,
+"RangedAttackPower": 0.4066,
+"Spirit": 0.0312,
+"Stamina": 0.1
+}
+},
+"35": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0074,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0,
+"CritRating": 0.0085,
+"HasteRating": 0.022,
+"HitRating": 0.0169,
+"Intellect": 0.0073,
+"MP5": 0.0072,
+"RangedAttackPower": 0.0005,
+"Spirit": 0.0044
+},
+"dps": 183.7,
+"mh": 0.579,
+"note": "Stamina is a fixed tie-break, not measured. Intellect, Spirit and MP5 measured with 2 x level Intellect on the gear. mana_at: their weights at 0.5 x and 2 x level gear Intellect.",
+"ranged": 3.445,
+"src": "sim",
+"w": {
+"Agility": 1.0,
+"ArmorPenetration": 0.0504,
+"AttackPower": 0.0,
+"CritRating": 0.4106,
+"HasteRating": 0.3518,
+"HitRating": 0.5572,
+"Intellect": 0.3115,
+"MP5": 0.3064,
+"RangedAttackPower": 0.399,
+"Spirit": 0.1177,
+"Stamina": 0.1
+}
+},
+"40": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0107,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0,
+"CritRating": 0.0136,
+"HasteRating": 0.0315,
+"HitRating": 0.0266,
+"Intellect": 0.0096,
+"MP5": 0.009,
+"RangedAttackPower": 0.0004,
+"Spirit": 0.0073
+},
+"dps": 237.0,
+"mh": 0.524,
+"note": "Stamina is a fixed tie-break, not measured. Intellect, Spirit and MP5 measured with 2 x level Intellect on the gear. mana_at: their weights at 0.5 x and 2 x level gear Intellect.",
+"ranged": 3.419,
+"src": "sim",
+"w": {
+"Agility": 1.0,
+"ArmorPenetration": 0.0536,
+"AttackPower": 0.0,
+"CritRating": 0.5771,
+"HasteRating": 0.4342,
+"HitRating": 0.6928,
+"Intellect": 0.3788,
+"MP5": 0.3325,
+"RangedAttackPower": 0.3839,
+"Spirit": 0.1799,
+"Stamina": 0.1
+}
+},
+"45": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0109,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0,
+"CritRating": 0.0142,
+"HasteRating": 0.0382,
+"HitRating": 0.0302,
+"Intellect": 0.0133,
+"MP5": 0.0127,
+"RangedAttackPower": 0.0005,
+"Spirit": 0.0101
+},
+"dps": 284.1,
+"mh": 0.525,
+"note": "Stamina is a fixed tie-break, not measured. Intellect, Spirit and MP5 measured with 2 x level Intellect on the gear. mana_at: their weights at 0.5 x and 2 x level gear Intellect.",
+"ranged": 3.215,
+"src": "sim",
+"w": {
+"Agility": 1.0,
+"ArmorPenetration": 0.0498,
+"AttackPower": 0.0,
+"CritRating": 0.6182,
+"HasteRating": 0.5627,
+"HitRating": 0.805,
+"Intellect": 0.5225,
+"MP5": 0.4803,
+"RangedAttackPower": 0.379,
+"Spirit": 0.1854,
+"Stamina": 0.1
+}
+},
+"50": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0112,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0,
+"CritRating": 0.0166,
+"HasteRating": 0.0452,
+"HitRating": 0.0357,
+"Intellect": 0.0153,
+"MP5": 0.0137,
+"RangedAttackPower": 0.0005,
+"Spirit": 0.0118
+},
+"dps": 347.7,
+"mh": 0.518,
+"note": "Stamina is a fixed tie-break, not measured. Intellect, Spirit and MP5 measured with 2 x level Intellect on the gear. mana_at: their weights at 0.5 x and 2 x level gear Intellect.",
+"ranged": 3.334,
+"src": "sim",
+"w": {
+"Agility": 1.0,
+"ArmorPenetration": 0.056,
+"AttackPower": 0.0,
+"CritRating": 0.7485,
+"HasteRating": 0.6176,
+"HitRating": 0.9397,
+"Intellect": 0.9809,
+"MP5": 0.4676,
+"RangedAttackPower": 0.3799,
+"Spirit": 0.1856,
+"Stamina": 0.1
+}
+},
+"55": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.0125,
+"ArmorPenetration": 0.0001,
+"AttackPower": 0.0,
+"CritRating": 0.019,
+"HasteRating": 0.0507,
+"HitRating": 0.0393,
+"Intellect": 0.0166,
+"MP5": 0.0159,
+"RangedAttackPower": 0.0005,
+"Spirit": 0.0123
+},
+"dps": 386.9,
+"mh": 0.5,
+"note": "Stamina is a fixed tie-break, not measured. Intellect, Spirit and MP5 measured with 2 x level Intellect on the gear. mana_at: their weights at 0.5 x and 2 x level gear Intellect.",
+"ranged": 3.153,
+"src": "sim",
+"w": {
+"Agility": 1.0,
+"ArmorPenetration": 0.0552,
+"AttackPower": 0.0,
+"CritRating": 0.8429,
+"HasteRating": 0.654,
+"HitRating": 1.0312,
+"Intellect": 0.982,
+"MP5": 0.5619,
+"RangedAttackPower": 0.3773,
+"Spirit": 0.187,
+"Stamina": 0.1
+}
+},
+"60": {
+"caps": {
+"HitRating": 80
+},
+"ci": {},
+"dps": 914.5,
+"mh": 0,
+"note": "Published weights, copied; mh/oh/ranged = its dps weight + average-hit weight x the speed of its pre-raid weapon; the parts are in preset_weapon. Hit measured below the cap. \"own\" is this setup. Stamina is a fixed tie-break.",
+"ranged": 3.323,
+"src": "preset",
+"w": {
+"Agility": 1,
+"ArmorPenetration": 0.12,
+"AttackPower": 0,
+"CritRating": 0.87,
+"HasteRating": 0.84,
+"HitRating": 1.32,
+"Intellect": 0.81,
+"MP5": 0.66,
+"RangedAttackPower": 0.34,
+"Spirit": 0.21,
+"Stamina": 0.1
+}
+}
+},
+"mage_arcane": {
+"20": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.003,
+"CritRating": 0.001,
+"FireDamage": 0.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.014,
+"HitRating": 0.005,
+"Intellect": 0.007,
+"MP5": 0.006,
+"RangedDps": 0.012,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.032,
+"Spirit": 0.002
+},
+"dps": 40.8,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 0.994,
+"src": "sim",
+"w": {
+"ArcaneDamage": 1.0,
+"CritRating": 0.061,
+"FireDamage": 0.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.012,
+"HitRating": 0.199,
+"Intellect": 0.605,
+"MP5": 0.248,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.898,
+"Spirit": 0.06,
+"Stamina": 0.1
+}
+},
+"25": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.001,
+"CritRating": 0.001,
+"FireDamage": 0.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.009,
+"HitRating": 0.006,
+"Intellect": 0.01,
+"MP5": 0.007,
+"RangedDps": 0.005,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.085,
+"Spirit": 0.005
+},
+"dps": 72.3,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; noisy: ['HasteRating']; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 0.765,
+"src": "sim",
+"w": {
+"ArcaneDamage": 1.0,
+"CritRating": 0.087,
+"FireDamage": 0.0,
+"FrostDamage": 0.0,
+"HasteRating": -0.056,
+"HitRating": 0.292,
+"Intellect": 1.055,
+"MP5": 0.323,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.222,
+"Spirit": 0.103,
+"Stamina": 0.1
+}
+},
+"30": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.003,
+"CritRating": 0.003,
+"FireDamage": 0.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.02,
+"HitRating": 0.013,
+"Intellect": 0.018,
+"MP5": 0.018,
+"RangedDps": 0.008,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.033,
+"Spirit": 0.014
+},
+"dps": 97.2,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 0.717,
+"src": "sim",
+"w": {
+"ArcaneDamage": 1.0,
+"CritRating": 0.112,
+"FireDamage": 0.0,
+"FrostDamage": 0.0,
+"HasteRating": -0.04,
+"HitRating": 0.362,
+"Intellect": 0.986,
+"MP5": 0.624,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.403,
+"Spirit": 0.267,
+"Stamina": 0.1
+}
+},
+"35": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.002,
+"CritRating": 0.006,
+"FireDamage": 0.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.026,
+"HitRating": 0.018,
+"Intellect": 0.02,
+"MP5": 0.02,
+"RangedDps": 0.005,
+"SpellDamage": 0.002,
+"SpellPiercing": 0.089,
+"Spirit": 0.018
+},
+"dps": 134.1,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 0.371,
+"src": "sim",
+"w": {
+"ArcaneDamage": 1.0,
+"CritRating": 0.262,
+"FireDamage": 0.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.0,
+"HitRating": 0.434,
+"Intellect": 1.006,
+"MP5": 0.459,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.544,
+"Spirit": 0.294,
+"Stamina": 0.1
+}
+},
+"40": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.003,
+"CritRating": 0.009,
+"FireDamage": 0.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.041,
+"HitRating": 0.027,
+"Intellect": 0.04,
+"MP5": 0.037,
+"RangedDps": 0.007,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.056,
+"Spirit": 0.034
+},
+"dps": 178.8,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 0.851,
+"src": "sim",
+"w": {
+"ArcaneDamage": 1.0,
+"CritRating": 0.335,
+"FireDamage": 0.0,
+"FrostDamage": 0.0,
+"HasteRating": -0.018,
+"HitRating": 0.61,
+"Intellect": 1.444,
+"MP5": 0.945,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.89,
+"Spirit": 0.591,
+"Stamina": 0.1
+}
+},
+"45": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.003,
+"CritRating": 0.01,
+"FireDamage": 0.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.046,
+"HitRating": 0.031,
+"Intellect": 0.037,
+"MP5": 0.036,
+"RangedDps": 0.006,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.156,
+"Spirit": 0.032
+},
+"dps": 226.3,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 0.583,
+"src": "sim",
+"w": {
+"ArcaneDamage": 1.0,
+"CritRating": 0.385,
+"FireDamage": 0.0,
+"FrostDamage": 0.0,
+"HasteRating": -0.029,
+"HitRating": 0.699,
+"Intellect": 1.334,
+"MP5": 0.906,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.878,
+"Spirit": 0.562,
+"Stamina": 0.1
+}
+},
+"50": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.003,
+"CritRating": 0.012,
+"FireDamage": 0.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.053,
+"HitRating": 0.035,
+"Intellect": 0.043,
+"MP5": 0.04,
+"RangedDps": 0.007,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.129,
+"Spirit": 0.035
+},
+"dps": 257.7,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 0.74,
+"src": "sim",
+"w": {
+"ArcaneDamage": 1.0,
+"CritRating": 0.435,
+"FireDamage": 0.0,
+"FrostDamage": 0.0,
+"HasteRating": -0.026,
+"HitRating": 0.778,
+"Intellect": 1.339,
+"MP5": 0.856,
+"SpellDamage": 1.0,
+"SpellPiercing": 2.14,
+"Spirit": 0.548,
+"Stamina": 0.1
+}
+},
+"55": {
+"caps": {
+"HitRating": 0
+},
+"ci": {
+"ArcaneDamage": 0.002,
+"CritRating": 0.009,
+"FireDamage": 0.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.038,
+"HitRating": 0.006,
+"Intellect": 0.029,
+"MP5": 0.028,
+"RangedDps": 0.004,
+"SpellDamage": 0.002,
+"SpellPiercing": 0.012,
+"Spirit": 0.025
+},
+"dps": 339.4,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 0.501,
+"src": "sim",
+"w": {
+"ArcaneDamage": 1.0,
+"CritRating": 0.51,
+"FireDamage": 0.0,
+"FrostDamage": 0.0,
+"HasteRating": -0.025,
+"HitRating": 0.03,
+"Intellect": 1.321,
+"MP5": 0.86,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.596,
+"Spirit": 0.529,
+"Stamina": 0.1
+}
+},
+"60": {
+"caps": {
+"HitRating": 110
+},
+"ci": {
+"ArcaneDamage": 0.001,
+"CritRating": 0.013,
+"FireDamage": 0.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.076,
+"HitRating": 0.067,
+"Intellect": 0.031,
+"MP5": 0.035,
+"RangedDps": 0.0,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.259,
+"Spirit": 0.032
+},
+"dps": 820.7,
+"mh": 0,
+"note": "published raid build and pre-raid gear of ui/specs/mage (no EP weights are published for mage); Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 0.0,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.888,
+"CritRating": 0.796,
+"FireDamage": 0.112,
+"FrostDamage": 0.0,
+"HasteRating": 1.757,
+"HitRating": 1.389,
+"Intellect": 0.993,
+"MP5": 0.269,
+"SpellDamage": 1.0,
+"SpellPiercing": 3.122,
+"Spirit": 0.219,
+"Stamina": 0.1
+}
+}
+},
+"mage_fire": {
+"10": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.001,
+"FireDamage": 0.004,
+"FrostDamage": 0.0,
+"HasteRating": 0.003,
+"HitRating": 0.004,
+"Intellect": 0.009,
+"MP5": 0.005,
+"RangedDps": 0.012,
+"SpellDamage": 0.004,
+"SpellPiercing": 0.009,
+"Spirit": 0.004
+},
+"dps": 16.2,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 5.598,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.043,
+"FireDamage": 1.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.088,
+"HitRating": 0.14,
+"Intellect": 0.911,
+"MP5": 0.204,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.724,
+"Spirit": 0.187,
+"Stamina": 0.1
+}
+},
+"15": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.002,
+"FireDamage": 0.004,
+"FrostDamage": 0.0,
+"HasteRating": 0.006,
+"HitRating": 0.006,
+"Intellect": 0.01,
+"MP5": 0.007,
+"RangedDps": 0.009,
+"SpellDamage": 0.004,
+"SpellPiercing": 0.018,
+"Spirit": 0.006
+},
+"dps": 26.9,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 3.222,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.059,
+"FireDamage": 1.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.06,
+"HitRating": 0.16,
+"Intellect": 1.062,
+"MP5": 0.302,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.756,
+"Spirit": 0.145,
+"Stamina": 0.1
+}
+},
+"20": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.004,
+"FireDamage": 0.004,
+"FrostDamage": 0.0,
+"HasteRating": 0.004,
+"HitRating": 0.009,
+"Intellect": 0.011,
+"MP5": 0.007,
+"RangedDps": 0.011,
+"SpellDamage": 0.004,
+"SpellPiercing": 0.058,
+"Spirit": 0.004
+},
+"dps": 41.2,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 2.435,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.116,
+"FireDamage": 1.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.073,
+"HitRating": 0.201,
+"Intellect": 0.975,
+"MP5": 0.28,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.764,
+"Spirit": 0.066,
+"Stamina": 0.1
+}
+},
+"25": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.008,
+"FireDamage": 0.005,
+"FrostDamage": 0.0,
+"HasteRating": 0.005,
+"HitRating": 0.014,
+"Intellect": 0.018,
+"MP5": 0.011,
+"RangedDps": 0.01,
+"SpellDamage": 0.005,
+"SpellPiercing": 0.088,
+"Spirit": 0.008
+},
+"dps": 61.0,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 2.346,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.17,
+"FireDamage": 1.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.124,
+"HitRating": 0.288,
+"Intellect": 1.123,
+"MP5": 0.357,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.893,
+"Spirit": 0.11,
+"Stamina": 0.1
+}
+},
+"30": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.007,
+"FireDamage": 0.002,
+"FrostDamage": 0.0,
+"HasteRating": 0.014,
+"HitRating": 0.013,
+"Intellect": 0.017,
+"MP5": 0.015,
+"RangedDps": 0.005,
+"SpellDamage": 0.002,
+"SpellPiercing": 0.104,
+"Spirit": 0.011
+},
+"dps": 74.4,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 3.901,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.31,
+"FireDamage": 1.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.113,
+"HitRating": 0.48,
+"Intellect": 1.477,
+"MP5": 0.935,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.212,
+"Spirit": 0.262,
+"Stamina": 0.1
+}
+},
+"35": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.008,
+"FireDamage": 0.002,
+"FrostDamage": 0.0,
+"HasteRating": 0.018,
+"HitRating": 0.015,
+"Intellect": 0.016,
+"MP5": 0.014,
+"RangedDps": 0.004,
+"SpellDamage": 0.002,
+"SpellPiercing": 0.128,
+"Spirit": 0.013
+},
+"dps": 107.7,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; noisy: ['HasteRating']; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 2.067,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.319,
+"FireDamage": 1.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.082,
+"HitRating": 0.474,
+"Intellect": 1.416,
+"MP5": 1.31,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.146,
+"Spirit": 0.533,
+"Stamina": 0.1
+}
+},
+"40": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.01,
+"FireDamage": 0.002,
+"FrostDamage": 0.0,
+"HasteRating": 0.025,
+"HitRating": 0.019,
+"Intellect": 0.022,
+"MP5": 0.02,
+"RangedDps": 0.003,
+"SpellDamage": 0.002,
+"SpellPiercing": 0.054,
+"Spirit": 0.017
+},
+"dps": 149.9,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 2.25,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.326,
+"FireDamage": 1.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.181,
+"HitRating": 0.566,
+"Intellect": 1.387,
+"MP5": 1.338,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.186,
+"Spirit": 0.532,
+"Stamina": 0.1
+}
+},
+"45": {
+"caps": {
+"HitRating": 0
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.013,
+"FireDamage": 0.002,
+"FrostDamage": 0.0,
+"HasteRating": 0.032,
+"HitRating": 0.011,
+"Intellect": 0.023,
+"MP5": 0.02,
+"RangedDps": 0.003,
+"SpellDamage": 0.002,
+"SpellPiercing": 0.095,
+"Spirit": 0.018
+},
+"dps": 201.6,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; noisy: ['HasteRating']; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 2.152,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.419,
+"FireDamage": 1.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.096,
+"HitRating": 0.084,
+"Intellect": 1.817,
+"MP5": 1.553,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.509,
+"Spirit": 0.591,
+"Stamina": 0.1
+}
+},
+"50": {
+"caps": {
+"HitRating": 0
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.014,
+"FireDamage": 0.002,
+"FrostDamage": 0.0,
+"HasteRating": 0.022,
+"HitRating": 0.013,
+"Intellect": 0.024,
+"MP5": 0.021,
+"RangedDps": 0.003,
+"SpellDamage": 0.002,
+"SpellPiercing": 0.089,
+"Spirit": 0.019
+},
+"dps": 228.3,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; noisy: ['HasteRating']; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 2.176,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.45,
+"FireDamage": 1.0,
+"FrostDamage": 0.0,
+"HasteRating": 0.088,
+"HitRating": 0.112,
+"Intellect": 1.539,
+"MP5": 1.344,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.408,
+"Spirit": 0.514,
+"Stamina": 0.1
+}
+},
+"55": {
+"caps": {
+"HitRating": 0
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.017,
+"FireDamage": 0.002,
+"FrostDamage": 0.0,
+"HasteRating": 0.045,
+"HitRating": 0.017,
+"Intellect": 0.029,
+"MP5": 0.026,
+"RangedDps": 0.004,
+"SpellDamage": 0.002,
+"SpellPiercing": 0.189,
+"Spirit": 0.024
+},
+"dps": 313.3,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; noisy: ['HitRating', 'HasteRating']; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 1.873,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.029,
+"CritRating": 0.582,
+"FireDamage": 0.971,
+"FrostDamage": 0.0,
+"HasteRating": 0.149,
+"HitRating": 0.101,
+"Intellect": 1.647,
+"MP5": 1.499,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.598,
+"Spirit": 0.587,
+"Stamina": 0.1
+}
+},
+"60": {
+"caps": {
+"HitRating": 110
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.038,
+"FireDamage": 0.001,
+"FrostDamage": 0.0,
+"HasteRating": 0.11,
+"HitRating": 0.076,
+"Intellect": 0.028,
+"MP5": 0.018,
+"RangedDps": 0.0,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.011,
+"Spirit": 0.015
+},
+"dps": 920.1,
+"mh": 0,
+"note": "published raid build and pre-raid gear of ui/specs/mage (no EP weights are published for mage); Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 0.0,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.121,
+"CritRating": 0.822,
+"FireDamage": 0.879,
+"FrostDamage": 0.0,
+"HasteRating": 0.945,
+"HitRating": 1.334,
+"Intellect": 0.438,
+"MP5": 0.215,
+"SpellDamage": 1.0,
+"SpellPiercing": 2.173,
+"Spirit": 0.118,
+"Stamina": 0.1
+}
+}
+},
+"mage_frost": {
+"10": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.001,
+"FireDamage": 0.0,
+"FrostDamage": 0.003,
+"HasteRating": 0.002,
+"HitRating": 0.003,
+"Intellect": 0.006,
+"MP5": 0.004,
+"RangedDps": 0.012,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.018,
+"Spirit": 0.003
+},
+"dps": 13.7,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 3.683,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.034,
+"FireDamage": 0.0,
+"FrostDamage": 1.0,
+"HasteRating": 0.067,
+"HitRating": 0.111,
+"Intellect": 0.802,
+"MP5": 0.224,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.767,
+"Spirit": 0.137,
+"Stamina": 0.1
+}
+},
+"15": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.002,
+"FireDamage": 0.0,
+"FrostDamage": 0.004,
+"HasteRating": 0.002,
+"HitRating": 0.004,
+"Intellect": 0.008,
+"MP5": 0.005,
+"RangedDps": 0.01,
+"SpellDamage": 0.004,
+"SpellPiercing": 0.012,
+"Spirit": 0.003
+},
+"dps": 24.4,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 2.092,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.048,
+"FireDamage": 0.0,
+"FrostDamage": 1.0,
+"HasteRating": 0.068,
+"HitRating": 0.133,
+"Intellect": 0.96,
+"MP5": 0.283,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.878,
+"Spirit": 0.052,
+"Stamina": 0.1
+}
+},
+"20": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.003,
+"FireDamage": 0.0,
+"FrostDamage": 0.003,
+"HasteRating": 0.003,
+"HitRating": 0.005,
+"Intellect": 0.007,
+"MP5": 0.004,
+"RangedDps": 0.008,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.031,
+"Spirit": 0.002
+},
+"dps": 37.5,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 0.643,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.086,
+"FireDamage": 0.0,
+"FrostDamage": 1.0,
+"HasteRating": 0.089,
+"HitRating": 0.147,
+"Intellect": 0.53,
+"MP5": 0.151,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.897,
+"Spirit": 0.011,
+"Stamina": 0.1
+}
+},
+"25": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.004,
+"FireDamage": 0.0,
+"FrostDamage": 0.002,
+"HasteRating": 0.004,
+"HitRating": 0.006,
+"Intellect": 0.007,
+"MP5": 0.005,
+"RangedDps": 0.004,
+"SpellDamage": 0.002,
+"SpellPiercing": 0.028,
+"Spirit": 0.002
+},
+"dps": 51.0,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 0.186,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.107,
+"FireDamage": 0.0,
+"FrostDamage": 1.0,
+"HasteRating": 0.129,
+"HitRating": 0.171,
+"Intellect": 0.316,
+"MP5": 0.142,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.983,
+"Spirit": 0.025,
+"Stamina": 0.1
+}
+},
+"30": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.004,
+"FireDamage": 0.0,
+"FrostDamage": 0.003,
+"HasteRating": 0.008,
+"HitRating": 0.01,
+"Intellect": 0.011,
+"MP5": 0.01,
+"RangedDps": 0.006,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.021,
+"Spirit": 0.004
+},
+"dps": 72.1,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 0.597,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.142,
+"FireDamage": 0.0,
+"FrostDamage": 1.0,
+"HasteRating": 0.151,
+"HitRating": 0.275,
+"Intellect": 0.473,
+"MP5": 0.338,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.186,
+"Spirit": 0.045,
+"Stamina": 0.1
+}
+},
+"35": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.006,
+"FireDamage": 0.0,
+"FrostDamage": 0.003,
+"HasteRating": 0.011,
+"HitRating": 0.014,
+"Intellect": 0.013,
+"MP5": 0.013,
+"RangedDps": 0.005,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.095,
+"Spirit": 0.009
+},
+"dps": 100.2,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 0.488,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.18,
+"FireDamage": 0.0,
+"FrostDamage": 1.0,
+"HasteRating": 0.157,
+"HitRating": 0.373,
+"Intellect": 0.623,
+"MP5": 0.661,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.588,
+"Spirit": 0.224,
+"Stamina": 0.1
+}
+},
+"40": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.008,
+"FireDamage": 0.0,
+"FrostDamage": 0.004,
+"HasteRating": 0.013,
+"HitRating": 0.021,
+"Intellect": 0.019,
+"MP5": 0.017,
+"RangedDps": 0.005,
+"SpellDamage": 0.004,
+"SpellPiercing": 0.039,
+"Spirit": 0.014
+},
+"dps": 146.7,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 0.994,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.234,
+"FireDamage": 0.0,
+"FrostDamage": 1.0,
+"HasteRating": 0.108,
+"HitRating": 0.498,
+"Intellect": 1.155,
+"MP5": 1.012,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.822,
+"Spirit": 0.345,
+"Stamina": 0.1
+}
+},
+"45": {
+"caps": {
+"HitRating": 0
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.011,
+"FireDamage": 0.0,
+"FrostDamage": 0.004,
+"HasteRating": 0.015,
+"HitRating": 0.009,
+"Intellect": 0.023,
+"MP5": 0.02,
+"RangedDps": 0.006,
+"SpellDamage": 0.004,
+"SpellPiercing": 0.093,
+"Spirit": 0.016
+},
+"dps": 218.7,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 1.006,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.326,
+"FireDamage": 0.0,
+"FrostDamage": 1.0,
+"HasteRating": 0.126,
+"HitRating": 0.04,
+"Intellect": 1.407,
+"MP5": 1.202,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.196,
+"Spirit": 0.408,
+"Stamina": 0.1
+}
+},
+"50": {
+"caps": {
+"HitRating": 0
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.009,
+"FireDamage": 0.0,
+"FrostDamage": 0.003,
+"HasteRating": 0.011,
+"HitRating": 0.007,
+"Intellect": 0.018,
+"MP5": 0.015,
+"RangedDps": 0.004,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.185,
+"Spirit": 0.012
+},
+"dps": 235.3,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 1.226,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.36,
+"FireDamage": 0.0,
+"FrostDamage": 1.0,
+"HasteRating": 0.234,
+"HitRating": 0.06,
+"Intellect": 1.193,
+"MP5": 1.023,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.239,
+"Spirit": 0.355,
+"Stamina": 0.1
+}
+},
+"55": {
+"caps": {
+"HitRating": 0
+},
+"ci": {
+"ArcaneDamage": 0.001,
+"CritRating": 0.013,
+"FireDamage": 0.0,
+"FrostDamage": 0.003,
+"HasteRating": 0.025,
+"HitRating": 0.012,
+"Intellect": 0.027,
+"MP5": 0.027,
+"RangedDps": 0.005,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.175,
+"Spirit": 0.02
+},
+"dps": 314.9,
+"mh": 0,
+"note": "solo leveling; Stamina is a fixed tie-break, not measured; SpellPiercing: paired runs of 0 and +10 points",
+"oh": 0,
+"ranged": 0.762,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.082,
+"CritRating": 0.4,
+"FireDamage": 0.0,
+"FrostDamage": 0.918,
+"HasteRating": 0.299,
+"HitRating": 0.046,
+"Intellect": 0.934,
+"MP5": 1.023,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.476,
+"Spirit": 0.361,
+"Stamina": 0.1
+}
+},
+"60": {
+"caps": {
+"HitRating": 85
+},
+"ci": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.012,
+"FireDamage": 0.0,
+"FrostDamage": 0.001,
+"HasteRating": 0.031,
+"Intellect": 0.011,
+"MP5": 0.012,
+"RangedDps": 0.0,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.185,
+"Spirit": 0.011
+},
+"dps": 846.1,
+"mh": 0,
+"note": "published raid build and pre-raid gear of ui/specs/mage (no EP weights are published for mage); Stamina is a fixed tie-break, not measured; HitRating: two 10,000 iteration runs at 10 and 50 rating. The cap is 85 (17% miss, less 6% Precision, less 15/6 % from Arcane Subtlety) for Frostbolt and Cone of Cold, and 1.67 rating lower for each SpellPiercing worn (60 in the published set, 15 piercing); Ice Lance caps at 110; SpellPiercing: paired runs of 0 and +10 points at 20 hit rating; once hit is capped it is worth 2.02",
+"oh": 0,
+"ranged": 0.0,
+"src": "sim",
+"w": {
+"ArcaneDamage": 0.0,
+"CritRating": 0.631,
+"FireDamage": 0.0,
+"FrostDamage": 1.0,
+"HasteRating": 0.934,
+"HitRating": 1.309,
+"Intellect": 0.217,
+"MP5": 0.104,
+"SpellDamage": 1.0,
+"SpellPiercing": 4.238,
+"Spirit": 0.083,
+"Stamina": 0.1
+}
+}
+},
+"paladin_holy": {
+"10": {
+"ci": {
+"CritRating": 0.002,
+"HasteRating": 0.0,
+"HealingPower": 0.001,
+"Intellect": 0.009,
+"MP5": 0.007,
+"Spirit": 0.002
+},
+"dps": 0.0,
+"mh": 0,
+"note": "150 s on one mana bar, one target, no overhealing counted; Intellect and MP5 follow how long mana runs out in the reference gear; burst = 30 s from full mana",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"CritRating": 0.048,
+"HasteRating": 0.01,
+"HealingPower": 1.0,
+"Intellect": 1.759,
+"MP5": 2.372,
+"SpellDamage": 0,
+"Spirit": 1.168,
+"Stamina": 0.1
+}
+},
+"15": {
+"ci": {
+"CritRating": 0.004,
+"HasteRating": 0.001,
+"HealingPower": 0.001,
+"Intellect": 0.014,
+"MP5": 0.018,
+"Spirit": 0.006
+},
+"dps": 0.0,
+"mh": 0,
+"note": "150 s on one mana bar, one target, no overhealing counted; Intellect and MP5 follow how long mana runs out in the reference gear; burst = 30 s from full mana",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"CritRating": 0.1,
+"HasteRating": 0.014,
+"HealingPower": 1.0,
+"Intellect": 2.428,
+"MP5": 3.744,
+"SpellDamage": 0,
+"Spirit": 1.828,
+"Stamina": 0.1
+}
+},
+"20": {
+"ci": {
+"CritRating": 0.001,
+"HasteRating": 0.001,
+"HealingPower": 0.001,
+"Intellect": 0.006,
+"MP5": 0.004,
+"Spirit": 0.002
+},
+"dps": 0.0,
+"mh": 0,
+"note": "150 s on one mana bar, one target, no overhealing counted; Intellect and MP5 follow how long mana runs out in the reference gear; burst = 30 s from full mana",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"CritRating": 0.063,
+"HasteRating": 0.033,
+"HealingPower": 1.0,
+"Intellect": 1.834,
+"MP5": 2.288,
+"SpellDamage": 0,
+"Spirit": 0.56,
+"Stamina": 0.1
+}
+},
+"25": {
+"ci": {
+"CritRating": 0.004,
+"HasteRating": 0.001,
+"HealingPower": 0.002,
+"Intellect": 0.017,
+"MP5": 0.01,
+"Spirit": 0.001
+},
+"dps": 0.0,
+"mh": 0,
+"note": "150 s on one mana bar, one target, no overhealing counted; Intellect and MP5 follow how long mana runs out in the reference gear; burst = 30 s from full mana",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"CritRating": 0.378,
+"HasteRating": 0,
+"HealingPower": 1.0,
+"Intellect": 2.456,
+"MP5": 5.031,
+"SpellDamage": 0,
+"Spirit": 0.954,
+"Stamina": 0.1
+}
+},
+"30": {
+"ci": {
+"CritRating": 0.01,
+"HasteRating": 0.001,
+"HealingPower": 0.001,
+"Intellect": 0.025,
+"MP5": 0.027,
+"Spirit": 0.007
+},
+"dps": 0.0,
+"mh": 0,
+"note": "150 s on one mana bar, one target, no overhealing counted; Intellect and MP5 follow how long mana runs out in the reference gear; burst = 30 s from full mana",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"CritRating": 0.625,
+"HasteRating": 0,
+"HealingPower": 1.0,
+"Intellect": 5.279,
+"MP5": 9.465,
+"SpellDamage": 0,
+"Spirit": 1.778,
+"Stamina": 0.1
+}
+},
+"35": {
+"ci": {
+"CritRating": 0.009,
+"HasteRating": 0.0,
+"HealingPower": 0.002,
+"Intellect": 0.014,
+"MP5": 0.016,
+"Spirit": 0.001
+},
+"dps": 0.0,
+"mh": 0,
+"note": "150 s on one mana bar, one target, no overhealing counted; Intellect and MP5 follow how long mana runs out in the reference gear; burst = 30 s from full mana",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"CritRating": 0.691,
+"HasteRating": 0,
+"HealingPower": 1.0,
+"Intellect": 3.681,
+"MP5": 7.892,
+"SpellDamage": 0,
+"Spirit": 1.504,
+"Stamina": 0.1
+}
+},
+"40": {
+"ci": {
+"CritRating": 0.018,
+"HasteRating": 0.001,
+"HealingPower": 0.002,
+"Intellect": 0.028,
+"MP5": 0.03,
+"Spirit": 0.007
+},
+"dps": 0.0,
+"mh": 0,
+"note": "150 s on one mana bar, one target, no overhealing counted; Intellect and MP5 follow how long mana runs out in the reference gear; burst = 30 s from full mana",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"CritRating": 0.949,
+"HasteRating": 0.006,
+"HealingPower": 1.0,
+"Intellect": 4.977,
+"MP5": 8.36,
+"SpellDamage": 0,
+"Spirit": 1.55,
+"Stamina": 0.1
+}
+},
+"45": {
+"ci": {
+"CritRating": 0.011,
+"HasteRating": 0.004,
+"HealingPower": 0.002,
+"Intellect": 0.015,
+"MP5": 0.025,
+"Spirit": 0.004
+},
+"dps": 0.0,
+"mh": 0,
+"note": "150 s on one mana bar, one target, no overhealing counted; Intellect and MP5 follow how long mana runs out in the reference gear; burst = 30 s from full mana",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"CritRating": 0.984,
+"HasteRating": 0.06,
+"HealingPower": 1.0,
+"Intellect": 2.709,
+"MP5": 4.909,
+"SpellDamage": 0,
+"Spirit": 0.884,
+"Stamina": 0.1
+}
+},
+"50": {
+"ci": {
+"CritRating": 0.013,
+"HasteRating": 0.006,
+"HealingPower": 0.002,
+"Intellect": 0.012,
+"MP5": 0.044,
+"Spirit": 0.007
+},
+"dps": 0.0,
+"mh": 0,
+"note": "150 s on one mana bar, one target, no overhealing counted; Intellect and MP5 follow how long mana runs out in the reference gear; burst = 30 s from full mana",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"CritRating": 0.914,
+"HasteRating": 0,
+"HealingPower": 1.0,
+"Intellect": 2.296,
+"MP5": 3.86,
+"SpellDamage": 0,
+"Spirit": 0.731,
+"Stamina": 0.1
+}
+},
+"55": {
+"ci": {
+"CritRating": 0.014,
+"HasteRating": 0.003,
+"HealingPower": 0.002,
+"Intellect": 0.009,
+"MP5": 0.009,
+"Spirit": 0.003
+},
+"dps": 0.0,
+"mh": 0,
+"note": "150 s on one mana bar, one target, no overhealing counted; Intellect and MP5 follow how long mana runs out in the reference gear; burst = 30 s from full mana",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"CritRating": 1.223,
+"HasteRating": 0.048,
+"HealingPower": 1.0,
+"Intellect": 3.235,
+"MP5": 4.467,
+"SpellDamage": 0,
+"Spirit": 0.833,
+"Stamina": 0.1
+}
+},
+"60": {
+"ci": {
+"CritRating": 0.018,
+"HasteRating": 0.005,
+"HealingPower": 0.002,
+"Intellect": 0.009,
+"MP5": 0.032,
+"Spirit": 0.009
+},
+"dps": 0.0,
+"mh": 0,
+"note": "150 s on one mana bar, one target, no overhealing counted; Intellect and MP5 follow how long mana runs out in the reference gear; burst = 30 s from full mana",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"CritRating": 1.519,
+"HasteRating": 0.038,
+"HealingPower": 1.0,
+"Intellect": 3.388,
+"MP5": 4.696,
+"SpellDamage": 0,
+"Spirit": 0.934,
+"Stamina": 0.1
+}
+}
+},
+"paladin_prot": {
+"10": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.003,
+"Armor": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.002,
+"BlockValue": 0.001,
+"CritRating": 0.0,
+"DefenseRating": 0.002,
+"DodgeRating": 0.001,
+"ExpertiseRating": 0.001,
+"HasteRating": 0.0,
+"HitRating": 0.001,
+"Intellect": 0.0,
+"MP5": 0.0,
+"ParryRating": 0.001,
+"SpellDamage": 0.0,
+"Spirit": 0.0,
+"Stamina": 0.0,
+"Strength": 0.0,
+"mh": 0.002
+},
+"dps": 14.8,
+"mh": 1.003,
+"note": "model on simulator dtps and tps: -dln(dtps) + 0.5 dln(health) + 0.5 dln(tps); three mobs hitting 2.5x a normal mob (assumed)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.216,
+"Armor": 0.026,
+"AttackPower": 0.072,
+"BlockRating": 0.025,
+"BlockValue": 0.226,
+"CritRating": 0.021,
+"DefenseRating": 0.115,
+"DodgeRating": 0.054,
+"ExpertiseRating": 0.057,
+"HasteRating": 0.019,
+"HitRating": 0.036,
+"HolyDamage": 0.267,
+"Intellect": 0,
+"MP5": 0,
+"ParryRating": 0.053,
+"SpellDamage": 0.267,
+"Spirit": 0,
+"Stamina": 1.0,
+"Strength": 0.162
+}
+},
+"15": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 45
+},
+"ci": {
+"Agility": 0.005,
+"Armor": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.002,
+"BlockValue": 0.002,
+"CritRating": 0.001,
+"DefenseRating": 0.004,
+"DodgeRating": 0.003,
+"ExpertiseRating": 0.001,
+"HasteRating": 0.001,
+"HitRating": 0.001,
+"Intellect": 0.0,
+"MP5": 0.0,
+"ParryRating": 0.004,
+"SpellDamage": 0.001,
+"Spirit": 0.0,
+"Stamina": 0.0,
+"Strength": 0.0,
+"mh": 0.002
+},
+"dps": 20.9,
+"mh": 1.52,
+"note": "model on simulator dtps and tps: -dln(dtps) + 0.5 dln(health) + 0.5 dln(tps); three mobs hitting 2.5x a normal mob (assumed)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.354,
+"Armor": 0.04,
+"AttackPower": 0.109,
+"BlockRating": 0.044,
+"BlockValue": 0.796,
+"CritRating": 0.04,
+"DefenseRating": 0.233,
+"DodgeRating": 0.112,
+"ExpertiseRating": 0.104,
+"HasteRating": 0.035,
+"HitRating": 0.068,
+"HolyDamage": 0.38,
+"Intellect": 0,
+"MP5": 0,
+"ParryRating": 0.11,
+"SpellDamage": 0.38,
+"Spirit": 0,
+"Stamina": 1.0,
+"Strength": 0.268
+}
+},
+"20": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 25
+},
+"ci": {
+"Agility": 0.007,
+"Armor": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.004,
+"BlockValue": 0.003,
+"CritRating": 0.001,
+"DefenseRating": 0.005,
+"DodgeRating": 0.004,
+"ExpertiseRating": 0.001,
+"HasteRating": 0.0,
+"HitRating": 0.002,
+"Intellect": 0.002,
+"MP5": 0.003,
+"ParryRating": 0.004,
+"SpellDamage": 0.001,
+"Spirit": 0.001,
+"Stamina": 0.0,
+"Strength": 0.0,
+"mh": 0.0
+},
+"dps": 49.2,
+"mh": 0.842,
+"note": "model on simulator dtps and tps: -dln(dtps) + 0.5 dln(health) + 0.5 dln(tps); three mobs hitting 2.5x a normal mob (assumed)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.413,
+"Armor": 0.049,
+"AttackPower": 0.059,
+"BlockRating": 0.106,
+"BlockValue": 0.984,
+"CritRating": 0.039,
+"DefenseRating": 0.329,
+"DodgeRating": 0.153,
+"ExpertiseRating": 0.075,
+"HasteRating": 0.026,
+"HitRating": 0.084,
+"HolyDamage": 0.58,
+"Intellect": 0.19,
+"MP5": 0.298,
+"ParryRating": 0.139,
+"SpellDamage": 0.58,
+"Spirit": 0.029,
+"Stamina": 1.0,
+"Strength": 0.174
+}
+},
+"25": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 25
+},
+"ci": {
+"Agility": 0.008,
+"Armor": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.008,
+"BlockValue": 0.006,
+"CritRating": 0.001,
+"DefenseRating": 0.009,
+"DodgeRating": 0.007,
+"ExpertiseRating": 0.001,
+"HasteRating": 0.001,
+"HitRating": 0.002,
+"Intellect": 0.003,
+"MP5": 0.007,
+"ParryRating": 0.006,
+"SpellDamage": 0.001,
+"Spirit": 0.002,
+"Stamina": 0.0,
+"Strength": 0.0,
+"mh": 0.001
+},
+"dps": 55.3,
+"mh": 1.088,
+"note": "model on simulator dtps and tps: -dln(dtps) + 0.5 dln(health) + 0.5 dln(tps); three mobs hitting 2.5x a normal mob (assumed)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.528,
+"Armor": 0.06,
+"AttackPower": 0.078,
+"BlockRating": 0.188,
+"BlockValue": 1.604,
+"CritRating": 0.06,
+"DefenseRating": 0.495,
+"DodgeRating": 0.23,
+"ExpertiseRating": 0.123,
+"HasteRating": 0.045,
+"HitRating": 0.124,
+"HolyDamage": 0.731,
+"Intellect": 0.445,
+"MP5": 0.473,
+"ParryRating": 0.209,
+"SpellDamage": 0.731,
+"Spirit": 0.044,
+"Stamina": 1.0,
+"Strength": 0.228
+}
+},
+"30": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 25
+},
+"ci": {
+"Agility": 0.009,
+"Armor": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.011,
+"BlockValue": 0.005,
+"CritRating": 0.001,
+"DefenseRating": 0.011,
+"DodgeRating": 0.008,
+"ExpertiseRating": 0.002,
+"HasteRating": 0.002,
+"HitRating": 0.004,
+"Intellect": 0.001,
+"MP5": 0.003,
+"ParryRating": 0.01,
+"SpellDamage": 0.001,
+"Spirit": 0.001,
+"Stamina": 0.0,
+"Strength": 0.0,
+"mh": 0.001
+},
+"dps": 103.8,
+"mh": 0.639,
+"note": "model on simulator dtps and tps: -dln(dtps) + 0.5 dln(health) + 0.5 dln(tps); three mobs hitting 2.5x a normal mob (assumed)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.603,
+"Armor": 0.074,
+"AttackPower": 0.046,
+"BlockRating": 0.158,
+"BlockValue": 2.665,
+"CritRating": 0.056,
+"DefenseRating": 0.644,
+"DodgeRating": 0.31,
+"ExpertiseRating": 0.108,
+"HasteRating": 0.047,
+"HitRating": 0.154,
+"HolyDamage": 0.607,
+"Intellect": 0.062,
+"MP5": 0.101,
+"ParryRating": 0.266,
+"SpellDamage": 0.607,
+"Spirit": 0.01,
+"Stamina": 1.0,
+"Strength": 0.178
+}
+},
+"35": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 25
+},
+"ci": {
+"Agility": 0.013,
+"Armor": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.016,
+"BlockValue": 0.007,
+"CritRating": 0.001,
+"DefenseRating": 0.015,
+"DodgeRating": 0.012,
+"ExpertiseRating": 0.001,
+"HasteRating": 0.003,
+"HitRating": 0.004,
+"Intellect": 0.003,
+"MP5": 0.01,
+"ParryRating": 0.008,
+"SpellDamage": 0.001,
+"Spirit": 0.0,
+"Stamina": 0.0,
+"Strength": 0.0,
+"mh": 0.001
+},
+"dps": 131.3,
+"mh": 0.959,
+"note": "model on simulator dtps and tps: -dln(dtps) + 0.5 dln(health) + 0.5 dln(tps); three mobs hitting 2.5x a normal mob (assumed)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.651,
+"Armor": 0.073,
+"AttackPower": 0.067,
+"BlockRating": 0.265,
+"BlockValue": 2.838,
+"CritRating": 0.079,
+"DefenseRating": 0.772,
+"DodgeRating": 0.384,
+"ExpertiseRating": 0.154,
+"HasteRating": 0.049,
+"HitRating": 0.176,
+"HolyDamage": 0.599,
+"Intellect": 0.101,
+"MP5": 0.166,
+"ParryRating": 0.34,
+"SpellDamage": 0.599,
+"Spirit": 0.018,
+"Stamina": 1.0,
+"Strength": 0.23
+}
+},
+"40": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 25
+},
+"ci": {
+"Agility": 0.007,
+"Armor": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.018,
+"BlockValue": 0.013,
+"CritRating": 0.002,
+"DefenseRating": 0.008,
+"DodgeRating": 0.011,
+"ExpertiseRating": 0.004,
+"HasteRating": 0.006,
+"HitRating": 0.005,
+"Intellect": 0.005,
+"MP5": 0.013,
+"ParryRating": 0.013,
+"SpellDamage": 0.001,
+"Spirit": 0.002,
+"Stamina": 0.0,
+"Strength": 0.0,
+"mh": 0.001
+},
+"dps": 174.6,
+"mh": 0.747,
+"note": "model on simulator dtps and tps: -dln(dtps) + 0.5 dln(health) + 0.5 dln(tps); three mobs hitting 2.5x a normal mob (assumed)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.737,
+"Armor": 0.078,
+"AttackPower": 0.055,
+"BlockRating": 0.366,
+"BlockValue": 2.976,
+"CritRating": 0.1,
+"DefenseRating": 1.021,
+"DodgeRating": 0.498,
+"ExpertiseRating": 0.25,
+"HasteRating": 0.076,
+"HitRating": 0.255,
+"HolyDamage": 0.585,
+"Intellect": 0.29,
+"MP5": 0.391,
+"ParryRating": 0.426,
+"SpellDamage": 0.585,
+"Spirit": 0.059,
+"Stamina": 1.0,
+"Strength": 0.212
+}
+},
+"45": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 25
+},
+"ci": {
+"Agility": 0.009,
+"Armor": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.01,
+"BlockValue": 0.012,
+"CritRating": 0.002,
+"DefenseRating": 0.019,
+"DodgeRating": 0.02,
+"ExpertiseRating": 0.009,
+"HasteRating": 0.007,
+"HitRating": 0.01,
+"Intellect": 0.003,
+"MP5": 0.016,
+"ParryRating": 0.018,
+"SpellDamage": 0.0,
+"Spirit": 0.007,
+"Stamina": 0.0,
+"Strength": 0.001,
+"mh": 0.002
+},
+"dps": 180.6,
+"mh": 0.894,
+"note": "model on simulator dtps and tps: -dln(dtps) + 0.5 dln(health) + 0.5 dln(tps); three mobs hitting 2.5x a normal mob (assumed)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.812,
+"Armor": 0.074,
+"AttackPower": 0.064,
+"BlockRating": 0.461,
+"BlockValue": 3.387,
+"CritRating": 0.126,
+"DefenseRating": 1.277,
+"DodgeRating": 0.62,
+"ExpertiseRating": 0.299,
+"HasteRating": 0.103,
+"HitRating": 0.284,
+"HolyDamage": 0.6,
+"Intellect": 0.553,
+"MP5": 0.382,
+"ParryRating": 0.536,
+"SpellDamage": 0.6,
+"Spirit": 0.018,
+"Stamina": 1.0,
+"Strength": 0.322
+}
+},
+"50": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 25
+},
+"ci": {
+"Agility": 0.009,
+"Armor": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.019,
+"BlockValue": 0.01,
+"CritRating": 0.003,
+"DefenseRating": 0.011,
+"DodgeRating": 0.02,
+"ExpertiseRating": 0.013,
+"HasteRating": 0.011,
+"HitRating": 0.017,
+"Intellect": 0.018,
+"MP5": 0.06,
+"ParryRating": 0.025,
+"SpellDamage": 0.001,
+"Spirit": 0.019,
+"Stamina": 0.0,
+"Strength": 0.001,
+"mh": 0.001
+},
+"dps": 212.0,
+"mh": 0.819,
+"note": "model on simulator dtps and tps: -dln(dtps) + 0.5 dln(health) + 0.5 dln(tps); three mobs hitting 2.5x a normal mob (assumed)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.004,
+"Armor": 0.082,
+"AttackPower": 0.062,
+"BlockRating": 0.813,
+"BlockValue": 3.47,
+"CritRating": 0.158,
+"DefenseRating": 1.763,
+"DodgeRating": 0.844,
+"ExpertiseRating": 0.385,
+"HasteRating": 0.248,
+"HitRating": 0.354,
+"HolyDamage": 0.641,
+"Intellect": 0.969,
+"MP5": 0.308,
+"ParryRating": 0.696,
+"SpellDamage": 0.641,
+"Spirit": 0,
+"Stamina": 1.0,
+"Strength": 0.436
+}
+},
+"55": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 25
+},
+"ci": {
+"Agility": 0.023,
+"Armor": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.032,
+"BlockValue": 0.008,
+"CritRating": 0.002,
+"DefenseRating": 0.031,
+"DodgeRating": 0.043,
+"ExpertiseRating": 0.01,
+"HasteRating": 0.012,
+"HitRating": 0.014,
+"Intellect": 0.008,
+"MP5": 0.045,
+"ParryRating": 0.039,
+"SpellDamage": 0.001,
+"Spirit": 0.011,
+"Stamina": 0.0,
+"Strength": 0.001,
+"mh": 0.001
+},
+"dps": 241.8,
+"mh": 0.721,
+"note": "model on simulator dtps and tps: -dln(dtps) + 0.5 dln(health) + 0.5 dln(tps); three mobs hitting 2.5x a normal mob (assumed)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.001,
+"Armor": 0.083,
+"AttackPower": 0.058,
+"BlockRating": 1.047,
+"BlockValue": 3.22,
+"CritRating": 0.185,
+"DefenseRating": 1.995,
+"DodgeRating": 0.938,
+"ExpertiseRating": 0.575,
+"HasteRating": 0.137,
+"HitRating": 0.463,
+"HolyDamage": 0.731,
+"Intellect": 0.84,
+"MP5": 1.042,
+"ParryRating": 0.769,
+"SpellDamage": 0.731,
+"Spirit": 0.159,
+"Stamina": 1.0,
+"Strength": 0.409
+}
+},
+"60": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 25
+},
+"ci": {
+"Agility": 0.021,
+"Armor": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.035,
+"BlockValue": 0.012,
+"CritRating": 0.003,
+"DefenseRating": 0.029,
+"DodgeRating": 0.036,
+"ExpertiseRating": 0.014,
+"HasteRating": 0.012,
+"HitRating": 0.018,
+"Intellect": 0.013,
+"MP5": 0.066,
+"ParryRating": 0.031,
+"SpellDamage": 0.001,
+"Spirit": 0.008,
+"Stamina": 0.0,
+"Strength": 0.001,
+"mh": 0.002
+},
+"dps": 309.2,
+"mh": 0.904,
+"note": "model on simulator dtps and tps: -dln(dtps) + 0.5 dln(health) + 0.5 dln(tps); three mobs hitting 2.5x a normal mob (assumed)",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.075,
+"Armor": 0.09,
+"AttackPower": 0.066,
+"BlockRating": 1.082,
+"BlockValue": 3.847,
+"CritRating": 0.178,
+"DefenseRating": 2.329,
+"DodgeRating": 1.112,
+"ExpertiseRating": 0.447,
+"HasteRating": 0.112,
+"HitRating": 0.433,
+"HolyDamage": 0.641,
+"Intellect": 0.719,
+"MP5": 0.328,
+"ParryRating": 0.899,
+"SpellDamage": 0.641,
+"Spirit": 0,
+"Stamina": 1.0,
+"Strength": 0.403
+}
+}
+},
+"paladin_ret": {
+"10": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.015,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.003,
+"ExpertiseRating": 0.017,
+"HasteRating": 0.004,
+"HitRating": 0.012,
+"Intellect": 0.0,
+"MP5": 0.0,
+"SpellDamage": 0.004,
+"SpellPiercing": 0.002,
+"Spirit": 0.0,
+"Strength": 0.003,
+"mh": 0.024
+},
+"dps": 17.5,
+"mh": 13.905,
+"note": "own measured; weapon speed is not in mh: Seal of Command makes slow weapons 7% (level 30) to 14% (45) better at equal dps",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.607,
+"ArmorPenetration": 0.112,
+"AttackPower": 1.0,
+"CritRating": 0.254,
+"ExpertiseRating": 0.666,
+"HasteRating": 0.236,
+"HitRating": 0.412,
+"HolyDamage": 1.816,
+"Intellect": 0,
+"MP5": 0,
+"SpellDamage": 1.816,
+"SpellPiercing": 0.124,
+"Spirit": 0,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"15": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.006,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.005,
+"ExpertiseRating": 0.031,
+"HasteRating": 0.008,
+"HitRating": 0.012,
+"Intellect": 0.0,
+"MP5": 0.0,
+"SpellDamage": 0.004,
+"SpellPiercing": 0.001,
+"Spirit": 0.0,
+"Strength": 0.004,
+"mh": 0.027
+},
+"dps": 27.0,
+"mh": 14.16,
+"note": "own measured; weapon speed is not in mh: Seal of Command makes slow weapons 7% (level 30) to 14% (45) better at equal dps",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.746,
+"ArmorPenetration": 0.114,
+"AttackPower": 1.0,
+"CritRating": 0.376,
+"ExpertiseRating": 0.952,
+"HasteRating": 0.354,
+"HitRating": 0.604,
+"HolyDamage": 1.691,
+"Intellect": 0,
+"MP5": 0,
+"SpellDamage": 1.691,
+"SpellPiercing": 0.101,
+"Spirit": 0,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"20": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.002,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.004,
+"CritRating": 0.003,
+"ExpertiseRating": 0.011,
+"HasteRating": 0.012,
+"HitRating": 0.005,
+"Intellect": 0.0,
+"MP5": 0.0,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.001,
+"Spirit": 0.0,
+"Strength": 0.009,
+"mh": 0.06
+},
+"dps": 42.6,
+"mh": 14.0,
+"note": "own measured; weapon speed is not in mh: Seal of Command makes slow weapons 7% (level 30) to 14% (45) better at equal dps",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.724,
+"ArmorPenetration": 0.111,
+"AttackPower": 1.0,
+"CritRating": 0.421,
+"ExpertiseRating": 1.392,
+"HasteRating": 0.42,
+"HitRating": 0.814,
+"HolyDamage": 1.309,
+"Intellect": 0,
+"MP5": 0,
+"SpellDamage": 1.309,
+"SpellPiercing": 0.095,
+"Spirit": 0,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"25": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.01,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.004,
+"CritRating": 0.004,
+"ExpertiseRating": 0.032,
+"HasteRating": 0.018,
+"HitRating": 0.016,
+"Intellect": 0.003,
+"MP5": 0.014,
+"SpellDamage": 0.002,
+"SpellPiercing": 0.001,
+"Spirit": 0.0,
+"Strength": 0.007,
+"mh": 0.053
+},
+"dps": 56.7,
+"mh": 13.816,
+"note": "own measured; weapon speed is not in mh: Seal of Command makes slow weapons 7% (level 30) to 14% (45) better at equal dps; MP5 here is the 60% mana gate on Consecration, it is 0 at 35",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.829,
+"ArmorPenetration": 0.119,
+"AttackPower": 1.0,
+"CritRating": 0.564,
+"ExpertiseRating": 1.739,
+"HasteRating": 0.532,
+"HitRating": 1.077,
+"HolyDamage": 1.599,
+"Intellect": 0.393,
+"MP5": 0.597,
+"SpellDamage": 1.599,
+"SpellPiercing": 0.113,
+"Spirit": 0,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"30": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.011,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.004,
+"CritRating": 0.005,
+"ExpertiseRating": 0.03,
+"HasteRating": 0.018,
+"HitRating": 0.013,
+"Intellect": 0.002,
+"MP5": 0.008,
+"SpellDamage": 0.002,
+"SpellPiercing": 0.001,
+"Spirit": 0.0,
+"Strength": 0.009,
+"mh": 0.061
+},
+"dps": 76.1,
+"mh": 13.942,
+"note": "own measured; weapon speed is not in mh: Seal of Command makes slow weapons 7% (level 30) to 14% (45) better at equal dps; MP5 here is the 60% mana gate on Consecration, it is 0 at 35",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.99,
+"ArmorPenetration": 0.119,
+"AttackPower": 1.0,
+"CritRating": 0.763,
+"ExpertiseRating": 2.153,
+"HasteRating": 0.622,
+"HitRating": 1.31,
+"HolyDamage": 1.484,
+"Intellect": 0.486,
+"MP5": 1.917,
+"SpellDamage": 1.484,
+"SpellPiercing": 0.108,
+"Spirit": 0,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"35": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.029,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.004,
+"CritRating": 0.014,
+"ExpertiseRating": 0.038,
+"HasteRating": 0.014,
+"HitRating": 0.021,
+"Intellect": 0.003,
+"MP5": 0.0,
+"SpellDamage": 0.004,
+"SpellPiercing": 0.001,
+"Spirit": 0.0,
+"Strength": 0.008,
+"mh": 0.057
+},
+"dps": 98.9,
+"mh": 14.17,
+"note": "own measured; weapon speed is not in mh: Seal of Command makes slow weapons 7% (level 30) to 14% (45) better at equal dps",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.129,
+"ArmorPenetration": 0.115,
+"AttackPower": 1.0,
+"CritRating": 0.981,
+"ExpertiseRating": 2.457,
+"HasteRating": 0.74,
+"HitRating": 1.507,
+"HolyDamage": 1.514,
+"Intellect": 0.61,
+"MP5": 0,
+"SpellDamage": 1.514,
+"SpellPiercing": 0.089,
+"Spirit": 0,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"40": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.006,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.009,
+"ExpertiseRating": 0.049,
+"HasteRating": 0.037,
+"HitRating": 0.04,
+"Intellect": 0.003,
+"MP5": 0.0,
+"SpellDamage": 0.005,
+"SpellPiercing": 0.001,
+"Spirit": 0.0,
+"Strength": 0.003,
+"mh": 0.023
+},
+"dps": 117.2,
+"mh": 13.415,
+"note": "own measured; weapon speed is not in mh: Seal of Command makes slow weapons 7% (level 30) to 14% (45) better at equal dps",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.189,
+"ArmorPenetration": 0.105,
+"AttackPower": 1.0,
+"CritRating": 1.141,
+"ExpertiseRating": 3.112,
+"HasteRating": 1.033,
+"HitRating": 1.859,
+"HolyDamage": 1.786,
+"Intellect": 1.072,
+"MP5": 0,
+"SpellDamage": 1.786,
+"SpellPiercing": 0.099,
+"Spirit": 0,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"45": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.011,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.003,
+"CritRating": 0.015,
+"ExpertiseRating": 0.055,
+"HasteRating": 0.035,
+"HitRating": 0.078,
+"Intellect": 0.004,
+"MP5": 0.023,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.001,
+"Spirit": 0.005,
+"Strength": 0.006,
+"mh": 0.043
+},
+"dps": 166.9,
+"mh": 14.261,
+"note": "own measured; weapon speed is not in mh: Seal of Command makes slow weapons 7% (level 30) to 14% (45) better at equal dps",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.413,
+"ArmorPenetration": 0.093,
+"AttackPower": 1.0,
+"CritRating": 1.48,
+"ExpertiseRating": 4.123,
+"HasteRating": 1.143,
+"HitRating": 2.526,
+"HolyDamage": 1.758,
+"Intellect": 1.147,
+"MP5": 0.373,
+"SpellDamage": 1.758,
+"SpellPiercing": 0.084,
+"Spirit": 0.088,
+"Stamina": 0.1,
+"Strength": 2.158
+}
+},
+"50": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.025,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.003,
+"CritRating": 0.021,
+"ExpertiseRating": 0.069,
+"HasteRating": 0.039,
+"HitRating": 0.034,
+"Intellect": 0.016,
+"MP5": 0.04,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.001,
+"Spirit": 0.004,
+"Strength": 0.008,
+"mh": 0.048
+},
+"dps": 188.5,
+"mh": 14.0,
+"note": "own measured; weapon speed is not in mh: Seal of Command makes slow weapons 7% (level 30) to 14% (45) better at equal dps",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.392,
+"ArmorPenetration": 0.093,
+"AttackPower": 1.0,
+"CritRating": 1.596,
+"ExpertiseRating": 4.356,
+"HasteRating": 1.156,
+"HitRating": 2.689,
+"HolyDamage": 1.94,
+"Intellect": 1.509,
+"MP5": 0.75,
+"SpellDamage": 1.94,
+"SpellPiercing": 0.088,
+"Spirit": 0.075,
+"Stamina": 0.1,
+"Strength": 2.195
+}
+},
+"55": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.025,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.038,
+"ExpertiseRating": 0.124,
+"HasteRating": 0.049,
+"HitRating": 0.047,
+"Intellect": 0.006,
+"MP5": 0.031,
+"SpellDamage": 0.005,
+"SpellPiercing": 0.001,
+"Spirit": 0.003,
+"Strength": 0.003,
+"mh": 0.016
+},
+"dps": 207.6,
+"mh": 13.401,
+"note": "own measured; weapon speed is not in mh: Seal of Command makes slow weapons 7% (level 30) to 14% (45) better at equal dps",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.469,
+"ArmorPenetration": 0.101,
+"AttackPower": 1.0,
+"CritRating": 1.871,
+"ExpertiseRating": 4.685,
+"HasteRating": 1.29,
+"HitRating": 3.059,
+"HolyDamage": 2.207,
+"Intellect": 1.474,
+"MP5": 0.284,
+"SpellDamage": 2.207,
+"SpellPiercing": 0.107,
+"Spirit": 0.03,
+"Stamina": 0.1,
+"Strength": 2.182
+}
+},
+"60": {
+"caps": {
+"ExpertiseRating": 65,
+"HitRating": 50
+},
+"ci": {
+"Agility": 0.023,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.03,
+"ExpertiseRating": 0.074,
+"HasteRating": 0.033,
+"HitRating": 0.063,
+"Intellect": 0.002,
+"MP5": 0.004,
+"SpellDamage": 0.002,
+"SpellPiercing": 0.001,
+"Spirit": 0.0,
+"Strength": 0.003,
+"mh": 0.019
+},
+"dps": 498.7,
+"mh": 14.25,
+"note": "published Unsealed Wrath weights; own = this file in green gear, no consumables",
+"oh": 0,
+"ranged": 0,
+"src": "preset",
+"w": {
+"Agility": 1.79,
+"ArmorPenetration": 0.25,
+"AttackPower": 1,
+"CritRating": 2.458,
+"ExpertiseRating": 5.341,
+"HasteRating": 2.067,
+"HitRating": 6.726,
+"HolyDamage": 1.46,
+"Intellect": 1.11,
+"MP5": 0.03,
+"SpellDamage": 1.46,
+"SpellPiercing": 0.17,
+"Spirit": 0,
+"Stamina": 0.1,
+"Strength": 2.4
+}
+}
+},
+"priest_holy": {
+"15": {
+"ci": {},
+"dps": 18.8,
+"note": "mean of nine cases: fights of 4, 5 and 6 minutes x stats at 90, 100 and 110%, because one case sits on a step of the optimum. dps is healing per second. Stamina is a fixed tie-break; a wand adds no healing.",
+"ranged": 0.0,
+"src": "model",
+"w": {
+"CritRating": 0.049,
+"HasteRating": 0.045,
+"HealingPower": 1.0,
+"Intellect": 1.073,
+"MP5": 3.901,
+"SpellDamage": 0.0,
+"Spirit": 0.867,
+"Stamina": 0.1
+}
+},
+"20": {
+"ci": {},
+"dps": 27.9,
+"note": "mean of nine cases: fights of 4, 5 and 6 minutes x stats at 90, 100 and 110%, because one case sits on a step of the optimum. dps is healing per second. Stamina is a fixed tie-break; a wand adds no healing.",
+"ranged": 0.0,
+"src": "model",
+"w": {
+"CritRating": 0.06,
+"HasteRating": 0.06,
+"HealingPower": 1.0,
+"Intellect": 1.105,
+"MP5": 3.742,
+"SpellDamage": 0.0,
+"Spirit": 0.84,
+"Stamina": 0.1
+}
+},
+"25": {
+"ci": {},
+"dps": 46.8,
+"note": "mean of nine cases: fights of 4, 5 and 6 minutes x stats at 90, 100 and 110%, because one case sits on a step of the optimum. dps is healing per second. Stamina is a fixed tie-break; a wand adds no healing.",
+"ranged": 0.0,
+"src": "model",
+"w": {
+"CritRating": 0.049,
+"HasteRating": 0.025,
+"HealingPower": 1.0,
+"Intellect": 0.599,
+"MP5": 2.008,
+"SpellDamage": 0.0,
+"Spirit": 0.724,
+"Stamina": 0.1
+}
+},
+"30": {
+"ci": {},
+"dps": 62.4,
+"note": "mean of nine cases: fights of 4, 5 and 6 minutes x stats at 90, 100 and 110%, because one case sits on a step of the optimum. dps is healing per second. Stamina is a fixed tie-break; a wand adds no healing.",
+"ranged": 0.0,
+"src": "model",
+"w": {
+"CritRating": 0.07,
+"HasteRating": 0.044,
+"HealingPower": 1.0,
+"Intellect": 0.73,
+"MP5": 2.454,
+"SpellDamage": 0.0,
+"Spirit": 0.851,
+"Stamina": 0.1
+}
+},
+"35": {
+"ci": {},
+"dps": 74.4,
+"note": "mean of nine cases: fights of 4, 5 and 6 minutes x stats at 90, 100 and 110%, because one case sits on a step of the optimum. dps is healing per second. Stamina is a fixed tie-break; a wand adds no healing.",
+"ranged": 0.0,
+"src": "model",
+"w": {
+"CritRating": 0.114,
+"HasteRating": 0.071,
+"HealingPower": 1.0,
+"Intellect": 1.075,
+"MP5": 3.634,
+"SpellDamage": 0.0,
+"Spirit": 1.223,
+"Stamina": 0.1
+}
+},
+"40": {
+"ci": {},
+"dps": 121.2,
+"note": "mean of nine cases: fights of 4, 5 and 6 minutes x stats at 90, 100 and 110%, because one case sits on a step of the optimum. dps is healing per second. Stamina is a fixed tie-break; a wand adds no healing.",
+"ranged": 0.0,
+"src": "model",
+"w": {
+"CritRating": 0.146,
+"HasteRating": 0.035,
+"HealingPower": 1.0,
+"Intellect": 0.751,
+"MP5": 2.716,
+"SpellDamage": 0.0,
+"Spirit": 0.793,
+"Stamina": 0.1
+}
+},
+"45": {
+"ci": {},
+"dps": 155.9,
+"note": "mean of nine cases: fights of 4, 5 and 6 minutes x stats at 90, 100 and 110%, because one case sits on a step of the optimum. dps is healing per second. Stamina is a fixed tie-break; a wand adds no healing.",
+"ranged": 0.0,
+"src": "model",
+"w": {
+"CritRating": 0.149,
+"HasteRating": 0.029,
+"HealingPower": 1.0,
+"Intellect": 0.78,
+"MP5": 2.854,
+"SpellDamage": 0.0,
+"Spirit": 0.877,
+"Stamina": 0.1
+}
+},
+"50": {
+"ci": {},
+"dps": 197.6,
+"note": "mean of nine cases: fights of 4, 5 and 6 minutes x stats at 90, 100 and 110%, because one case sits on a step of the optimum. dps is healing per second. Stamina is a fixed tie-break; a wand adds no healing.",
+"ranged": 0.0,
+"src": "model",
+"w": {
+"CritRating": 0.232,
+"HasteRating": 0.021,
+"HealingPower": 1.0,
+"Intellect": 1.081,
+"MP5": 3.63,
+"SpellDamage": 0.0,
+"Spirit": 1.156,
+"Stamina": 0.1
+}
+},
+"55": {
+"ci": {},
+"dps": 276.2,
+"note": "stat block: the project's checked sheet at 53 (healing 304, Intellect 220, Spirit 245, 2 mp5), 5 minutes. dps is healing per second. Stamina is a fixed tie-break; a wand adds no healing.",
+"ranged": 0.0,
+"src": "model",
+"w": {
+"CritRating": 0.234,
+"HasteRating": 0.028,
+"HealingPower": 1.0,
+"Intellect": 0.887,
+"MP5": 2.975,
+"SpellDamage": 0.0,
+"Spirit": 1.481,
+"Stamina": 0.1
+}
+},
+"60": {
+"ci": {},
+"dps": 436.3,
+"note": "stat block and fight: the project's level 60 raid scene, 5 minutes. dps is healing per second. Stamina is a fixed tie-break; a wand adds no healing.",
+"ranged": 0.0,
+"src": "model",
+"w": {
+"CritRating": 0.301,
+"HasteRating": 0.007,
+"HealingPower": 1.0,
+"Intellect": 0.627,
+"MP5": 1.995,
+"SpellDamage": 0.0,
+"Spirit": 1.059,
+"Stamina": 0.1
+}
+}
+},
+"priest_shadow": {
+"10": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.001,
+"HasteRating": 0.003,
+"HitRating": 0.003,
+"HolyDamage": 0.001,
+"Intellect": 0.006,
+"MP5": 0.005,
+"ShadowDamage": 0.001,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.001,
+"Spirit": 0.003
+},
+"dps": 16.2,
+"note": "Stamina is a fixed tie-break, not measured. The hit cap is for Shadow spells; wand shots and Smite miss 5% whatever Shadow Focus.",
+"ranged": 5.993,
+"src": "sim",
+"w": {
+"CritRating": 0.042,
+"HasteRating": 0.146,
+"HitRating": 0.119,
+"HolyDamage": 0.28,
+"Intellect": 0.776,
+"MP5": 0.359,
+"ShadowDamage": 0.72,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.28,
+"Spirit": 0.257,
+"Stamina": 0.1
+}
+},
+"15": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.001,
+"HasteRating": 0.002,
+"HitRating": 0.003,
+"HolyDamage": 0.001,
+"Intellect": 0.005,
+"MP5": 0.003,
+"ShadowDamage": 0.001,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.001,
+"Spirit": 0.0
+},
+"dps": 21.9,
+"note": "Stamina is a fixed tie-break, not measured. The hit cap is for Shadow spells; wand shots and Smite miss 5% whatever Shadow Focus.",
+"ranged": 4.571,
+"src": "sim",
+"w": {
+"CritRating": 0.044,
+"HasteRating": 0.118,
+"HitRating": 0.123,
+"HolyDamage": 0.356,
+"Intellect": 0.253,
+"MP5": 0.064,
+"ShadowDamage": 0.644,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.231,
+"Spirit": 0.001,
+"Stamina": 0.1
+}
+},
+"20": {
+"caps": {
+"HitRating": 30
+},
+"ci": {
+"CritRating": 0.002,
+"HasteRating": 0.005,
+"HitRating": 0.007,
+"HolyDamage": 0.0,
+"Intellect": 0.009,
+"MP5": 0.006,
+"ShadowDamage": 0.001,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.003,
+"Spirit": 0.001
+},
+"dps": 36.2,
+"note": "Stamina is a fixed tie-break, not measured. The hit cap is for Shadow spells; wand shots and Smite miss 5% whatever Shadow Focus.",
+"ranged": 6.602,
+"src": "sim",
+"w": {
+"CritRating": 0.083,
+"HasteRating": 0.107,
+"HitRating": 0.222,
+"HolyDamage": 0.079,
+"Intellect": 0.273,
+"MP5": 0.064,
+"ShadowDamage": 0.921,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.528,
+"Spirit": 0.004,
+"Stamina": 0.1
+}
+},
+"25": {
+"caps": {
+"HitRating": 10
+},
+"ci": {
+"CritRating": 0.001,
+"HasteRating": 0.004,
+"HitRating": 0.005,
+"HolyDamage": 0.0,
+"Intellect": 0.006,
+"MP5": 0.005,
+"ShadowDamage": 0.001,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.005,
+"Spirit": 0.002
+},
+"dps": 52.0,
+"note": "Stamina is a fixed tie-break, not measured. The hit cap is for Shadow spells; wand shots and Smite miss 5% whatever Shadow Focus.",
+"ranged": 2.032,
+"src": "sim",
+"w": {
+"CritRating": 0.075,
+"HasteRating": 0.045,
+"HitRating": 0.161,
+"HolyDamage": 0.0,
+"Intellect": 0.513,
+"MP5": 0.134,
+"ShadowDamage": 1.0,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.663,
+"Spirit": 0.037,
+"Stamina": 0.1
+}
+},
+"30": {
+"caps": {
+"HitRating": 0
+},
+"ci": {
+"CritRating": 0.002,
+"HasteRating": 0.002,
+"HitRating": 0.001,
+"HolyDamage": 0.0,
+"Intellect": 0.008,
+"MP5": 0.005,
+"ShadowDamage": 0.001,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.004,
+"Spirit": 0.0
+},
+"dps": 89.6,
+"note": "Stamina is a fixed tie-break, not measured. The hit cap is for Shadow spells; wand shots and Smite miss 5% whatever Shadow Focus.",
+"ranged": 0.524,
+"src": "sim",
+"w": {
+"CritRating": 0.1,
+"HasteRating": 0.049,
+"HitRating": 0.022,
+"HolyDamage": 0.0,
+"Intellect": 0.685,
+"MP5": 0.195,
+"ShadowDamage": 1.0,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.862,
+"Spirit": 0.0,
+"Stamina": 0.1
+}
+},
+"35": {
+"caps": {
+"HitRating": 0
+},
+"ci": {
+"CritRating": 0.002,
+"HasteRating": 0.003,
+"HitRating": 0.001,
+"HolyDamage": 0.0,
+"Intellect": 0.008,
+"MP5": 0.009,
+"ShadowDamage": 0.001,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.004,
+"Spirit": 0.0
+},
+"dps": 112.9,
+"note": "Stamina is a fixed tie-break, not measured. The hit cap is for Shadow spells; wand shots and Smite miss 5% whatever Shadow Focus.",
+"ranged": 0.719,
+"src": "sim",
+"w": {
+"CritRating": 0.126,
+"HasteRating": 0.062,
+"HitRating": 0.028,
+"HolyDamage": 0.0,
+"Intellect": 1.09,
+"MP5": 0.412,
+"ShadowDamage": 1.0,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.91,
+"Spirit": 0.0,
+"Stamina": 0.1
+}
+},
+"40": {
+"caps": {
+"HitRating": 0
+},
+"ci": {
+"CritRating": 0.007,
+"HasteRating": 0.014,
+"HitRating": 0.004,
+"HolyDamage": 0.0,
+"Intellect": 0.007,
+"MP5": 0.0,
+"ShadowDamage": 0.0,
+"SpellDamage": 0.0,
+"SpellPiercing": 0.006,
+"Spirit": 0.0
+},
+"dps": 216.7,
+"note": "Stamina is a fixed tie-break, not measured. The hit cap is for Shadow spells; wand shots and Smite miss 5% whatever Shadow Focus.",
+"ranged": 0.266,
+"src": "sim",
+"w": {
+"CritRating": 0.334,
+"HasteRating": 0.152,
+"HitRating": 0.023,
+"HolyDamage": 0.0,
+"Intellect": 0.178,
+"MP5": 0.0,
+"ShadowDamage": 1.0,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.211,
+"Spirit": 0.0,
+"Stamina": 0.1
+}
+},
+"45": {
+"caps": {
+"HitRating": 0
+},
+"ci": {
+"CritRating": 0.008,
+"HasteRating": 0.015,
+"HitRating": 0.004,
+"HolyDamage": 0.0,
+"Intellect": 0.008,
+"MP5": 0.0,
+"ShadowDamage": 0.0,
+"SpellDamage": 0.0,
+"SpellPiercing": 0.007,
+"Spirit": 0.0
+},
+"dps": 292.6,
+"note": "Stamina is a fixed tie-break, not measured. The hit cap is for Shadow spells; wand shots and Smite miss 5% whatever Shadow Focus.",
+"ranged": 0.341,
+"src": "sim",
+"w": {
+"CritRating": 0.431,
+"HasteRating": 0.199,
+"HitRating": 0.024,
+"HolyDamage": 0.0,
+"Intellect": 0.232,
+"MP5": 0.0,
+"ShadowDamage": 1.0,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.382,
+"Spirit": 0.0,
+"Stamina": 0.1
+}
+},
+"50": {
+"caps": {
+"HitRating": 0
+},
+"ci": {
+"CritRating": 0.009,
+"HasteRating": 0.014,
+"HitRating": 0.005,
+"HolyDamage": 0.0,
+"Intellect": 0.006,
+"MP5": 0.0,
+"ShadowDamage": 0.0,
+"SpellDamage": 0.0,
+"SpellPiercing": 0.007,
+"Spirit": 0.0
+},
+"dps": 302.8,
+"note": "Stamina is a fixed tie-break, not measured. The hit cap is for Shadow spells; wand shots and Smite miss 5% whatever Shadow Focus.",
+"ranged": 0.299,
+"src": "sim",
+"w": {
+"CritRating": 0.451,
+"HasteRating": 0.168,
+"HitRating": 0.027,
+"HolyDamage": 0.0,
+"Intellect": 0.142,
+"MP5": 0.0,
+"ShadowDamage": 1.0,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.272,
+"Spirit": 0.0,
+"Stamina": 0.1
+}
+},
+"55": {
+"caps": {
+"HitRating": 0
+},
+"ci": {
+"CritRating": 0.011,
+"HasteRating": 0.018,
+"HitRating": 0.006,
+"HolyDamage": 0.0,
+"Intellect": 0.007,
+"MP5": 0.0,
+"ShadowDamage": 0.0,
+"SpellDamage": 0.0,
+"SpellPiercing": 0.009,
+"Spirit": 0.0
+},
+"dps": 393.1,
+"note": "Stamina is a fixed tie-break, not measured. The hit cap is for Shadow spells; wand shots and Smite miss 5% whatever Shadow Focus.",
+"ranged": 0.254,
+"src": "sim",
+"w": {
+"CritRating": 0.578,
+"HasteRating": 0.262,
+"HitRating": 0.03,
+"HolyDamage": 0.0,
+"Intellect": 0.176,
+"MP5": 0.0,
+"ShadowDamage": 1.0,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.542,
+"Spirit": 0.0,
+"Stamina": 0.1
+}
+},
+"60": {
+"caps": {
+"HitRating": 120
+},
+"ci": {},
+"dps": 470.6,
+"note": "ui/specs/priest/dps/presets.ts ShadowEpWeights, exact: raid buffs, level 63 boss, 180 s. dps and own are the solo setup here. Spirit, HolyDamage and wand are not in the preset: 0.",
+"ranged": 0.0,
+"src": "preset",
+"w": {
+"CritRating": 0.99,
+"HasteRating": -0.09,
+"HitRating": 1.2,
+"HolyDamage": 0.0,
+"Intellect": 0.26,
+"MP5": 0.01,
+"ShadowDamage": 1.0,
+"SpellDamage": 1.0,
+"SpellPiercing": 2.49,
+"Spirit": 0.0,
+"Stamina": 0.1
+}
+}
+},
+"rogue_combat": {
+"10": {
+"caps": {
+"ExpertiseRating": 55.0,
+"HitRating": 55.0
+},
+"ci": {
+"Agility": 0.007,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.002,
+"ExpertiseRating": 0.006,
+"HasteRating": 0.002,
+"HitRating": 0.005,
+"MainHandDps": 0.016,
+"OffHandDps": 0.006,
+"PhysicalDamage": 0.006,
+"SpellPiercing": 0.0,
+"Strength": 0.001
+},
+"dps": 18.4,
+"mh": 9.99,
+"note": "Reference attack power = 0.0903 dps. Stamina 0.10 is a fixed tie-break, not measured. SpellPiercing at 10 and 15 comes only from the simulated race (Undead, Touch of the Grave): the class has no spell damage before poisons at 20. White swings keep gaining from hit rating to 245.",
+"oh": 2.84,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.646,
+"ArmorPenetration": 0.116,
+"AttackPower": 1.0,
+"CritRating": 0.157,
+"ExpertiseRating": 0.343,
+"HasteRating": 0.104,
+"HitRating": 0.181,
+"PhysicalDamage": 8.453,
+"SpellPiercing": 0.059,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"15": {
+"caps": {
+"ExpertiseRating": 55.0,
+"HitRating": 45.0
+},
+"ci": {
+"Agility": 0.007,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.002,
+"ExpertiseRating": 0.004,
+"HasteRating": 0.003,
+"HitRating": 0.004,
+"MainHandDps": 0.024,
+"OffHandDps": 0.005,
+"PhysicalDamage": 0.011,
+"SpellPiercing": 0.0,
+"Strength": 0.002
+},
+"dps": 27.9,
+"mh": 10.87,
+"note": "Reference attack power = 0.0920 dps. Stamina 0.10 is a fixed tie-break, not measured. SpellPiercing at 10 and 15 comes only from the simulated race (Undead, Touch of the Grave): the class has no spell damage before poisons at 20. White swings keep gaining from hit rating to 235.",
+"oh": 2.75,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.574,
+"ArmorPenetration": 0.126,
+"AttackPower": 1.0,
+"CritRating": 0.233,
+"ExpertiseRating": 0.492,
+"HasteRating": 0.144,
+"HitRating": 0.264,
+"PhysicalDamage": 8.392,
+"SpellPiercing": 0.082,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"20": {
+"caps": {
+"ExpertiseRating": 55.0,
+"HitRating": 25.0
+},
+"ci": {
+"Agility": 0.007,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.004,
+"ExpertiseRating": 0.011,
+"HasteRating": 0.004,
+"HitRating": 0.006,
+"MainHandDps": 0.011,
+"OffHandDps": 0.006,
+"PhysicalDamage": 0.007,
+"SpellPiercing": 0.001,
+"Strength": 0.001
+},
+"dps": 43.5,
+"mh": 10.83,
+"note": "Reference attack power = 0.0943 dps. Stamina 0.10 is a fixed tie-break, not measured.  White swings keep gaining from hit rating to 215.",
+"oh": 2.71,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.587,
+"ArmorPenetration": 0.142,
+"AttackPower": 1.0,
+"CritRating": 0.347,
+"ExpertiseRating": 0.764,
+"HasteRating": 0.224,
+"HitRating": 0.426,
+"PhysicalDamage": 6.465,
+"SpellPiercing": 0.235,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"25": {
+"caps": {
+"ExpertiseRating": 55.0,
+"HitRating": 25.0
+},
+"ci": {
+"Agility": 0.008,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.004,
+"ExpertiseRating": 0.012,
+"HasteRating": 0.004,
+"HitRating": 0.009,
+"MainHandDps": 0.013,
+"OffHandDps": 0.003,
+"PhysicalDamage": 0.008,
+"SpellPiercing": 0.001,
+"Strength": 0.001
+},
+"dps": 61.6,
+"mh": 9.45,
+"note": "Reference attack power = 0.1042 dps. Stamina 0.10 is a fixed tie-break, not measured.  White swings keep gaining from hit rating to 215.",
+"oh": 2.72,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.56,
+"ArmorPenetration": 0.148,
+"AttackPower": 1.0,
+"CritRating": 0.427,
+"ExpertiseRating": 0.9,
+"HasteRating": 0.264,
+"HitRating": 0.525,
+"PhysicalDamage": 8.951,
+"SpellPiercing": 0.299,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"30": {
+"caps": {
+"ExpertiseRating": 45.0,
+"HitRating": 25.0
+},
+"ci": {
+"Agility": 0.009,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.0,
+"CritRating": 0.005,
+"ExpertiseRating": 0.009,
+"HasteRating": 0.003,
+"HitRating": 0.009,
+"MainHandDps": 0.007,
+"OffHandDps": 0.003,
+"PhysicalDamage": 0.005,
+"SpellPiercing": 0.001,
+"Strength": 0.0
+},
+"dps": 105.2,
+"mh": 8.08,
+"note": "Reference attack power = 0.1408 dps. Stamina 0.10 is a fixed tie-break, not measured.  White swings keep gaining from hit rating to 215.",
+"oh": 3.14,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.526,
+"ArmorPenetration": 0.149,
+"AttackPower": 1.0,
+"CritRating": 0.517,
+"ExpertiseRating": 1.073,
+"HasteRating": 0.308,
+"HitRating": 0.64,
+"PhysicalDamage": 8.062,
+"SpellPiercing": 0.156,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"35": {
+"caps": {
+"ExpertiseRating": 45.0,
+"HitRating": 25.0
+},
+"ci": {
+"Agility": 0.008,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.006,
+"ExpertiseRating": 0.011,
+"HasteRating": 0.005,
+"HitRating": 0.022,
+"MainHandDps": 0.007,
+"OffHandDps": 0.01,
+"PhysicalDamage": 0.009,
+"SpellPiercing": 0.001,
+"Strength": 0.001
+},
+"dps": 140.9,
+"mh": 8.55,
+"note": "Reference attack power = 0.1590 dps. Stamina 0.10 is a fixed tie-break, not measured.  White swings keep gaining from hit rating to 215.",
+"oh": 4.11,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.562,
+"ArmorPenetration": 0.166,
+"AttackPower": 1.0,
+"CritRating": 0.635,
+"ExpertiseRating": 1.32,
+"HasteRating": 0.392,
+"HitRating": 0.761,
+"PhysicalDamage": 7.38,
+"SpellPiercing": 0.113,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"40": {
+"caps": {
+"ExpertiseRating": 45.0,
+"HitRating": 25.0
+},
+"ci": {
+"Agility": 0.01,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.011,
+"ExpertiseRating": 0.01,
+"HasteRating": 0.006,
+"HitRating": 0.025,
+"MainHandDps": 0.01,
+"OffHandDps": 0.008,
+"PhysicalDamage": 0.009,
+"SpellPiercing": 0.001,
+"Strength": 0.001
+},
+"dps": 171.0,
+"mh": 7.43,
+"note": "Reference attack power = 0.1564 dps. Stamina 0.10 is a fixed tie-break, not measured.  White swings keep gaining from hit rating to 215.",
+"oh": 4.06,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.574,
+"ArmorPenetration": 0.167,
+"AttackPower": 1.0,
+"CritRating": 0.767,
+"ExpertiseRating": 1.592,
+"HasteRating": 0.451,
+"HitRating": 0.922,
+"PhysicalDamage": 7.171,
+"SpellPiercing": 0.135,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"45": {
+"caps": {
+"ExpertiseRating": 45.0,
+"HitRating": 25.0
+},
+"ci": {
+"Agility": 0.006,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.009,
+"ExpertiseRating": 0.011,
+"HasteRating": 0.007,
+"HitRating": 0.03,
+"MainHandDps": 0.011,
+"OffHandDps": 0.01,
+"PhysicalDamage": 0.007,
+"SpellPiercing": 0.001,
+"Strength": 0.001
+},
+"dps": 197.0,
+"mh": 7.79,
+"note": "Reference attack power = 0.1584 dps. Stamina 0.10 is a fixed tie-break, not measured.  White swings keep gaining from hit rating to 215.",
+"oh": 4.02,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.536,
+"ArmorPenetration": 0.161,
+"AttackPower": 1.0,
+"CritRating": 0.828,
+"ExpertiseRating": 1.672,
+"HasteRating": 0.508,
+"HitRating": 0.976,
+"PhysicalDamage": 7.012,
+"SpellPiercing": 0.166,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"50": {
+"caps": {
+"ExpertiseRating": 45.0,
+"HitRating": 25.0
+},
+"ci": {
+"Agility": 0.006,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.008,
+"ExpertiseRating": 0.021,
+"HasteRating": 0.011,
+"HitRating": 0.02,
+"MainHandDps": 0.009,
+"OffHandDps": 0.008,
+"PhysicalDamage": 0.011,
+"SpellPiercing": 0.001,
+"Strength": 0.001
+},
+"dps": 233.9,
+"mh": 7.14,
+"note": "Reference attack power = 0.1544 dps. Stamina 0.10 is a fixed tie-break, not measured.  White swings keep gaining from hit rating to 215.",
+"oh": 3.76,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.561,
+"ArmorPenetration": 0.162,
+"AttackPower": 1.0,
+"CritRating": 0.99,
+"ExpertiseRating": 2.054,
+"HasteRating": 0.569,
+"HitRating": 1.216,
+"PhysicalDamage": 7.784,
+"SpellPiercing": 0.169,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"55": {
+"caps": {
+"ExpertiseRating": 45.0,
+"HitRating": 25.0
+},
+"ci": {
+"Agility": 0.005,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.007,
+"ExpertiseRating": 0.026,
+"HasteRating": 0.011,
+"HitRating": 0.04,
+"MainHandDps": 0.008,
+"OffHandDps": 0.006,
+"PhysicalDamage": 0.01,
+"SpellPiercing": 0.001,
+"Strength": 0.001
+},
+"dps": 256.6,
+"mh": 6.62,
+"note": "Reference attack power = 0.1718 dps. Stamina 0.10 is a fixed tie-break, not measured.  White swings keep gaining from hit rating to 215.",
+"oh": 4.15,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.494,
+"ArmorPenetration": 0.136,
+"AttackPower": 1.0,
+"CritRating": 0.999,
+"ExpertiseRating": 2.342,
+"HasteRating": 0.695,
+"HitRating": 1.377,
+"PhysicalDamage": 9.589,
+"SpellPiercing": 0.246,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"60": {
+"caps": {
+"ExpertiseRating": 45.0,
+"HitRating": 50.0
+},
+"ci": {},
+"dps": 588.8,
+"mh": 10.57,
+"note": "Copied from ui/specs/rogue/dps/presets.ts (Combat Sinister); the preset gives Stamina 0.01, here the fixed 0.10 tie-break. dps is this setup with typical gear. White swings keep gaining from hit rating to 240.",
+"oh": 2.93,
+"ranged": 0,
+"src": "preset",
+"w": {
+"Agility": 1.96,
+"ArmorPenetration": 0.41,
+"AttackPower": 1.0,
+"CritRating": 1.7,
+"ExpertiseRating": 2.55,
+"HasteRating": 1.72,
+"HitRating": 2.42,
+"PhysicalDamage": 7.97,
+"SpellPiercing": 0.19,
+"Stamina": 0.1,
+"Strength": 1.1
+}
+}
+},
+"rogue_dagger": {
+"10": {
+"caps": {
+"ExpertiseRating": 55.0,
+"HitRating": 55.0
+},
+"ci": {
+"Agility": 0.007,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.001,
+"ExpertiseRating": 0.002,
+"HasteRating": 0.001,
+"HitRating": 0.002,
+"MainHandDps": 0.015,
+"OffHandDps": 0.005,
+"PhysicalDamage": 0.014,
+"SpellPiercing": 0.0,
+"Strength": 0.001
+},
+"dps": 18.5,
+"mh": 10.01,
+"note": "Reference attack power = 0.0874 dps. Stamina 0.10 is a fixed tie-break, not measured. SpellPiercing at 10 and 15 comes only from the simulated race (Undead, Touch of the Grave): the class has no spell damage before poisons at 20. White swings keep gaining from hit rating to 245.",
+"oh": 3.15,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.659,
+"ArmorPenetration": 0.12,
+"AttackPower": 1.0,
+"CritRating": 0.16,
+"ExpertiseRating": 0.168,
+"HasteRating": 0.115,
+"HitRating": 0.177,
+"PhysicalDamage": 10.481,
+"SpellPiercing": 0.063,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"15": {
+"caps": {
+"ExpertiseRating": 55.0,
+"HitRating": 55.0
+},
+"ci": {
+"Agility": 0.005,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.003,
+"ExpertiseRating": 0.003,
+"HasteRating": 0.002,
+"HitRating": 0.003,
+"MainHandDps": 0.011,
+"OffHandDps": 0.007,
+"PhysicalDamage": 0.011,
+"SpellPiercing": 0.001,
+"Strength": 0.001
+},
+"dps": 27.2,
+"mh": 10.15,
+"note": "Reference attack power = 0.0884 dps. Stamina 0.10 is a fixed tie-break, not measured. SpellPiercing at 10 and 15 comes only from the simulated race (Undead, Touch of the Grave): the class has no spell damage before poisons at 20. White swings keep gaining from hit rating to 245.",
+"oh": 3.07,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.557,
+"ArmorPenetration": 0.128,
+"AttackPower": 1.0,
+"CritRating": 0.229,
+"ExpertiseRating": 0.234,
+"HasteRating": 0.154,
+"HitRating": 0.249,
+"PhysicalDamage": 9.937,
+"SpellPiercing": 0.081,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"20": {
+"caps": {
+"ExpertiseRating": 55.0,
+"HitRating": 25.0
+},
+"ci": {
+"Agility": 0.007,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.003,
+"ExpertiseRating": 0.004,
+"HasteRating": 0.002,
+"HitRating": 0.007,
+"MainHandDps": 0.022,
+"OffHandDps": 0.007,
+"PhysicalDamage": 0.016,
+"SpellPiercing": 0.001,
+"Strength": 0.002
+},
+"dps": 47.0,
+"mh": 9.44,
+"note": "Reference attack power = 0.0956 dps. Stamina 0.10 is a fixed tie-break, not measured.  White swings keep gaining from hit rating to 215.",
+"oh": 2.86,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.543,
+"ArmorPenetration": 0.147,
+"AttackPower": 1.0,
+"CritRating": 0.329,
+"ExpertiseRating": 0.37,
+"HasteRating": 0.239,
+"HitRating": 0.425,
+"PhysicalDamage": 10.478,
+"SpellPiercing": 0.317,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"25": {
+"caps": {
+"ExpertiseRating": 55.0,
+"HitRating": 25.0
+},
+"ci": {
+"Agility": 0.009,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.004,
+"ExpertiseRating": 0.007,
+"HasteRating": 0.003,
+"HitRating": 0.01,
+"MainHandDps": 0.017,
+"OffHandDps": 0.006,
+"PhysicalDamage": 0.014,
+"SpellPiercing": 0.001,
+"Strength": 0.001
+},
+"dps": 66.4,
+"mh": 8.72,
+"note": "Reference attack power = 0.1047 dps. Stamina 0.10 is a fixed tie-break, not measured.  White swings keep gaining from hit rating to 215.",
+"oh": 2.89,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.537,
+"ArmorPenetration": 0.158,
+"AttackPower": 1.0,
+"CritRating": 0.418,
+"ExpertiseRating": 0.461,
+"HasteRating": 0.294,
+"HitRating": 0.53,
+"PhysicalDamage": 11.561,
+"SpellPiercing": 0.334,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"30": {
+"caps": {
+"ExpertiseRating": 45.0,
+"HitRating": 25.0
+},
+"ci": {
+"Agility": 0.008,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.005,
+"ExpertiseRating": 0.009,
+"HasteRating": 0.003,
+"HitRating": 0.007,
+"MainHandDps": 0.016,
+"OffHandDps": 0.005,
+"PhysicalDamage": 0.013,
+"SpellPiercing": 0.001,
+"Strength": 0.001
+},
+"dps": 102.6,
+"mh": 7.24,
+"note": "Reference attack power = 0.1307 dps. Stamina 0.10 is a fixed tie-break, not measured.  White swings keep gaining from hit rating to 215.",
+"oh": 3.53,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.494,
+"ArmorPenetration": 0.153,
+"AttackPower": 1.0,
+"CritRating": 0.499,
+"ExpertiseRating": 0.557,
+"HasteRating": 0.357,
+"HitRating": 0.655,
+"PhysicalDamage": 10.643,
+"SpellPiercing": 0.183,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"35": {
+"caps": {
+"ExpertiseRating": 45.0,
+"HitRating": 25.0
+},
+"ci": {
+"Agility": 0.006,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.005,
+"ExpertiseRating": 0.01,
+"HasteRating": 0.003,
+"HitRating": 0.017,
+"MainHandDps": 0.009,
+"OffHandDps": 0.009,
+"PhysicalDamage": 0.015,
+"SpellPiercing": 0.0,
+"Strength": 0.001
+},
+"dps": 130.8,
+"mh": 6.67,
+"note": "Reference attack power = 0.1484 dps. Stamina 0.10 is a fixed tie-break, not measured.  White swings keep gaining from hit rating to 215.",
+"oh": 4.49,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.493,
+"ArmorPenetration": 0.153,
+"AttackPower": 1.0,
+"CritRating": 0.569,
+"ExpertiseRating": 0.628,
+"HasteRating": 0.444,
+"HitRating": 0.713,
+"PhysicalDamage": 11.547,
+"SpellPiercing": 0.148,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"40": {
+"caps": {
+"ExpertiseRating": 55.0,
+"HitRating": 55.0
+},
+"ci": {
+"Agility": 0.009,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.011,
+"ExpertiseRating": 0.011,
+"HasteRating": 0.009,
+"HitRating": 0.011,
+"MainHandDps": 0.008,
+"OffHandDps": 0.003,
+"PhysicalDamage": 0.009,
+"SpellPiercing": 0.001,
+"Strength": 0.001
+},
+"dps": 183.1,
+"mh": 5.59,
+"note": "Reference attack power = 0.1430 dps. Stamina 0.10 is a fixed tie-break, not measured.  White swings keep gaining from hit rating to 245.",
+"oh": 2.96,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.62,
+"ArmorPenetration": 0.131,
+"AttackPower": 1.0,
+"CritRating": 0.904,
+"ExpertiseRating": 0.734,
+"HasteRating": 0.409,
+"HitRating": 0.967,
+"PhysicalDamage": 8.502,
+"SpellPiercing": 0.421,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"45": {
+"caps": {
+"ExpertiseRating": 55.0,
+"HitRating": 55.0
+},
+"ci": {
+"Agility": 0.01,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.011,
+"ExpertiseRating": 0.018,
+"HasteRating": 0.01,
+"HitRating": 0.018,
+"MainHandDps": 0.008,
+"OffHandDps": 0.004,
+"PhysicalDamage": 0.005,
+"SpellPiercing": 0.002,
+"Strength": 0.001
+},
+"dps": 213.8,
+"mh": 6.56,
+"note": "Reference attack power = 0.1509 dps. Stamina 0.10 is a fixed tie-break, not measured.  White swings keep gaining from hit rating to 245.",
+"oh": 3.47,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.61,
+"ArmorPenetration": 0.124,
+"AttackPower": 1.0,
+"CritRating": 1.026,
+"ExpertiseRating": 0.889,
+"HasteRating": 0.529,
+"HitRating": 1.166,
+"PhysicalDamage": 7.728,
+"SpellPiercing": 0.489,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"50": {
+"caps": {
+"ExpertiseRating": 55.0,
+"HitRating": 35.0
+},
+"ci": {
+"Agility": 0.012,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.013,
+"ExpertiseRating": 0.02,
+"HasteRating": 0.012,
+"HitRating": 0.023,
+"MainHandDps": 0.009,
+"OffHandDps": 0.004,
+"PhysicalDamage": 0.007,
+"SpellPiercing": 0.002,
+"Strength": 0.001
+},
+"dps": 269.8,
+"mh": 6.32,
+"note": "Reference attack power = 0.1598 dps. Stamina 0.10 is a fixed tie-break, not measured.  White swings keep gaining from hit rating to 225.",
+"oh": 3.31,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.594,
+"ArmorPenetration": 0.135,
+"AttackPower": 1.0,
+"CritRating": 1.137,
+"ExpertiseRating": 0.982,
+"HasteRating": 0.542,
+"HitRating": 1.225,
+"PhysicalDamage": 8.341,
+"SpellPiercing": 0.474,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"55": {
+"caps": {
+"ExpertiseRating": 55.0,
+"HitRating": 25.0
+},
+"ci": {
+"Agility": 0.008,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.012,
+"ExpertiseRating": 0.017,
+"HasteRating": 0.012,
+"HitRating": 0.027,
+"MainHandDps": 0.012,
+"OffHandDps": 0.007,
+"PhysicalDamage": 0.008,
+"SpellPiercing": 0.002,
+"Strength": 0.001
+},
+"dps": 275.7,
+"mh": 7.86,
+"note": "Reference attack power = 0.1610 dps. Stamina 0.10 is a fixed tie-break, not measured.  White swings keep gaining from hit rating to 215.",
+"oh": 4.18,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.501,
+"ArmorPenetration": 0.117,
+"AttackPower": 1.0,
+"CritRating": 1.092,
+"ExpertiseRating": 0.925,
+"HasteRating": 0.481,
+"HitRating": 1.227,
+"PhysicalDamage": 6.495,
+"SpellPiercing": 0.474,
+"Stamina": 0.1,
+"Strength": 1.0
+}
+},
+"60": {
+"caps": {
+"ExpertiseRating": 65.0,
+"HitRating": 50.0
+},
+"ci": {},
+"dps": 652.5,
+"mh": 8.44,
+"note": "Copied from ui/specs/rogue/dps/presets.ts (Assassination); the preset gives Stamina 0.01, here the fixed 0.10 tie-break. dps is this setup with typical gear. White swings keep gaining from hit rating to 240.",
+"oh": 4.16,
+"ranged": 0,
+"src": "preset",
+"w": {
+"Agility": 2.06,
+"ArmorPenetration": 0.4,
+"AttackPower": 1.0,
+"CritRating": 2.02,
+"ExpertiseRating": 2.77,
+"HasteRating": 1.93,
+"HitRating": 2.8,
+"PhysicalDamage": 10.55,
+"SpellPiercing": 0.65,
+"Stamina": 0.1,
+"Strength": 1.1
+}
+}
+},
+"shaman_ele": {
+"10": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.001,
+"FireDamage": 0.0,
+"HasteRating": 0.002,
+"HitRating": 0.003,
+"Intellect": 0.005,
+"MP5": 0.007,
+"NatureDamage": 0.001,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.002,
+"Spirit": 0.004
+},
+"dps": 10.8,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 1.62-1.67 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.03,
+"FireDamage": 0.212,
+"HasteRating": 0.014,
+"HitRating": 0.09,
+"Intellect": 1.645,
+"MP5": 0.614,
+"NatureDamage": 0.788,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.461,
+"Spirit": 0.241,
+"Stamina": 0.1
+}
+},
+"15": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.001,
+"FireDamage": 0.0,
+"HasteRating": 0.002,
+"HitRating": 0.004,
+"Intellect": 0.007,
+"MP5": 0.008,
+"NatureDamage": 0.001,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.002,
+"Spirit": 0.005
+},
+"dps": 20.0,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 1.18-1.86 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.038,
+"FireDamage": 0.17,
+"HasteRating": 0.024,
+"HitRating": 0.107,
+"Intellect": 1.523,
+"MP5": 0.66,
+"NatureDamage": 0.83,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.539,
+"Spirit": 0.218,
+"Stamina": 0.1
+}
+},
+"20": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.002,
+"FireDamage": 0.001,
+"HasteRating": 0.004,
+"HitRating": 0.005,
+"Intellect": 0.011,
+"MP5": 0.01,
+"NatureDamage": 0.001,
+"SpellDamage": 0.002,
+"SpellPiercing": 0.003,
+"Spirit": 0.007
+},
+"dps": 37.3,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 1.07-2.51 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.057,
+"FireDamage": 0.173,
+"HasteRating": 0.042,
+"HitRating": 0.163,
+"Intellect": 1.791,
+"MP5": 0.674,
+"NatureDamage": 0.827,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.645,
+"Spirit": 0.265,
+"Stamina": 0.1
+}
+},
+"25": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.002,
+"FireDamage": 0.0,
+"HasteRating": 0.005,
+"HitRating": 0.005,
+"Intellect": 0.01,
+"MP5": 0.01,
+"NatureDamage": 0.001,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.003,
+"Spirit": 0.004
+},
+"dps": 50.5,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 0.07-2.42 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.061,
+"FireDamage": 0.161,
+"HasteRating": 0.09,
+"HitRating": 0.17,
+"Intellect": 1.249,
+"MP5": 0.505,
+"NatureDamage": 0.839,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.587,
+"Spirit": 0.083,
+"Stamina": 0.1
+}
+},
+"30": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.002,
+"FireDamage": 0.0,
+"HasteRating": 0.009,
+"HitRating": 0.009,
+"Intellect": 0.013,
+"MP5": 0.012,
+"NatureDamage": 0.001,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.004,
+"Spirit": 0.001
+},
+"dps": 113.4,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 0.08-1.16 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.103,
+"FireDamage": 0.142,
+"HasteRating": 0.247,
+"HitRating": 0.302,
+"Intellect": 0.623,
+"MP5": 0.517,
+"NatureDamage": 0.858,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.925,
+"Spirit": 0.0,
+"Stamina": 0.1
+}
+},
+"35": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.003,
+"FireDamage": 0.0,
+"HasteRating": 0.014,
+"HitRating": 0.013,
+"Intellect": 0.018,
+"MP5": 0.016,
+"NatureDamage": 0.001,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.005,
+"Spirit": 0.002
+},
+"dps": 148.0,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 0.10-1.29 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.141,
+"FireDamage": 0.127,
+"HasteRating": 0.257,
+"HitRating": 0.383,
+"Intellect": 0.697,
+"MP5": 0.531,
+"NatureDamage": 0.873,
+"SpellDamage": 1.0,
+"SpellPiercing": 0.973,
+"Spirit": 0.0,
+"Stamina": 0.1
+}
+},
+"40": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.006,
+"FireDamage": 0.0,
+"HasteRating": 0.028,
+"HitRating": 0.02,
+"Intellect": 0.024,
+"MP5": 0.022,
+"NatureDamage": 0.001,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.006,
+"Spirit": 0.004
+},
+"dps": 193.4,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 0.17-1.75 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.281,
+"FireDamage": 0.122,
+"HasteRating": 0.47,
+"HitRating": 0.485,
+"Intellect": 0.959,
+"MP5": 0.744,
+"NatureDamage": 0.878,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.061,
+"Spirit": 0.038,
+"Stamina": 0.1
+}
+},
+"45": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.007,
+"FireDamage": 0.0,
+"HasteRating": 0.034,
+"HitRating": 0.025,
+"Intellect": 0.026,
+"MP5": 0.024,
+"NatureDamage": 0.001,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.007,
+"Spirit": 0.004
+},
+"dps": 233.6,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 0.11-1.90 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.308,
+"FireDamage": 0.122,
+"HasteRating": 0.543,
+"HitRating": 0.567,
+"Intellect": 1.004,
+"MP5": 0.808,
+"NatureDamage": 0.878,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.121,
+"Spirit": 0.026,
+"Stamina": 0.1
+}
+},
+"50": {
+"caps": {
+"HitRating": 0
+},
+"ci": {
+"CritRating": 0.008,
+"FireDamage": 0.0,
+"HasteRating": 0.033,
+"HitRating": 0.031,
+"Intellect": 0.028,
+"MP5": 0.025,
+"NatureDamage": 0.001,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.008,
+"Spirit": 0.003
+},
+"dps": 292.3,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 0.09-2.30 between them; Stamina 0.10 is a fixed tie-break, not measured; HitRating weighed below the cap (50 rating removed); Tidal Focus already caps a +1 mob, so its cap is 0",
+"src": "sim",
+"w": {
+"CritRating": 0.357,
+"FireDamage": 0.116,
+"HasteRating": 0.476,
+"HitRating": 0.512,
+"Intellect": 1.2,
+"MP5": 0.845,
+"NatureDamage": 0.884,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.204,
+"Spirit": 0.023,
+"Stamina": 0.1
+}
+},
+"55": {
+"caps": {
+"HitRating": 0
+},
+"ci": {
+"CritRating": 0.009,
+"FireDamage": 0.0,
+"HasteRating": 0.035,
+"HitRating": 0.038,
+"Intellect": 0.027,
+"MP5": 0.026,
+"NatureDamage": 0.001,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.008,
+"Spirit": 0.017
+},
+"dps": 356.6,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 0.08-1.26 between them; Stamina 0.10 is a fixed tie-break, not measured; HitRating weighed below the cap (50 rating removed); Tidal Focus already caps a +1 mob, so its cap is 0",
+"src": "sim",
+"w": {
+"CritRating": 0.41,
+"FireDamage": 0.116,
+"HasteRating": 0.557,
+"HitRating": 0.677,
+"Intellect": 0.669,
+"MP5": 0.498,
+"NatureDamage": 0.884,
+"SpellDamage": 1.0,
+"SpellPiercing": 1.263,
+"Spirit": 0.163,
+"Stamina": 0.1
+}
+},
+"60": {
+"caps": {
+"HitRating": 170
+},
+"ci": {},
+"dps": 436.9,
+"note": "published pre-raid weights copied; caps against a +3 boss, before hit talents; own setup under \"own\"",
+"src": "preset",
+"w": {
+"CritRating": 0.61,
+"FireDamage": 0.31,
+"HasteRating": 1.23,
+"HitRating": 1.18,
+"Intellect": 0.19,
+"MP5": 0.04,
+"NatureDamage": 0.69,
+"SpellDamage": 1,
+"SpellPiercing": 1.81,
+"Spirit": 0.02,
+"Stamina": 0.1
+}
+}
+},
+"shaman_enh": {
+"10": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.011,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.007,
+"ExpertiseRating": 0.024,
+"FireDamage": 0.002,
+"HasteRating": 0.014,
+"HitRating": 0.019,
+"Intellect": 0.014,
+"MP5": 0.018,
+"NatureDamage": 0.002,
+"SpellDamage": 0.002,
+"SpellPiercing": 0.006,
+"Spirit": 0.011,
+"Strength": 0.003
+},
+"dps": 22.2,
+"mh": 14.0,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 3.49-3.53 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"Agility": 0.435,
+"ArmorPenetration": 0.156,
+"AttackPower": 1.0,
+"CritRating": 0.286,
+"ExpertiseRating": 0.616,
+"FireDamage": 0.828,
+"HasteRating": 0.277,
+"HitRating": 0.52,
+"Intellect": 3.512,
+"MP5": 1.92,
+"NatureDamage": 1.174,
+"SpellDamage": 2.002,
+"SpellPiercing": 1.041,
+"Spirit": 1.19,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"15": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.013,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.009,
+"ExpertiseRating": 0.029,
+"FireDamage": 0.002,
+"HasteRating": 0.025,
+"HitRating": 0.024,
+"Intellect": 0.022,
+"MP5": 0.02,
+"NatureDamage": 0.002,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.012,
+"Spirit": 0.011,
+"Strength": 0.003
+},
+"dps": 33.4,
+"mh": 14.0,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 3.58-3.58 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"Agility": 0.527,
+"ArmorPenetration": 0.165,
+"AttackPower": 1.0,
+"CritRating": 0.4,
+"ExpertiseRating": 0.84,
+"FireDamage": 1.153,
+"HasteRating": 0.365,
+"HitRating": 0.736,
+"Intellect": 3.579,
+"MP5": 1.18,
+"NatureDamage": 1.36,
+"SpellDamage": 2.513,
+"SpellPiercing": 1.461,
+"Spirit": 0.431,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"20": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.02,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.014,
+"ExpertiseRating": 0.046,
+"FireDamage": 0.002,
+"HasteRating": 0.038,
+"HitRating": 0.038,
+"Intellect": 0.034,
+"MP5": 0.027,
+"NatureDamage": 0.002,
+"SpellDamage": 0.002,
+"SpellPiercing": 0.017,
+"Spirit": 0.019,
+"Strength": 0.004
+},
+"dps": 54.3,
+"mh": 14.0,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 1.44-4.61 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"Agility": 0.63,
+"ArmorPenetration": 0.181,
+"AttackPower": 1.0,
+"CritRating": 0.6,
+"ExpertiseRating": 1.154,
+"FireDamage": 1.301,
+"HasteRating": 0.487,
+"HitRating": 1.163,
+"Intellect": 3.023,
+"MP5": 0.474,
+"NatureDamage": 1.604,
+"SpellDamage": 2.905,
+"SpellPiercing": 2.377,
+"Spirit": 0.103,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"25": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.021,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.016,
+"ExpertiseRating": 0.048,
+"FireDamage": 0.001,
+"HasteRating": 0.048,
+"HitRating": 0.041,
+"Intellect": 0.055,
+"MP5": 0.042,
+"NatureDamage": 0.002,
+"SpellDamage": 0.002,
+"SpellPiercing": 0.022,
+"Spirit": 0.016,
+"Strength": 0.003
+},
+"dps": 85.4,
+"mh": 13.64,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 2.20-3.60 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"Agility": 0.75,
+"ArmorPenetration": 0.206,
+"AttackPower": 1.0,
+"CritRating": 0.711,
+"ExpertiseRating": 1.7,
+"FireDamage": 0.851,
+"HasteRating": 0.65,
+"HitRating": 1.443,
+"Intellect": 2.898,
+"MP5": 0.6,
+"NatureDamage": 1.22,
+"SpellDamage": 2.072,
+"SpellPiercing": 2.239,
+"Spirit": 0.023,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"30": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.027,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.021,
+"ExpertiseRating": 0.057,
+"FireDamage": 0.001,
+"HasteRating": 0.039,
+"HitRating": 0.045,
+"Intellect": 0.045,
+"MP5": 0.042,
+"NatureDamage": 0.001,
+"SpellDamage": 0.001,
+"SpellPiercing": 0.017,
+"Spirit": 0.011,
+"Strength": 0.004
+},
+"dps": 111.1,
+"mh": 13.01,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 0.90-3.52 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"Agility": 0.94,
+"ArmorPenetration": 0.163,
+"AttackPower": 1.0,
+"CritRating": 0.931,
+"ExpertiseRating": 1.958,
+"FireDamage": 0.653,
+"HasteRating": 0.623,
+"HitRating": 1.511,
+"Intellect": 2.21,
+"MP5": 0.802,
+"NatureDamage": 0.902,
+"SpellDamage": 1.555,
+"SpellPiercing": 1.72,
+"Spirit": 0.018,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"35": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.041,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.033,
+"ExpertiseRating": 0.09,
+"FireDamage": 0.001,
+"HasteRating": 0.049,
+"HitRating": 0.069,
+"Intellect": 0.033,
+"MP5": 0.034,
+"NatureDamage": 0.002,
+"SpellDamage": 0.002,
+"SpellPiercing": 0.016,
+"Spirit": 0.02,
+"Strength": 0.004
+},
+"dps": 164.7,
+"mh": 13.77,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 1.80-2.13 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"Agility": 1.155,
+"ArmorPenetration": 0.188,
+"AttackPower": 1.0,
+"CritRating": 1.226,
+"ExpertiseRating": 3.366,
+"FireDamage": 0.59,
+"HasteRating": 0.81,
+"HitRating": 2.334,
+"Intellect": 1.966,
+"MP5": 0.304,
+"NatureDamage": 0.998,
+"SpellDamage": 1.588,
+"SpellPiercing": 1.861,
+"Spirit": 0.029,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"40": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.052,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.045,
+"ExpertiseRating": 0.121,
+"FireDamage": 0.001,
+"HasteRating": 0.074,
+"HitRating": 0.091,
+"Intellect": 0.065,
+"MP5": 0.065,
+"NatureDamage": 0.003,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.018,
+"Spirit": 0.044,
+"Strength": 0.004
+},
+"dps": 236.5,
+"mh": 13.65,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 2.14-2.72 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"Agility": 1.381,
+"ArmorPenetration": 0.183,
+"AttackPower": 1.0,
+"CritRating": 1.709,
+"ExpertiseRating": 4.331,
+"FireDamage": 0.599,
+"HasteRating": 1.113,
+"HitRating": 2.051,
+"Intellect": 2.431,
+"MP5": 0.581,
+"NatureDamage": 1.517,
+"SpellDamage": 2.116,
+"SpellPiercing": 2.664,
+"Spirit": 0.223,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"45": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.058,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.051,
+"ExpertiseRating": 0.145,
+"FireDamage": 0.001,
+"HasteRating": 0.088,
+"HitRating": 0.107,
+"Intellect": 0.081,
+"MP5": 0.082,
+"NatureDamage": 0.003,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.021,
+"Spirit": 0.059,
+"Strength": 0.004
+},
+"dps": 260.4,
+"mh": 13.65,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 2.94-2.94 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"Agility": 1.418,
+"ArmorPenetration": 0.185,
+"AttackPower": 1.0,
+"CritRating": 1.91,
+"ExpertiseRating": 5.265,
+"FireDamage": 0.624,
+"HasteRating": 1.288,
+"HitRating": 2.569,
+"Intellect": 2.941,
+"MP5": 1.064,
+"NatureDamage": 1.661,
+"SpellDamage": 2.285,
+"SpellPiercing": 2.748,
+"Spirit": 0.356,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"50": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.066,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.068,
+"ExpertiseRating": 0.194,
+"FireDamage": 0.001,
+"HasteRating": 0.113,
+"HitRating": 0.143,
+"Intellect": 0.11,
+"MP5": 0.109,
+"NatureDamage": 0.003,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.026,
+"Spirit": 0.07,
+"Strength": 0.005
+},
+"dps": 329.6,
+"mh": 14.2,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 2.64-3.85 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"Agility": 1.359,
+"ArmorPenetration": 0.185,
+"AttackPower": 1.0,
+"CritRating": 2.372,
+"ExpertiseRating": 6.334,
+"FireDamage": 0.603,
+"HasteRating": 1.606,
+"HitRating": 3.149,
+"Intellect": 3.244,
+"MP5": 0.972,
+"NatureDamage": 1.758,
+"SpellDamage": 2.361,
+"SpellPiercing": 3.303,
+"Spirit": 0.405,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"55": {
+"caps": {
+"ExpertiseRating": 55,
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.066,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.07,
+"ExpertiseRating": 0.186,
+"FireDamage": 0.001,
+"HasteRating": 0.114,
+"HitRating": 0.136,
+"Intellect": 0.109,
+"MP5": 0.107,
+"NatureDamage": 0.003,
+"SpellDamage": 0.003,
+"SpellPiercing": 0.029,
+"Spirit": 0.068,
+"Strength": 0.004
+},
+"dps": 360.7,
+"mh": 13.43,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 2.69-3.71 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"Agility": 1.298,
+"ArmorPenetration": 0.178,
+"AttackPower": 1.0,
+"CritRating": 2.537,
+"ExpertiseRating": 6.022,
+"FireDamage": 0.654,
+"HasteRating": 1.48,
+"HitRating": 2.769,
+"Intellect": 3.202,
+"MP5": 0.988,
+"NatureDamage": 1.826,
+"SpellDamage": 2.48,
+"SpellPiercing": 3.586,
+"Spirit": 0.223,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"60": {
+"caps": {
+"ExpertiseRating": 65,
+"HitRating": 80
+},
+"ci": {},
+"dps": 442.4,
+"mh": 14.44,
+"note": "published pre-raid weights copied; caps against a +3 boss, before hit talents; own setup under \"own\"",
+"src": "preset",
+"w": {
+"Agility": 1.54,
+"ArmorPenetration": 0.39,
+"AttackPower": 1,
+"CritRating": 2.91,
+"ExpertiseRating": 5.02,
+"FireDamage": 0.69,
+"HasteRating": 2.52,
+"HitRating": 7.7,
+"Intellect": 2.21,
+"NatureDamage": 0.69,
+"SpellDamage": 1.38,
+"SpellPiercing": 3.09,
+"Spirit": 0.28,
+"Stamina": 0.1,
+"Strength": 2.2
+}
+}
+},
+"shaman_resto": {
+"10": {
+"caps": {},
+"ci": {
+"CritRating": 0.001,
+"HasteRating": 0.001,
+"HealingPower": 0.001,
+"Intellect": 0.006,
+"MP5": 0.009,
+"Spirit": 0.005
+},
+"dps": 10.9,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 1.83-1.89 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.046,
+"HasteRating": 0.011,
+"HealingPower": 1.0,
+"Intellect": 1.858,
+"MP5": 1.656,
+"SpellDamage": 0.0,
+"Spirit": 1.213,
+"Stamina": 0.1
+}
+},
+"15": {
+"caps": {},
+"ci": {
+"CritRating": 0.002,
+"HasteRating": 0.002,
+"HealingPower": 0.001,
+"Intellect": 0.009,
+"MP5": 0.007,
+"Spirit": 0.008
+},
+"dps": 20.3,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 1.49-2.37 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.073,
+"HasteRating": 0.017,
+"HealingPower": 1.0,
+"Intellect": 1.931,
+"MP5": 2.609,
+"SpellDamage": 0.0,
+"Spirit": 1.57,
+"Stamina": 0.1
+}
+},
+"20": {
+"caps": {},
+"ci": {
+"CritRating": 0.006,
+"HasteRating": 0.003,
+"HealingPower": 0.001,
+"Intellect": 0.011,
+"MP5": 0.015,
+"Spirit": 0.016
+},
+"dps": 33.9,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 1.61-2.60 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.141,
+"HasteRating": 0.025,
+"HealingPower": 1.0,
+"Intellect": 2.106,
+"MP5": 3.372,
+"SpellDamage": 0.0,
+"Spirit": 1.986,
+"Stamina": 0.1
+}
+},
+"25": {
+"caps": {},
+"ci": {
+"CritRating": 0.007,
+"HasteRating": 0.003,
+"HealingPower": 0.001,
+"Intellect": 0.015,
+"MP5": 0.015,
+"Spirit": 0.016
+},
+"dps": 50.1,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 1.68-2.20 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.194,
+"HasteRating": 0.023,
+"HealingPower": 1.0,
+"Intellect": 1.94,
+"MP5": 3.032,
+"SpellDamage": 0.0,
+"Spirit": 1.422,
+"Stamina": 0.1
+}
+},
+"30": {
+"caps": {},
+"ci": {
+"CritRating": 0.007,
+"HasteRating": 0.004,
+"HealingPower": 0.001,
+"Intellect": 0.012,
+"MP5": 0.013,
+"Spirit": 0.013
+},
+"dps": 87.3,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 1.57-1.65 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.239,
+"HasteRating": 0.033,
+"HealingPower": 1.0,
+"Intellect": 1.611,
+"MP5": 2.397,
+"SpellDamage": 0.0,
+"Spirit": 0.977,
+"Stamina": 0.1
+}
+},
+"35": {
+"caps": {},
+"ci": {
+"CritRating": 0.009,
+"HasteRating": 0.01,
+"HealingPower": 0.001,
+"Intellect": 0.019,
+"MP5": 0.013,
+"Spirit": 0.017
+},
+"dps": 141.5,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 1.64-1.73 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.305,
+"HasteRating": 0.234,
+"HealingPower": 1.0,
+"Intellect": 1.688,
+"MP5": 2.405,
+"SpellDamage": 0.0,
+"Spirit": 1.02,
+"Stamina": 0.1
+}
+},
+"40": {
+"caps": {},
+"ci": {
+"CritRating": 0.013,
+"HasteRating": 0.017,
+"HealingPower": 0.001,
+"Intellect": 0.036,
+"MP5": 0.033,
+"Spirit": 0.032
+},
+"dps": 191.1,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 1.66-1.66 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.367,
+"HasteRating": 0.101,
+"HealingPower": 1.0,
+"Intellect": 1.665,
+"MP5": 2.853,
+"SpellDamage": 0.0,
+"Spirit": 1.22,
+"Stamina": 0.1
+}
+},
+"45": {
+"caps": {},
+"ci": {
+"CritRating": 0.013,
+"HasteRating": 0.016,
+"HealingPower": 0.001,
+"Intellect": 0.033,
+"MP5": 0.03,
+"Spirit": 0.024
+},
+"dps": 223.8,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 1.64-1.64 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.407,
+"HasteRating": 0.094,
+"HealingPower": 1.0,
+"Intellect": 1.64,
+"MP5": 2.762,
+"SpellDamage": 0.0,
+"Spirit": 1.165,
+"Stamina": 0.1
+}
+},
+"50": {
+"caps": {},
+"ci": {
+"CritRating": 0.024,
+"HasteRating": 0.031,
+"HealingPower": 0.001,
+"Intellect": 0.059,
+"MP5": 0.07,
+"Spirit": 0.047
+},
+"dps": 259.3,
+"note": "mean of 1 gears (mana-heavy and mana-light); Intellect 1.93-1.93 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.51,
+"HasteRating": 0.111,
+"HealingPower": 1.0,
+"Intellect": 1.927,
+"MP5": 3.312,
+"SpellDamage": 0.0,
+"Spirit": 1.491,
+"Stamina": 0.1
+}
+},
+"55": {
+"caps": {},
+"ci": {
+"CritRating": 0.027,
+"HasteRating": 0.048,
+"HealingPower": 0.001,
+"Intellect": 0.067,
+"MP5": 0.068,
+"Spirit": 0.061
+},
+"dps": 285.2,
+"note": "mean of 1 gears (mana-heavy and mana-light); Intellect 1.81-1.81 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.547,
+"HasteRating": 0.124,
+"HealingPower": 1.0,
+"Intellect": 1.813,
+"MP5": 3.235,
+"SpellDamage": 0.0,
+"Spirit": 1.347,
+"Stamina": 0.1
+}
+},
+"60": {
+"caps": {},
+"ci": {
+"CritRating": 0.024,
+"HasteRating": 0.032,
+"HealingPower": 0.001,
+"Intellect": 0.063,
+"MP5": 0.067,
+"Spirit": 0.055
+},
+"dps": 331.7,
+"note": "mean of 2 gears (mana-heavy and mana-light); Intellect 2.34-2.39 between them; Stamina 0.10 is a fixed tie-break, not measured",
+"src": "sim",
+"w": {
+"CritRating": 0.682,
+"HasteRating": 0.069,
+"HealingPower": 1.0,
+"Intellect": 2.361,
+"MP5": 4.104,
+"SpellDamage": 0.0,
+"Spirit": 1.906,
+"Stamina": 0.1
+}
+}
+},
+"warlock_aff": {
+"10": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.001,
+"FireDamage": 0.0,
+"HP5": 0.0,
+"HasteRating": 0.002,
+"HitRating": 0.002,
+"Intellect": 0.005,
+"MP5": 0.0,
+"RangedDps": 0.006,
+"ShadowDamage": 0.001,
+"SpellDamage": 0.001,
+"Spirit": 0.0,
+"Stamina": 0.0
+},
+"dps": 16.7,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.00; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 4.405,
+"src": "sim",
+"w": {
+"CritRating": 0.04,
+"FireDamage": 0.283,
+"HP5": 0,
+"HasteRating": 0.044,
+"HitRating": 0.067,
+"Intellect": 0.068,
+"MP5": 0.0,
+"ShadowDamage": 0.717,
+"SpellDamage": 1.0,
+"Spirit": 0.0,
+"Stamina": 0.1
+}
+},
+"15": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.001,
+"FireDamage": 0.001,
+"HP5": 0.0,
+"HasteRating": 0.001,
+"HitRating": 0.002,
+"Intellect": 0.009,
+"MP5": 0.004,
+"RangedDps": 0.012,
+"ShadowDamage": 0.002,
+"SpellDamage": 0.002,
+"Spirit": 0.002,
+"Stamina": 0.001
+},
+"dps": 26.1,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.00; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 0.893,
+"src": "sim",
+"w": {
+"CritRating": 0.043,
+"FireDamage": 0.172,
+"HP5": 0,
+"HasteRating": 0.041,
+"HitRating": 0.041,
+"Intellect": 0.108,
+"MP5": 0.024,
+"ShadowDamage": 0.828,
+"SpellDamage": 1.0,
+"Spirit": 0.022,
+"Stamina": 0.1
+}
+},
+"20": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.001,
+"FireDamage": 0.0,
+"HP5": 0.0,
+"HasteRating": 0.001,
+"HitRating": 0.003,
+"Intellect": 0.005,
+"MP5": 0.004,
+"RangedDps": 0.008,
+"ShadowDamage": 0.001,
+"SpellDamage": 0.001,
+"Spirit": 0.001,
+"Stamina": 0.0
+},
+"dps": 37.0,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.00; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 0.832,
+"src": "sim",
+"w": {
+"CritRating": 0.055,
+"FireDamage": 0.145,
+"HP5": 0,
+"HasteRating": 0.048,
+"HitRating": 0.045,
+"Intellect": 0.048,
+"MP5": 0.001,
+"ShadowDamage": 0.855,
+"SpellDamage": 1.0,
+"Spirit": 0.005,
+"Stamina": 0.1
+}
+},
+"25": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.001,
+"FireDamage": 0.0,
+"HP5": 0.0,
+"HasteRating": 0.003,
+"HitRating": 0.004,
+"Intellect": 0.003,
+"MP5": 0.002,
+"RangedDps": 0.006,
+"ShadowDamage": 0.001,
+"SpellDamage": 0.001,
+"Spirit": 0.001,
+"Stamina": 0.0
+},
+"dps": 51.2,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.00; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 0.84,
+"src": "sim",
+"w": {
+"CritRating": 0.07,
+"FireDamage": 0.141,
+"HP5": 0,
+"HasteRating": 0.041,
+"HitRating": 0.069,
+"Intellect": 0.054,
+"MP5": 0.006,
+"ShadowDamage": 0.859,
+"SpellDamage": 1.0,
+"Spirit": 0.005,
+"Stamina": 0.1
+}
+},
+"30": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.001,
+"FireDamage": 0.0,
+"HP5": 0.0,
+"HasteRating": 0.004,
+"HitRating": 0.005,
+"Intellect": 0.005,
+"MP5": 0.003,
+"RangedDps": 0.007,
+"ShadowDamage": 0.002,
+"SpellDamage": 0.002,
+"Spirit": 0.002,
+"Stamina": 0.0
+},
+"dps": 75.3,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.00; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 1.133,
+"src": "sim",
+"w": {
+"CritRating": 0.104,
+"FireDamage": 0.0,
+"HP5": 0.0,
+"HasteRating": 0.084,
+"HitRating": 0.107,
+"Intellect": 0.104,
+"MP5": 0.023,
+"ShadowDamage": 1.0,
+"SpellDamage": 1.0,
+"Spirit": 0.021,
+"Stamina": 0.1
+}
+},
+"35": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.001,
+"FireDamage": 0.0,
+"HP5": 0.0,
+"HasteRating": 0.004,
+"HitRating": 0.007,
+"Intellect": 0.005,
+"MP5": 0.004,
+"RangedDps": 0.005,
+"ShadowDamage": 0.002,
+"SpellDamage": 0.002,
+"Spirit": 0.004,
+"Stamina": 0.0
+},
+"dps": 98.9,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.00; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 0.843,
+"src": "sim",
+"w": {
+"CritRating": 0.12,
+"FireDamage": 0.0,
+"HP5": 0,
+"HasteRating": 0.1,
+"HitRating": 0.133,
+"Intellect": 0.134,
+"MP5": 0.042,
+"ShadowDamage": 1.0,
+"SpellDamage": 1.0,
+"Spirit": 0.03,
+"Stamina": 0.1
+}
+},
+"40": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.002,
+"FireDamage": 0.0,
+"HP5": 0.019,
+"HasteRating": 0.005,
+"HitRating": 0.01,
+"Intellect": 0.022,
+"MP5": 0.012,
+"RangedDps": 0.008,
+"ShadowDamage": 0.003,
+"SpellDamage": 0.003,
+"Spirit": 0.009,
+"Stamina": 0.018
+},
+"dps": 165.2,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.08; ci above 15% (mana breakpoints between characters): HP5; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 0.62,
+"src": "sim",
+"w": {
+"CritRating": 0.116,
+"FireDamage": 0.0,
+"HP5": 0.082,
+"HasteRating": 0.104,
+"HitRating": 0.158,
+"Intellect": 0.241,
+"MP5": 0.085,
+"ShadowDamage": 1.0,
+"SpellDamage": 1.0,
+"Spirit": 0.017,
+"Stamina": 0.1
+}
+},
+"45": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.003,
+"FireDamage": 0.0,
+"HP5": 0.016,
+"HasteRating": 0.007,
+"HitRating": 0.011,
+"Intellect": 0.026,
+"MP5": 0.016,
+"RangedDps": 0.006,
+"ShadowDamage": 0.003,
+"SpellDamage": 0.003,
+"Spirit": 0.009,
+"Stamina": 0.015
+},
+"dps": 209.3,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.09; ci above 15% (mana breakpoints between characters): MP5, HP5; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 0.576,
+"src": "sim",
+"w": {
+"CritRating": 0.231,
+"FireDamage": 0.0,
+"HP5": 0.094,
+"HasteRating": 0.13,
+"HitRating": 0.192,
+"Intellect": 0.292,
+"MP5": 0.105,
+"ShadowDamage": 1.0,
+"SpellDamage": 1.0,
+"Spirit": 0.034,
+"Stamina": 0.1
+}
+},
+"50": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.003,
+"FireDamage": 0.0,
+"HP5": 0.004,
+"HasteRating": 0.006,
+"HitRating": 0.011,
+"Intellect": 0.007,
+"MP5": 0.004,
+"RangedDps": 0.003,
+"ShadowDamage": 0.002,
+"SpellDamage": 0.002,
+"Spirit": 0.004,
+"Stamina": 0.004
+},
+"dps": 223.7,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.00; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 0.623,
+"src": "sim",
+"w": {
+"CritRating": 0.249,
+"FireDamage": 0.0,
+"HP5": 0.0,
+"HasteRating": 0.176,
+"HitRating": 0.193,
+"Intellect": 0.167,
+"MP5": 0.047,
+"ShadowDamage": 1.0,
+"SpellDamage": 1.0,
+"Spirit": 0.022,
+"Stamina": 0.1
+}
+},
+"55": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.003,
+"FireDamage": 0.0,
+"HP5": 0.005,
+"HasteRating": 0.008,
+"HitRating": 0.016,
+"Intellect": 0.011,
+"MP5": 0.009,
+"RangedDps": 0.003,
+"ShadowDamage": 0.003,
+"SpellDamage": 0.003,
+"Spirit": 0.004,
+"Stamina": 0.005
+},
+"dps": 294.1,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.00; ci above 15% (mana breakpoints between characters): MP5; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 0.503,
+"src": "sim",
+"w": {
+"CritRating": 0.313,
+"FireDamage": 0.0,
+"HP5": 0.0,
+"HasteRating": 0.172,
+"HitRating": 0.218,
+"Intellect": 0.215,
+"MP5": 0.056,
+"ShadowDamage": 1.0,
+"SpellDamage": 1.0,
+"Spirit": 0.028,
+"Stamina": 0.1
+}
+},
+"60": {
+"caps": {
+"HitRating": 120
+},
+"ci": {
+"CritRating": 0.006,
+"FireDamage": 0.0,
+"HP5": 0.0,
+"HasteRating": 0.011,
+"HitRating": 0.03,
+"Intellect": 0.019,
+"MP5": 0.02,
+"RangedDps": 0.0,
+"ShadowDamage": 0.003,
+"SpellDamage": 0.003,
+"Spirit": 0.008,
+"Stamina": 0.0
+},
+"dps": 874.8,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.00; published build, pre-raid gear, its raid buffs and consumables; no published EP exists",
+"oh": 0,
+"ranged": 0.0,
+"src": "sim",
+"w": {
+"CritRating": 0.682,
+"FireDamage": 0.0,
+"HP5": 0.0,
+"HasteRating": 0.301,
+"HitRating": 0.649,
+"Intellect": 0.326,
+"MP5": 0.279,
+"ShadowDamage": 1.0,
+"SpellDamage": 1.0,
+"Spirit": 0.044,
+"Stamina": 0.1
+}
+}
+},
+"warlock_demo": {
+"20": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.001,
+"FireDamage": 0.0,
+"HP5": 0.018,
+"HasteRating": 0.007,
+"HitRating": 0.004,
+"Intellect": 0.011,
+"MP5": 0.007,
+"RangedDps": 0.033,
+"ShadowDamage": 0.01,
+"SpellDamage": 0.01,
+"Spirit": 0.011,
+"Stamina": 0.008
+},
+"dps": 42.4,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.04; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 0.861,
+"src": "sim",
+"w": {
+"CritRating": 0.069,
+"FireDamage": 0.008,
+"HP5": 0.048,
+"HasteRating": 0.081,
+"HitRating": 0.112,
+"Intellect": 0.219,
+"MP5": 0.073,
+"ShadowDamage": 0.992,
+"SpellDamage": 1.0,
+"Spirit": 0.019,
+"Stamina": 0.1
+}
+},
+"25": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.001,
+"FireDamage": 0.002,
+"HP5": 0.006,
+"HasteRating": 0.005,
+"HitRating": 0.005,
+"Intellect": 0.008,
+"MP5": 0.004,
+"RangedDps": 0.013,
+"ShadowDamage": 0.003,
+"SpellDamage": 0.004,
+"Spirit": 0.003,
+"Stamina": 0.002
+},
+"dps": 59.0,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.01; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 0.365,
+"src": "sim",
+"w": {
+"CritRating": 0.074,
+"FireDamage": 0.365,
+"HP5": 0.004,
+"HasteRating": 0.077,
+"HitRating": 0.131,
+"Intellect": 0.111,
+"MP5": 0.022,
+"ShadowDamage": 0.635,
+"SpellDamage": 1.0,
+"Spirit": 0.01,
+"Stamina": 0.1
+}
+},
+"30": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.002,
+"FireDamage": 0.002,
+"HP5": 0.029,
+"HasteRating": 0.014,
+"HitRating": 0.007,
+"Intellect": 0.021,
+"MP5": 0.017,
+"RangedDps": 0.019,
+"ShadowDamage": 0.006,
+"SpellDamage": 0.008,
+"Spirit": 0.018,
+"Stamina": 0.018
+},
+"dps": 87.3,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.06; ci above 15% (mana breakpoints between characters): MP5, HP5; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 0.483,
+"src": "sim",
+"w": {
+"CritRating": 0.103,
+"FireDamage": 0.193,
+"HP5": 0.076,
+"HasteRating": 0.206,
+"HitRating": 0.188,
+"Intellect": 0.235,
+"MP5": 0.077,
+"ShadowDamage": 0.807,
+"SpellDamage": 1.0,
+"Spirit": 0.014,
+"Stamina": 0.1
+}
+},
+"35": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.002,
+"FireDamage": 0.002,
+"HP5": 0.036,
+"HasteRating": 0.016,
+"HitRating": 0.011,
+"Intellect": 0.027,
+"MP5": 0.027,
+"RangedDps": 0.019,
+"ShadowDamage": 0.006,
+"SpellDamage": 0.007,
+"Spirit": 0.021,
+"Stamina": 0.025
+},
+"dps": 124.7,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.07; ci above 15% (mana breakpoints between characters): MP5, HP5; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 0.42,
+"src": "sim",
+"w": {
+"CritRating": 0.138,
+"FireDamage": 0.18,
+"HP5": 0.101,
+"HasteRating": 0.255,
+"HitRating": 0.28,
+"Intellect": 0.309,
+"MP5": 0.108,
+"ShadowDamage": 0.82,
+"SpellDamage": 1.0,
+"Spirit": 0.018,
+"Stamina": 0.1
+}
+},
+"40": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.003,
+"FireDamage": 0.002,
+"HP5": 0.057,
+"HasteRating": 0.043,
+"HitRating": 0.014,
+"Intellect": 0.036,
+"MP5": 0.027,
+"RangedDps": 0.019,
+"ShadowDamage": 0.008,
+"SpellDamage": 0.008,
+"Spirit": 0.042,
+"Stamina": 0.049
+},
+"dps": 167.4,
+"mh": 0,
+"note": "Stamina is measured (health that Life Tap turns into mana); ci above 15% (mana breakpoints between characters): MP5, HP5, HasteRating; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 0.468,
+"src": "sim",
+"w": {
+"CritRating": 0.158,
+"FireDamage": 0.157,
+"HP5": 0.087,
+"HasteRating": 0.241,
+"HitRating": 0.336,
+"Intellect": 0.397,
+"MP5": 0.15,
+"ShadowDamage": 0.843,
+"SpellDamage": 1.0,
+"Spirit": 0.02,
+"Stamina": 0.113
+}
+},
+"45": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.006,
+"FireDamage": 0.002,
+"HP5": 0.071,
+"HasteRating": 0.065,
+"HitRating": 0.021,
+"Intellect": 0.057,
+"MP5": 0.028,
+"RangedDps": 0.024,
+"ShadowDamage": 0.008,
+"SpellDamage": 0.009,
+"Spirit": 0.035,
+"Stamina": 0.044
+},
+"dps": 201.6,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.10; ci above 15% (mana breakpoints between characters): Spirit, HP5, HasteRating; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 0.678,
+"src": "sim",
+"w": {
+"CritRating": 0.25,
+"FireDamage": 0.155,
+"HP5": 0.131,
+"HasteRating": 0.271,
+"HitRating": 0.423,
+"Intellect": 0.483,
+"MP5": 0.198,
+"ShadowDamage": 0.845,
+"SpellDamage": 1.0,
+"Spirit": 0.089,
+"Stamina": 0.1
+}
+},
+"50": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.006,
+"FireDamage": 0.001,
+"HP5": 0.077,
+"HasteRating": 0.04,
+"HitRating": 0.022,
+"Intellect": 0.058,
+"MP5": 0.033,
+"RangedDps": 0.017,
+"ShadowDamage": 0.009,
+"SpellDamage": 0.01,
+"Spirit": 0.037,
+"Stamina": 0.057
+},
+"dps": 226.7,
+"mh": 0,
+"note": "Stamina is measured (health that Life Tap turns into mana); ci above 15% (mana breakpoints between characters): MP5, HP5, HasteRating; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 0.491,
+"src": "sim",
+"w": {
+"CritRating": 0.269,
+"FireDamage": 0.147,
+"HP5": 0.163,
+"HasteRating": 0.135,
+"HitRating": 0.478,
+"Intellect": 0.457,
+"MP5": 0.12,
+"ShadowDamage": 0.853,
+"SpellDamage": 1.0,
+"Spirit": 0.036,
+"Stamina": 0.131
+}
+},
+"55": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.012,
+"FireDamage": 0.002,
+"HP5": 0.117,
+"HasteRating": 0.058,
+"HitRating": 0.037,
+"Intellect": 0.068,
+"MP5": 0.029,
+"RangedDps": 0.022,
+"ShadowDamage": 0.01,
+"SpellDamage": 0.011,
+"Spirit": 0.071,
+"Stamina": 0.094
+},
+"dps": 284.1,
+"mh": 0,
+"note": "Stamina is measured (health that Life Tap turns into mana); ci above 15% (mana breakpoints between characters): MP5, HP5, HasteRating; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 0.575,
+"src": "sim",
+"w": {
+"CritRating": 0.43,
+"FireDamage": 0.152,
+"HP5": 0.212,
+"HasteRating": 0.344,
+"HitRating": 0.656,
+"Intellect": 0.694,
+"MP5": 0.169,
+"ShadowDamage": 0.848,
+"SpellDamage": 1.0,
+"Spirit": 0,
+"Stamina": 0.243
+}
+},
+"60": {
+"caps": {
+"HitRating": 160
+},
+"ci": {
+"CritRating": 0.013,
+"FireDamage": 0.0,
+"HP5": 0.0,
+"HasteRating": 0.069,
+"HitRating": 0.079,
+"Intellect": 0.048,
+"MP5": 0.05,
+"RangedDps": 0.0,
+"ShadowDamage": 0.003,
+"SpellDamage": 0.004,
+"Spirit": 0.035,
+"Stamina": 0.0
+},
+"dps": 881.6,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.00; ci above 15% (mana breakpoints between characters): Spirit; published build, pre-raid gear, its raid buffs and consumables; no published EP exists",
+"oh": 0,
+"ranged": 0.0,
+"src": "sim",
+"w": {
+"CritRating": 0.794,
+"FireDamage": 0.091,
+"HP5": 0.0,
+"HasteRating": 1.015,
+"HitRating": 1.225,
+"Intellect": 0.385,
+"MP5": 0.351,
+"ShadowDamage": 0.909,
+"SpellDamage": 1.0,
+"Spirit": 0.108,
+"Stamina": 0.1
+}
+}
+},
+"warlock_destro": {
+"10": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.0,
+"FireDamage": 0.004,
+"HP5": 0.022,
+"HasteRating": 0.006,
+"HitRating": 0.002,
+"Intellect": 0.014,
+"MP5": 0.01,
+"RangedDps": 0.047,
+"ShadowDamage": 0.016,
+"SpellDamage": 0.015,
+"Spirit": 0.01,
+"Stamina": 0.011
+},
+"dps": 16.9,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.09; ci above 15% (mana breakpoints between characters): Spirit, HP5; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 1.635,
+"src": "sim",
+"w": {
+"CritRating": 0.027,
+"FireDamage": 0.167,
+"HP5": 0.081,
+"HasteRating": 0.052,
+"HitRating": 0.053,
+"Intellect": 0.241,
+"MP5": 0.082,
+"ShadowDamage": 0.833,
+"SpellDamage": 1.0,
+"Spirit": 0.051,
+"Stamina": 0.1
+}
+},
+"15": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.001,
+"FireDamage": 0.002,
+"HP5": 0.018,
+"HasteRating": 0.012,
+"HitRating": 0.004,
+"Intellect": 0.008,
+"MP5": 0.007,
+"RangedDps": 0.037,
+"ShadowDamage": 0.014,
+"SpellDamage": 0.015,
+"Spirit": 0.012,
+"Stamina": 0.013
+},
+"dps": 25.8,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.09; ci above 15% (mana breakpoints between characters): Spirit, HP5; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 1.257,
+"src": "sim",
+"w": {
+"CritRating": 0.036,
+"FireDamage": 0.16,
+"HP5": 0.106,
+"HasteRating": 0.014,
+"HitRating": 0.075,
+"Intellect": 0.326,
+"MP5": 0.123,
+"ShadowDamage": 0.84,
+"SpellDamage": 1.0,
+"Spirit": 0.056,
+"Stamina": 0.1
+}
+},
+"20": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.001,
+"FireDamage": 0.002,
+"HP5": 0.025,
+"HasteRating": 0.01,
+"HitRating": 0.005,
+"Intellect": 0.024,
+"MP5": 0.015,
+"RangedDps": 0.032,
+"ShadowDamage": 0.01,
+"SpellDamage": 0.011,
+"Spirit": 0.016,
+"Stamina": 0.021
+},
+"dps": 40.2,
+"mh": 0,
+"note": "Stamina is measured (health that Life Tap turns into mana); ci above 15% (mana breakpoints between characters): HP5; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 1.543,
+"src": "sim",
+"w": {
+"CritRating": 0.055,
+"FireDamage": 0.16,
+"HP5": 0.114,
+"HasteRating": 0.08,
+"HitRating": 0.12,
+"Intellect": 0.327,
+"MP5": 0.135,
+"ShadowDamage": 0.84,
+"SpellDamage": 1.0,
+"Spirit": 0.026,
+"Stamina": 0.102
+}
+},
+"25": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.002,
+"FireDamage": 0.003,
+"HP5": 0.04,
+"HasteRating": 0.006,
+"HitRating": 0.008,
+"Intellect": 0.025,
+"MP5": 0.02,
+"RangedDps": 0.028,
+"ShadowDamage": 0.01,
+"SpellDamage": 0.011,
+"Spirit": 0.023,
+"Stamina": 0.016
+},
+"dps": 56.1,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.09; ci above 15% (mana breakpoints between characters): Spirit, MP5, HP5; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 1.861,
+"src": "sim",
+"w": {
+"CritRating": 0.109,
+"FireDamage": 0.294,
+"HP5": 0.091,
+"HasteRating": 0.125,
+"HitRating": 0.176,
+"Intellect": 0.387,
+"MP5": 0.133,
+"ShadowDamage": 0.706,
+"SpellDamage": 1.0,
+"Spirit": 0.055,
+"Stamina": 0.1
+}
+},
+"30": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.004,
+"FireDamage": 0.003,
+"HP5": 0.069,
+"HasteRating": 0.013,
+"HitRating": 0.012,
+"Intellect": 0.035,
+"MP5": 0.017,
+"RangedDps": 0.031,
+"ShadowDamage": 0.011,
+"SpellDamage": 0.013,
+"Spirit": 0.033,
+"Stamina": 0.038
+},
+"dps": 78.9,
+"mh": 0,
+"note": "Stamina is measured (health that Life Tap turns into mana); ci above 15% (mana breakpoints between characters): HP5; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 1.772,
+"src": "sim",
+"w": {
+"CritRating": 0.148,
+"FireDamage": 0.296,
+"HP5": 0.171,
+"HasteRating": 0.136,
+"HitRating": 0.247,
+"Intellect": 0.446,
+"MP5": 0.167,
+"ShadowDamage": 0.704,
+"SpellDamage": 1.0,
+"Spirit": 0.02,
+"Stamina": 0.158
+}
+},
+"35": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.004,
+"FireDamage": 0.002,
+"HP5": 0.065,
+"HasteRating": 0.013,
+"HitRating": 0.016,
+"Intellect": 0.02,
+"MP5": 0.021,
+"RangedDps": 0.03,
+"ShadowDamage": 0.011,
+"SpellDamage": 0.012,
+"Spirit": 0.039,
+"Stamina": 0.041
+},
+"dps": 101.6,
+"mh": 0,
+"note": "Stamina is measured (health that Life Tap turns into mana); ci above 15% (mana breakpoints between characters): Spirit, HP5; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 1.389,
+"src": "sim",
+"w": {
+"CritRating": 0.174,
+"FireDamage": 0.302,
+"HP5": 0.252,
+"HasteRating": 0.171,
+"HitRating": 0.3,
+"Intellect": 0.494,
+"MP5": 0.215,
+"ShadowDamage": 0.698,
+"SpellDamage": 1.0,
+"Spirit": 0.08,
+"Stamina": 0.164
+}
+},
+"40": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.003,
+"FireDamage": 0.008,
+"HP5": 0.083,
+"HasteRating": 0.019,
+"HitRating": 0.017,
+"Intellect": 0.068,
+"MP5": 0.024,
+"RangedDps": 0.013,
+"ShadowDamage": 0.003,
+"SpellDamage": 0.011,
+"Spirit": 0.047,
+"Stamina": 0.053
+},
+"dps": 130.9,
+"mh": 0,
+"note": "Stamina is measured (health that Life Tap turns into mana); ci above 15% (mana breakpoints between characters): Intellect, HP5; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 1.162,
+"src": "sim",
+"w": {
+"CritRating": 0.157,
+"FireDamage": 0.677,
+"HP5": 0.104,
+"HasteRating": 0.166,
+"HitRating": 0.31,
+"Intellect": 0.409,
+"MP5": 0.167,
+"ShadowDamage": 0.323,
+"SpellDamage": 1.0,
+"Spirit": 0.028,
+"Stamina": 0.145
+}
+},
+"45": {
+"caps": {
+"HitRating": 50
+},
+"ci": {
+"CritRating": 0.003,
+"FireDamage": 0.006,
+"HP5": 0.056,
+"HasteRating": 0.028,
+"HitRating": 0.019,
+"Intellect": 0.052,
+"MP5": 0.027,
+"RangedDps": 0.012,
+"ShadowDamage": 0.003,
+"SpellDamage": 0.009,
+"Spirit": 0.05,
+"Stamina": 0.045
+},
+"dps": 155.9,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.09; ci above 15% (mana breakpoints between characters): Spirit, MP5, HP5, HasteRating; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 1.039,
+"src": "sim",
+"w": {
+"CritRating": 0.175,
+"FireDamage": 0.677,
+"HP5": 0.108,
+"HasteRating": 0.155,
+"HitRating": 0.323,
+"Intellect": 0.353,
+"MP5": 0.16,
+"ShadowDamage": 0.323,
+"SpellDamage": 1.0,
+"Spirit": 0.066,
+"Stamina": 0.1
+}
+},
+"50": {
+"caps": {
+"HitRating": 40
+},
+"ci": {
+"CritRating": 0.006,
+"FireDamage": 0.012,
+"HP5": 0.142,
+"HasteRating": 0.045,
+"HitRating": 0.027,
+"Intellect": 0.056,
+"MP5": 0.052,
+"RangedDps": 0.018,
+"ShadowDamage": 0.005,
+"SpellDamage": 0.014,
+"Spirit": 0.065,
+"Stamina": 0.104
+},
+"dps": 202.3,
+"mh": 0,
+"note": "Stamina is measured (health that Life Tap turns into mana); ci above 15% (mana breakpoints between characters): MP5, HP5, HasteRating; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 1.37,
+"src": "sim",
+"w": {
+"CritRating": 0.249,
+"FireDamage": 0.65,
+"HP5": 0.301,
+"HasteRating": 0.142,
+"HitRating": 0.475,
+"Intellect": 0.555,
+"MP5": 0.202,
+"ShadowDamage": 0.35,
+"SpellDamage": 1.0,
+"Spirit": 0,
+"Stamina": 0.286
+}
+},
+"55": {
+"caps": {
+"HitRating": 20
+},
+"ci": {
+"CritRating": 0.007,
+"FireDamage": 0.012,
+"HP5": 0.139,
+"HasteRating": 0.078,
+"HitRating": 0.024,
+"Intellect": 0.047,
+"MP5": 0.062,
+"RangedDps": 0.02,
+"ShadowDamage": 0.004,
+"SpellDamage": 0.015,
+"Spirit": 0.07,
+"Stamina": 0.099
+},
+"dps": 250.9,
+"mh": 0,
+"note": "Stamina is measured (health that Life Tap turns into mana); ci above 15% (mana breakpoints between characters): Spirit, MP5, HP5, HasteRating; warlock level-fixed simulator, average over 24 characters with Stamina and Intellect spread",
+"oh": 0,
+"ranged": 1.213,
+"src": "sim",
+"w": {
+"CritRating": 0.284,
+"FireDamage": 0.625,
+"HP5": 0.188,
+"HasteRating": 0.262,
+"HitRating": 0.476,
+"Intellect": 0.54,
+"MP5": 0.257,
+"ShadowDamage": 0.375,
+"SpellDamage": 1.0,
+"Spirit": 0.108,
+"Stamina": 0.171
+}
+},
+"60": {
+"caps": {
+"HitRating": 120
+},
+"ci": {
+"CritRating": 0.009,
+"FireDamage": 0.002,
+"HP5": 0.0,
+"HasteRating": 0.054,
+"HitRating": 0.053,
+"Intellect": 0.04,
+"MP5": 0.04,
+"RangedDps": 0.0,
+"ShadowDamage": 0.001,
+"SpellDamage": 0.003,
+"Spirit": 0.029,
+"Stamina": 0.0
+},
+"dps": 812.7,
+"mh": 0,
+"note": "Stamina 0.10 is the fixed tie-break; the simulator reads 0.00; ci above 15% (mana breakpoints between characters): Spirit, MP5; published build, pre-raid gear, its raid buffs and consumables; no published EP exists",
+"oh": 0,
+"ranged": 0.0,
+"src": "sim",
+"w": {
+"CritRating": 0.637,
+"FireDamage": 0.658,
+"HP5": 0.0,
+"HasteRating": 0.815,
+"HitRating": 0.969,
+"Intellect": 0.293,
+"MP5": 0.266,
+"ShadowDamage": 0.342,
+"SpellDamage": 1.0,
+"Spirit": 0.129,
+"Stamina": 0.1
+}
+}
+},
+"warrior_arms": {
+"10": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.016,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.008,
+"ExpertiseRating": 0.036,
+"HasteRating": 0.012,
+"HitRating": 0.026,
+"MainHandDps": 0.022,
+"Strength": 0.003
+},
+"dps": 15.0,
+"mh": 12.193,
+"note": "Stamina is a fixed tie-break, not measured.",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.623,
+"ArmorPenetration": 0.133,
+"AttackPower": 1.0,
+"CritRating": 0.227,
+"ExpertiseRating": 0.609,
+"HasteRating": 0.251,
+"HitRating": 0.306,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"15": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.021,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.012,
+"ExpertiseRating": 0.033,
+"HasteRating": 0.018,
+"HitRating": 0.059,
+"MainHandDps": 0.02,
+"Strength": 0.003
+},
+"dps": 23.5,
+"mh": 12.097,
+"note": "Stamina is a fixed tie-break, not measured.",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.711,
+"ArmorPenetration": 0.146,
+"AttackPower": 1.0,
+"CritRating": 0.334,
+"ExpertiseRating": 0.31,
+"HasteRating": 0.364,
+"HitRating": 0.431,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"20": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.026,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.016,
+"ExpertiseRating": 0.031,
+"HasteRating": 0.027,
+"HitRating": 0.051,
+"MainHandDps": 0.021,
+"Strength": 0.003
+},
+"dps": 35.2,
+"mh": 12.172,
+"note": "Stamina is a fixed tie-break, not measured.",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.769,
+"ArmorPenetration": 0.16,
+"AttackPower": 1.0,
+"CritRating": 0.423,
+"ExpertiseRating": 0.133,
+"HasteRating": 0.446,
+"HitRating": 0.584,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"25": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.034,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.023,
+"ExpertiseRating": 0.042,
+"HasteRating": 0.049,
+"HitRating": 0.069,
+"MainHandDps": 0.028,
+"Strength": 0.003
+},
+"dps": 58.1,
+"mh": 13.346,
+"note": "Stamina is a fixed tie-break, not measured.",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.09,
+"ArmorPenetration": 0.189,
+"AttackPower": 1.0,
+"CritRating": 0.701,
+"ExpertiseRating": 0.138,
+"HasteRating": 0.509,
+"HitRating": 0.751,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"30": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.039,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.029,
+"ExpertiseRating": 0.05,
+"HasteRating": 0.061,
+"HitRating": 0.156,
+"MainHandDps": 0.03,
+"Strength": 0.003
+},
+"dps": 73.8,
+"mh": 13.481,
+"note": "Stamina is a fixed tie-break, not measured.",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.163,
+"ArmorPenetration": 0.188,
+"AttackPower": 1.0,
+"CritRating": 0.87,
+"ExpertiseRating": 0.208,
+"HasteRating": 0.586,
+"HitRating": 1.042,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"35": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.047,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.037,
+"ExpertiseRating": 0.105,
+"HasteRating": 0.047,
+"HitRating": 0.198,
+"MainHandDps": 0.039,
+"Strength": 0.004
+},
+"dps": 104.2,
+"mh": 14.593,
+"note": "Stamina is a fixed tie-break, not measured.",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.269,
+"ArmorPenetration": 0.207,
+"AttackPower": 1.0,
+"CritRating": 1.062,
+"ExpertiseRating": 1.039,
+"HasteRating": 0.565,
+"HitRating": 1.409,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"40": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.06,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.048,
+"ExpertiseRating": 0.24,
+"HasteRating": 0.135,
+"HitRating": 0.234,
+"MainHandDps": 0.036,
+"Strength": 0.004
+},
+"dps": 162.4,
+"mh": 15.581,
+"note": "Stamina is a fixed tie-break, not measured.",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.297,
+"ArmorPenetration": 0.198,
+"AttackPower": 1.0,
+"CritRating": 1.238,
+"ExpertiseRating": 1.684,
+"HasteRating": 1.091,
+"HitRating": 1.562,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"45": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.064,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.054,
+"ExpertiseRating": 0.275,
+"HasteRating": 0.15,
+"HitRating": 0.264,
+"MainHandDps": 0.037,
+"Strength": 0.004
+},
+"dps": 188.1,
+"mh": 15.723,
+"note": "Stamina is a fixed tie-break, not measured.",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.342,
+"ArmorPenetration": 0.189,
+"AttackPower": 1.0,
+"CritRating": 1.442,
+"ExpertiseRating": 2.105,
+"HasteRating": 1.043,
+"HitRating": 1.81,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"50": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.065,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.059,
+"ExpertiseRating": 0.309,
+"HasteRating": 0.093,
+"HitRating": 0.294,
+"MainHandDps": 0.035,
+"Strength": 0.004
+},
+"dps": 216.3,
+"mh": 14.933,
+"note": "Stamina is a fixed tie-break, not measured.",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.362,
+"ArmorPenetration": 0.197,
+"AttackPower": 1.0,
+"CritRating": 1.62,
+"ExpertiseRating": 2.419,
+"HasteRating": 0.97,
+"HitRating": 2.079,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"55": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.073,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.07,
+"ExpertiseRating": 0.355,
+"HasteRating": 0.094,
+"HitRating": 0.339,
+"MainHandDps": 0.038,
+"Strength": 0.004
+},
+"dps": 243.6,
+"mh": 15.877,
+"note": "Stamina is a fixed tie-break, not measured.",
+"oh": 0,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.389,
+"ArmorPenetration": 0.203,
+"AttackPower": 1.0,
+"CritRating": 1.847,
+"ExpertiseRating": 2.873,
+"HasteRating": 0.988,
+"HitRating": 2.503,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"60": {
+"caps": {
+"HitRating": 80
+},
+"ci": {},
+"dps": 833.8,
+"mh": 16.71,
+"note": "PreBiSArmsEpWeights, rescaled to the reference stat; Stamina is a fixed tie-break, not measured",
+"oh": 0.0,
+"ranged": 0,
+"src": "preset",
+"w": {
+"Agility": 1.76,
+"ArmorPenetration": 0.46,
+"AttackPower": 1.0,
+"CritRating": 2.32,
+"ExpertiseRating": 1.57,
+"HasteRating": 1.29,
+"HitRating": 5.03,
+"Stamina": 0.1,
+"Strength": 2.2
+}
+}
+},
+"warrior_fury": {
+"20": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.03,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.019,
+"ExpertiseRating": 0.047,
+"HasteRating": 0.033,
+"HitRating": 0.089,
+"MainHandDps": 0.022,
+"OffHandDps": 0.01,
+"Strength": 0.003
+},
+"dps": 37.6,
+"mh": 9.274,
+"note": "Stamina is a fixed tie-break, not measured. Hit cap is for specials; off-hand and main-hand swings keep gaining to 19% more.",
+"oh": 3.707,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.817,
+"ArmorPenetration": 0.153,
+"AttackPower": 1.0,
+"CritRating": 0.456,
+"ExpertiseRating": 0.372,
+"HasteRating": 0.473,
+"HitRating": 0.619,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"25": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.038,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.026,
+"ExpertiseRating": 0.115,
+"HasteRating": 0.055,
+"HitRating": 0.116,
+"MainHandDps": 0.019,
+"OffHandDps": 0.009,
+"Strength": 0.003
+},
+"dps": 53.5,
+"mh": 8.645,
+"note": "Stamina is a fixed tie-break, not measured. Hit cap is for specials; off-hand and main-hand swings keep gaining to 19% more.",
+"oh": 4.096,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 0.999,
+"ArmorPenetration": 0.175,
+"AttackPower": 1.0,
+"CritRating": 0.644,
+"ExpertiseRating": 0.824,
+"HasteRating": 0.623,
+"HitRating": 0.91,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"30": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.04,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"CritRating": 0.029,
+"ExpertiseRating": 0.127,
+"HasteRating": 0.058,
+"HitRating": 0.125,
+"MainHandDps": 0.018,
+"OffHandDps": 0.01,
+"Strength": 0.003
+},
+"dps": 75.3,
+"mh": 8.237,
+"note": "Stamina is a fixed tie-break, not measured. Hit cap is for specials; off-hand and main-hand swings keep gaining to 19% more.",
+"oh": 4.592,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.065,
+"ArmorPenetration": 0.188,
+"AttackPower": 1.0,
+"CritRating": 0.793,
+"ExpertiseRating": 1.021,
+"HasteRating": 0.749,
+"HitRating": 1.244,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"35": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.06,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.046,
+"ExpertiseRating": 0.187,
+"HasteRating": 0.093,
+"HitRating": 0.181,
+"MainHandDps": 0.021,
+"OffHandDps": 0.011,
+"Strength": 0.003
+},
+"dps": 98.3,
+"mh": 8.541,
+"note": "Stamina is a fixed tie-break, not measured. Hit cap is for specials; off-hand and main-hand swings keep gaining to 19% more.",
+"oh": 4.605,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.218,
+"ArmorPenetration": 0.198,
+"AttackPower": 1.0,
+"CritRating": 1.017,
+"ExpertiseRating": 1.517,
+"HasteRating": 0.923,
+"HitRating": 1.42,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"40": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.075,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.061,
+"ExpertiseRating": 0.209,
+"HasteRating": 0.086,
+"HitRating": 0.169,
+"MainHandDps": 0.017,
+"OffHandDps": 0.01,
+"Strength": 0.004
+},
+"dps": 137.3,
+"mh": 6.247,
+"note": "Stamina is a fixed tie-break, not measured. Hit cap is for specials; off-hand and main-hand swings keep gaining to 19% more.",
+"oh": 4.32,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.429,
+"ArmorPenetration": 0.173,
+"AttackPower": 1.0,
+"CritRating": 1.361,
+"ExpertiseRating": 3.304,
+"HasteRating": 0.898,
+"HitRating": 1.554,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"45": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.08,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.068,
+"ExpertiseRating": 0.244,
+"HasteRating": 0.093,
+"HitRating": 0.199,
+"MainHandDps": 0.018,
+"OffHandDps": 0.01,
+"Strength": 0.005
+},
+"dps": 146.4,
+"mh": 6.401,
+"note": "Stamina is a fixed tie-break, not measured. Hit cap is for specials; off-hand and main-hand swings keep gaining to 19% more.",
+"oh": 4.362,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.468,
+"ArmorPenetration": 0.167,
+"AttackPower": 1.0,
+"CritRating": 1.584,
+"ExpertiseRating": 3.776,
+"HasteRating": 1.044,
+"HitRating": 1.644,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"50": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.089,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.079,
+"ExpertiseRating": 0.273,
+"HasteRating": 0.121,
+"HitRating": 0.226,
+"MainHandDps": 0.019,
+"OffHandDps": 0.009,
+"Strength": 0.005
+},
+"dps": 168.2,
+"mh": 6.604,
+"note": "Stamina is a fixed tie-break, not measured. Hit cap is for specials; off-hand and main-hand swings keep gaining to 19% more.",
+"oh": 4.181,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.414,
+"ArmorPenetration": 0.169,
+"AttackPower": 1.0,
+"CritRating": 1.659,
+"ExpertiseRating": 3.692,
+"HasteRating": 1.147,
+"HitRating": 1.757,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"55": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.09,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.002,
+"CritRating": 0.085,
+"ExpertiseRating": 0.301,
+"HasteRating": 0.149,
+"HitRating": 0.246,
+"MainHandDps": 0.022,
+"OffHandDps": 0.012,
+"Strength": 0.004
+},
+"dps": 192.3,
+"mh": 7.582,
+"note": "Stamina is a fixed tie-break, not measured. Hit cap is for specials; off-hand and main-hand swings keep gaining to 19% more.",
+"oh": 5.013,
+"ranged": 0,
+"src": "sim",
+"w": {
+"Agility": 1.644,
+"ArmorPenetration": 0.168,
+"AttackPower": 1.0,
+"CritRating": 2.136,
+"ExpertiseRating": 4.188,
+"HasteRating": 1.431,
+"HitRating": 1.912,
+"Stamina": 0.1,
+"Strength": 2.0
+}
+},
+"60": {
+"caps": {
+"HitRating": 80
+},
+"ci": {},
+"dps": 735.5,
+"mh": 12.59,
+"note": "PreBiSFuryEpWeights, rescaled to the reference stat; Stamina is a fixed tie-break, not measured Hit cap is for specials; off-hand and main-hand swings keep gaining to 19% more.",
+"oh": 2.66,
+"ranged": 0,
+"src": "preset",
+"w": {
+"Agility": 1.7,
+"ArmorPenetration": 0.39,
+"AttackPower": 1.0,
+"CritRating": 2.26,
+"ExpertiseRating": 2.35,
+"HasteRating": 1.76,
+"HitRating": 1.69,
+"Stamina": 0.1,
+"Strength": 2.2
+}
+}
+},
+"warrior_prot": {
+"10": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.008,
+"Armor": 0.0,
+"ArmorNoMods": 0.0,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.005,
+"BlockValue": 0.001,
+"BonusArmor": 0.0,
+"CritRating": 0.003,
+"DefenseRating": 0.006,
+"DodgeRating": 0.005,
+"ExpertiseRating": 0.012,
+"HP5": 0.0,
+"HasteRating": 0.005,
+"HitRating": 0.009,
+"MainHandDps": 0.004,
+"ParryRating": 0.004,
+"Stamina": 0.0,
+"Strength": 0.001
+},
+"dps": 13.6,
+"mh": 2.761,
+"note": "Model: (0.6*tps(stat)/tps(Strength) + 1.15*surv(stat)/surv(Stamina))/1.15, surv = d ln(health) - d ln(dtps); two elites at an assumed 2.5x normal mob damage, which BlockValue depends on (2.51 at 2.5x, 1.33 at 5x, level 40). HP5 is computed, not simulated. dps/tps/dtps are of the sim.",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"Agility": 0.239,
+"Armor": 0.02,
+"ArmorNoMods": 0.02,
+"ArmorPenetration": 0.006,
+"AttackPower": 0.261,
+"BlockRating": 0.053,
+"BlockValue": 0.096,
+"BonusArmor": 0.02,
+"CritRating": 0.056,
+"DefenseRating": 0.066,
+"DodgeRating": 0.025,
+"ExpertiseRating": 0.179,
+"HP5": 0.385,
+"HasteRating": 0.067,
+"HitRating": 0.093,
+"ParryRating": 0.039,
+"Stamina": 1.0,
+"Strength": 0.527
+}
+},
+"15": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.011,
+"Armor": 0.0,
+"ArmorNoMods": 0.0,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.001,
+"BlockRating": 0.015,
+"BlockValue": 0.001,
+"BonusArmor": 0.0,
+"CritRating": 0.003,
+"DefenseRating": 0.01,
+"DodgeRating": 0.007,
+"ExpertiseRating": 0.012,
+"HP5": 0.0,
+"HasteRating": 0.007,
+"HitRating": 0.01,
+"MainHandDps": 0.002,
+"ParryRating": 0.006,
+"Stamina": 0.0,
+"Strength": 0.001
+},
+"dps": 26.3,
+"mh": 1.474,
+"note": "Model: (0.6*tps(stat)/tps(Strength) + 1.15*surv(stat)/surv(Stamina))/1.15, surv = d ln(health) - d ln(dtps); two elites at an assumed 2.5x normal mob damage, which BlockValue depends on (2.51 at 2.5x, 1.33 at 5x, level 40). HP5 is computed, not simulated. dps/tps/dtps are of the sim.",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"Agility": 0.431,
+"Armor": 0.024,
+"ArmorNoMods": 0.024,
+"ArmorPenetration": 0.005,
+"AttackPower": 0.261,
+"BlockRating": 0.314,
+"BlockValue": 0.209,
+"BonusArmor": 0.024,
+"CritRating": 0.056,
+"DefenseRating": 0.258,
+"DodgeRating": 0.138,
+"ExpertiseRating": 0.195,
+"HP5": 0.494,
+"HasteRating": 0.042,
+"HitRating": 0.104,
+"ParryRating": 0.124,
+"Stamina": 1.0,
+"Strength": 0.532
+}
+},
+"20": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.012,
+"Armor": 0.0,
+"ArmorNoMods": 0.0,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.016,
+"BlockValue": 0.002,
+"BonusArmor": 0.0,
+"CritRating": 0.004,
+"DefenseRating": 0.012,
+"DodgeRating": 0.009,
+"ExpertiseRating": 0.017,
+"HP5": 0.0,
+"HasteRating": 0.01,
+"HitRating": 0.013,
+"MainHandDps": 0.002,
+"ParryRating": 0.007,
+"Stamina": 0.0,
+"Strength": 0.001
+},
+"dps": 44.5,
+"mh": 1.015,
+"note": "Model: (0.6*tps(stat)/tps(Strength) + 1.15*surv(stat)/surv(Stamina))/1.15, surv = d ln(health) - d ln(dtps); two elites at an assumed 2.5x normal mob damage, which BlockValue depends on (2.51 at 2.5x, 1.33 at 5x, level 40). HP5 is computed, not simulated. dps/tps/dtps are of the sim.",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"Agility": 0.399,
+"Armor": 0.034,
+"ArmorNoMods": 0.034,
+"ArmorPenetration": 0.009,
+"AttackPower": 0.261,
+"BlockRating": 0.142,
+"BlockValue": 1.243,
+"BonusArmor": 0.034,
+"CritRating": 0.078,
+"DefenseRating": 0.245,
+"DodgeRating": 0.131,
+"ExpertiseRating": 0.239,
+"HP5": 0.607,
+"HasteRating": 0.048,
+"HitRating": 0.128,
+"ParryRating": 0.118,
+"Stamina": 1.0,
+"Strength": 0.584
+}
+},
+"25": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.016,
+"Armor": 0.0,
+"ArmorNoMods": 0.0,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.021,
+"BlockValue": 0.002,
+"BonusArmor": 0.0,
+"CritRating": 0.006,
+"DefenseRating": 0.016,
+"DodgeRating": 0.012,
+"ExpertiseRating": 0.023,
+"HP5": 0.0,
+"HasteRating": 0.008,
+"HitRating": 0.018,
+"MainHandDps": 0.002,
+"ParryRating": 0.009,
+"Stamina": 0.0,
+"Strength": 0.002
+},
+"dps": 56.0,
+"mh": 1.01,
+"note": "Model: (0.6*tps(stat)/tps(Strength) + 1.15*surv(stat)/surv(Stamina))/1.15, surv = d ln(health) - d ln(dtps); two elites at an assumed 2.5x normal mob damage, which BlockValue depends on (2.51 at 2.5x, 1.33 at 5x, level 40). HP5 is computed, not simulated. dps/tps/dtps are of the sim.",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"Agility": 0.532,
+"Armor": 0.041,
+"ArmorNoMods": 0.041,
+"ArmorPenetration": 0.009,
+"AttackPower": 0.261,
+"BlockRating": 0.174,
+"BlockValue": 1.542,
+"BonusArmor": 0.041,
+"CritRating": 0.102,
+"DefenseRating": 0.376,
+"DodgeRating": 0.22,
+"ExpertiseRating": 0.339,
+"HP5": 0.754,
+"HasteRating": 0.061,
+"HitRating": 0.179,
+"ParryRating": 0.194,
+"Stamina": 1.0,
+"Strength": 0.599
+}
+},
+"30": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.018,
+"Armor": 0.0,
+"ArmorNoMods": 0.0,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.013,
+"BlockValue": 0.002,
+"BonusArmor": 0.0,
+"CritRating": 0.006,
+"DefenseRating": 0.019,
+"DodgeRating": 0.014,
+"ExpertiseRating": 0.027,
+"HP5": 0.0,
+"HasteRating": 0.009,
+"HitRating": 0.021,
+"MainHandDps": 0.002,
+"ParryRating": 0.01,
+"Stamina": 0.0,
+"Strength": 0.002
+},
+"dps": 68.3,
+"mh": 1.008,
+"note": "Model: (0.6*tps(stat)/tps(Strength) + 1.15*surv(stat)/surv(Stamina))/1.15, surv = d ln(health) - d ln(dtps); two elites at an assumed 2.5x normal mob damage, which BlockValue depends on (2.51 at 2.5x, 1.33 at 5x, level 40). HP5 is computed, not simulated. dps/tps/dtps are of the sim.",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"Agility": 0.519,
+"Armor": 0.043,
+"ArmorNoMods": 0.043,
+"ArmorPenetration": 0.008,
+"AttackPower": 0.261,
+"BlockRating": 0.136,
+"BlockValue": 1.827,
+"BonusArmor": 0.043,
+"CritRating": 0.113,
+"DefenseRating": 0.397,
+"DodgeRating": 0.237,
+"ExpertiseRating": 0.408,
+"HP5": 0.885,
+"HasteRating": 0.077,
+"HitRating": 0.216,
+"ParryRating": 0.21,
+"Stamina": 1.0,
+"Strength": 0.613
+}
+},
+"35": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.018,
+"Armor": 0.0,
+"ArmorNoMods": 0.0,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.012,
+"BlockValue": 0.002,
+"BonusArmor": 0.0,
+"CritRating": 0.007,
+"DefenseRating": 0.02,
+"DodgeRating": 0.015,
+"ExpertiseRating": 0.028,
+"HP5": 0.0,
+"HasteRating": 0.009,
+"HitRating": 0.022,
+"MainHandDps": 0.002,
+"ParryRating": 0.011,
+"Stamina": 0.0,
+"Strength": 0.002
+},
+"dps": 91.2,
+"mh": 0.999,
+"note": "Model: (0.6*tps(stat)/tps(Strength) + 1.15*surv(stat)/surv(Stamina))/1.15, surv = d ln(health) - d ln(dtps); two elites at an assumed 2.5x normal mob damage, which BlockValue depends on (2.51 at 2.5x, 1.33 at 5x, level 40). HP5 is computed, not simulated. dps/tps/dtps are of the sim.",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"Agility": 0.545,
+"Armor": 0.047,
+"ArmorNoMods": 0.047,
+"ArmorPenetration": 0.011,
+"AttackPower": 0.261,
+"BlockRating": 0.134,
+"BlockValue": 2.016,
+"BonusArmor": 0.047,
+"CritRating": 0.134,
+"DefenseRating": 0.482,
+"DodgeRating": 0.282,
+"ExpertiseRating": 0.533,
+"HP5": 0.95,
+"HasteRating": 0.077,
+"HitRating": 0.28,
+"ParryRating": 0.25,
+"Stamina": 1.0,
+"Strength": 0.623
+}
+},
+"40": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.026,
+"Armor": 0.0,
+"ArmorNoMods": 0.0,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.019,
+"BlockValue": 0.003,
+"BonusArmor": 0.0,
+"CritRating": 0.01,
+"DefenseRating": 0.029,
+"DodgeRating": 0.022,
+"ExpertiseRating": 0.042,
+"HP5": 0.0,
+"HasteRating": 0.015,
+"HitRating": 0.034,
+"MainHandDps": 0.002,
+"ParryRating": 0.016,
+"Stamina": 0.0,
+"Strength": 0.002
+},
+"dps": 139.2,
+"mh": 1.0,
+"note": "Model: (0.6*tps(stat)/tps(Strength) + 1.15*surv(stat)/surv(Stamina))/1.15, surv = d ln(health) - d ln(dtps); two elites at an assumed 2.5x normal mob damage, which BlockValue depends on (2.51 at 2.5x, 1.33 at 5x, level 40). HP5 is computed, not simulated. dps/tps/dtps are of the sim.",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"Agility": 0.658,
+"Armor": 0.048,
+"ArmorNoMods": 0.048,
+"ArmorPenetration": 0.022,
+"AttackPower": 0.255,
+"BlockRating": 0.212,
+"BlockValue": 2.493,
+"BonusArmor": 0.048,
+"CritRating": 0.204,
+"DefenseRating": 0.615,
+"DodgeRating": 0.38,
+"ExpertiseRating": 0.748,
+"HP5": 1.084,
+"HasteRating": 0.113,
+"HitRating": 0.392,
+"ParryRating": 0.33,
+"Stamina": 1.0,
+"Strength": 0.635
+}
+},
+"45": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.028,
+"Armor": 0.0,
+"ArmorNoMods": 0.0,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.022,
+"BlockValue": 0.003,
+"BonusArmor": 0.0,
+"CritRating": 0.011,
+"DefenseRating": 0.034,
+"DodgeRating": 0.025,
+"ExpertiseRating": 0.049,
+"HP5": 0.0,
+"HasteRating": 0.012,
+"HitRating": 0.039,
+"MainHandDps": 0.002,
+"ParryRating": 0.018,
+"Stamina": 0.0,
+"Strength": 0.002
+},
+"dps": 144.0,
+"mh": 1.005,
+"note": "Model: (0.6*tps(stat)/tps(Strength) + 1.15*surv(stat)/surv(Stamina))/1.15, surv = d ln(health) - d ln(dtps); two elites at an assumed 2.5x normal mob damage, which BlockValue depends on (2.51 at 2.5x, 1.33 at 5x, level 40). HP5 is computed, not simulated. dps/tps/dtps are of the sim.",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"Agility": 0.636,
+"Armor": 0.044,
+"ArmorNoMods": 0.044,
+"ArmorPenetration": 0.049,
+"AttackPower": 0.255,
+"BlockRating": 0.238,
+"BlockValue": 2.559,
+"BonusArmor": 0.044,
+"CritRating": 0.213,
+"DefenseRating": 0.69,
+"DodgeRating": 0.42,
+"ExpertiseRating": 0.851,
+"HP5": 1.106,
+"HasteRating": 0.097,
+"HitRating": 0.445,
+"ParryRating": 0.372,
+"Stamina": 1.0,
+"Strength": 0.638
+}
+},
+"50": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.029,
+"Armor": 0.0,
+"ArmorNoMods": 0.0,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.024,
+"BlockValue": 0.003,
+"BonusArmor": 0.0,
+"CritRating": 0.012,
+"DefenseRating": 0.036,
+"DodgeRating": 0.028,
+"ExpertiseRating": 0.052,
+"HP5": 0.0,
+"HasteRating": 0.017,
+"HitRating": 0.041,
+"MainHandDps": 0.002,
+"ParryRating": 0.02,
+"Stamina": 0.0,
+"Strength": 0.002
+},
+"dps": 171.1,
+"mh": 1.016,
+"note": "Model: (0.6*tps(stat)/tps(Strength) + 1.15*surv(stat)/surv(Stamina))/1.15, surv = d ln(health) - d ln(dtps); two elites at an assumed 2.5x normal mob damage, which BlockValue depends on (2.51 at 2.5x, 1.33 at 5x, level 40). HP5 is computed, not simulated. dps/tps/dtps are of the sim.",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"Agility": 0.652,
+"Armor": 0.046,
+"ArmorNoMods": 0.046,
+"ArmorPenetration": 0.051,
+"AttackPower": 0.255,
+"BlockRating": 0.268,
+"BlockValue": 2.621,
+"BonusArmor": 0.046,
+"CritRating": 0.252,
+"DefenseRating": 0.833,
+"DodgeRating": 0.471,
+"ExpertiseRating": 0.95,
+"HP5": 1.127,
+"HasteRating": 0.12,
+"HitRating": 0.501,
+"ParryRating": 0.433,
+"Stamina": 1.0,
+"Strength": 0.641
+}
+},
+"55": {
+"caps": {
+"HitRating": 55
+},
+"ci": {
+"Agility": 0.029,
+"Armor": 0.0,
+"ArmorNoMods": 0.0,
+"ArmorPenetration": 0.0,
+"AttackPower": 0.0,
+"BlockRating": 0.046,
+"BlockValue": 0.003,
+"BonusArmor": 0.0,
+"CritRating": 0.013,
+"DefenseRating": 0.039,
+"DodgeRating": 0.029,
+"ExpertiseRating": 0.056,
+"HP5": 0.0,
+"HasteRating": 0.018,
+"HitRating": 0.044,
+"MainHandDps": 0.002,
+"ParryRating": 0.021,
+"Stamina": 0.0,
+"Strength": 0.002
+},
+"dps": 190.7,
+"mh": 1.005,
+"note": "Model: (0.6*tps(stat)/tps(Strength) + 1.15*surv(stat)/surv(Stamina))/1.15, surv = d ln(health) - d ln(dtps); two elites at an assumed 2.5x normal mob damage, which BlockValue depends on (2.51 at 2.5x, 1.33 at 5x, level 40). HP5 is computed, not simulated. dps/tps/dtps are of the sim.",
+"oh": 0,
+"ranged": 0,
+"src": "model",
+"w": {
+"Agility": 0.664,
+"Armor": 0.049,
+"ArmorNoMods": 0.049,
+"ArmorPenetration": 0.052,
+"AttackPower": 0.255,
+"BlockRating": 0.34,
+"BlockValue": 2.785,
+"BonusArmor": 0.049,
+"CritRating": 0.285,
+"DefenseRating": 0.909,
+"DodgeRating": 0.564,
+"ExpertiseRating": 1.145,
+"HP5": 1.183,
+"HasteRating": 0.164,
+"HitRating": 0.605,
+"ParryRating": 0.483,
+"Stamina": 1.0,
+"Strength": 0.649
+}
+},
+"60": {
+"caps": {
+"HitRating": 80
+},
+"ci": {},
+"dps": 464.8,
+"mh": 1.209,
+"note": "PreBiSBalancedEpWeights, rescaled to the reference stat",
+"oh": 0.0,
+"ranged": 0,
+"src": "preset",
+"w": {
+"Agility": 0.487,
+"Armor": 0.061,
+"ArmorNoMods": 0.061,
+"ArmorPenetration": 0.096,
+"AttackPower": 0.235,
+"BlockRating": 0.0,
+"BlockValue": 0.643,
+"BonusArmor": 0.061,
+"CritRating": 0.383,
+"DefenseRating": 0.278,
+"DodgeRating": 0.078,
+"ExpertiseRating": 1.878,
+"HP5": 0.061,
+"HasteRating": 0.235,
+"HitRating": 0.035,
+"ParryRating": 0.096,
+"Stamina": 1.0,
+"Strength": 0.539
+}
+}
+}
+}

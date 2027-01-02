@@ -634,6 +634,58 @@ def cmd_profession(a) -> int:
                      a.max_visits, a.trip_gold, a.detour, a.char, a.disenchant)
 
 
+def cmd_bis(a) -> int:
+    """Best gear for a class, spec and level from every source, from library/gear (bis.py). Reads only."""
+    from . import bis
+    try:
+        if a.item:
+            for r in bis.find_items(a.item):
+                print(f"{r['name']} (id {r['id']}, item level {r.get('ilvl')}, requires {r.get('req') or '-'}, {r.get('bind')}, "
+                      f"{r['slot']}{' ' + (r.get('armor') or r.get('kind') or '') if (r.get('armor') or r.get('kind')) else ''})")
+                print("  " + (bis.stat_text(r) or "no stats"))
+                if bis.needs(r):
+                    print("  " + bis.needs(r))
+                print("  " + bis.source_text(r, None, limit=12))
+                if r.get("suffixes"):
+                    print("  random suffixes: " + ", ".join(bis.suffixes()[str(s)]["name"] for s in r["suffixes"][:12])
+                          + (" ..." if len(r["suffixes"]) > 12 else ""))
+                if r.get("set") and r.get("set_id") and str(r["set_id"]) in bis.sets():
+                    for b in bis.sets()[str(r["set_id"])]["bonuses"]:
+                        print(f"  set ({b['count']}): {b['text']}")
+            return 0
+        if not a.build:
+            print("builds: " + ", ".join(bis.specs()))
+            return 0
+        spec = bis.find_spec(" ".join(a.build))
+        side = None if a.side == "any" else a.side.capitalize()
+        if a.slot:
+            rows = bis.slot_list(spec, a.level, a.slot, side, a.source.split(",") if a.source else None, a.top)
+            if a.json:
+                print(json.dumps(rows, indent=1))
+                return 0
+            print(f"{bis.spec_data(spec)['label']}, level {a.level}, {a.slot}" + (f", {a.source}" if a.source else "")
+                  + f" ({side or 'either side'}; score in {bis.spec_data(spec)['ref']} points)")
+            for n, r in enumerate(rows, 1):
+                print(f"{n:2}. {r['score']:6.1f} {r['how']:8} {r['name']} (req {r['req'] or '-'}): {r['stats']}")
+                print(f"              {r['source']}" + (f" [{r['needs']}]" if r['needs'] else ""))
+            return 0
+        lo = bis.loadout(spec, a.level, side or "Horde")
+        if a.json:
+            print(json.dumps(lo, indent=1))
+            return 0
+        print(f"{lo['label']}, level {a.level}, {lo['side']}: total {lo['total']} {lo['ref']} points")
+        for r in lo["rows"]:
+            print(f"  {r['slot']:13} {r['score']:6.1f} {r['name']}: {r['stats']}")
+            print(f"  {'':13}        {r['source']}" + (f" [{r['needs']}]" if r['needs'] else ""))
+        for s in lo["sets"]:
+            print(f"  set bonus counted: {s[1]} ({s[2]} pieces, +{s[3]} points)"
+                  + (f"; not counted: {'; '.join(s[4])}" if s[4] else ""))
+        return 0
+    except ValueError as exc:
+        print(exc)
+        return 2
+
+
 def cmd_gear_search(a) -> int:
     """Gear and weapons listed on the auction house by slot, type and level (gearsearch.py). Reads only."""
     from . import auctionator, gearsearch
@@ -948,6 +1000,20 @@ def main(argv: list[str] | None = None) -> int:
     ck.set_defaults(fn=cmd_clock)
     sub.add_parser("training", help="what class training costs to 60, from the trainer's window the addon read") \
         .set_defaults(fn=cmd_training)
+    bs = sub.add_parser("bis", help="best gear for any class, spec and level 1-60 from every source (library/gear): "
+                                     "a whole loadout, or one slot's list")
+    bs.add_argument("build", nargs="*", help="class and spec, e.g. priest holy, rogue combat, warrior fury "
+                                             "(none: list the builds)")
+    bs.add_argument("--level", type=int, default=60)
+    bs.add_argument("--slot", help="one slot's list: Head ... Feet, Finger, Trinket, Two-hand, Main hand, Off hand, "
+                                   "Held off-hand, Shield, Ranged, Relic")
+    bs.add_argument("--source", help="only these kinds (commas): auction house, crafted, quest, vendor, reputation, "
+                                     "dungeon, world drop, drop, raid, pvp")
+    bs.add_argument("--side", default="horde", choices=["horde", "alliance", "any"])
+    bs.add_argument("--top", type=int, default=10)
+    bs.add_argument("--item", help="an item's facts: name text or id")
+    bs.add_argument("--json", action="store_true")
+    bs.set_defaults(fn=cmd_bis)
     gs = sub.add_parser("gear-search", help="gear and weapons listed on the auction house, by slot, type and level "
                                             "(every item of the newest market day or his newest scan)")
     gs.add_argument("--slot", help="head,neck,shoulder,back,chest,wrist,hands,waist,legs,feet,finger,trinket,"

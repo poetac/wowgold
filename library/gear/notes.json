@@ -1,0 +1,4 @@
+{
+ "_about": "Facts sessions checked by hand, merged into items.json.gz at build time (research/gear-library/scripts/build_items.py --notes). Each note names its source and date.",
+ "279246": [{"note": "Formula: Torch of Light (item 279295, binds on pickup, Enchanting 300) drops from raid trash only: Hyjal Summit and Barrow Deeps elites, about 1 in 1,400 kills (Frost Elemental 9 of 44,899). A rare raid drop for an enchanter, not a buyable recipe.", "source": "Wowhead Forever drop table, read Jan 2, 2027 (wowgold PR 268, research/priest/notes-2027-01-02-gaps/README.md)"}]
+}

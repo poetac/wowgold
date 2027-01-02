@@ -1,0 +1,1935 @@
+{
+"12718": {
+"name": "of the Eagle",
+"per10000": {
+"Intellect": 6666,
+"Stamina": 6666
+}
+},
+"12719": {
+"name": "of the Whale",
+"per10000": {
+"Spirit": 6666,
+"Stamina": 6666
+}
+},
+"12720": {
+"name": "of the Owl",
+"per10000": {
+"Intellect": 6666,
+"Spirit": 6666
+}
+},
+"12721": {
+"name": "of the Monkey",
+"per10000": {
+"Agility": 6666,
+"Stamina": 6666
+}
+},
+"12722": {
+"name": "of the Bear",
+"per10000": {
+"Stamina": 6666,
+"Strength": 6666
+}
+},
+"12723": {
+"name": "of the Gorilla",
+"per10000": {
+"Intellect": 6666,
+"Strength": 6666
+}
+},
+"12724": {
+"name": "of the Falcon",
+"per10000": {
+"Agility": 6666,
+"Intellect": 6666
+}
+},
+"12725": {
+"name": "of the Boar",
+"per10000": {
+"Spirit": 6666,
+"Strength": 6666
+}
+},
+"12726": {
+"name": "of the Wolf",
+"per10000": {
+"Agility": 6666,
+"Spirit": 6666
+}
+},
+"12727": {
+"name": "of the Tiger",
+"per10000": {
+"Agility": 6666,
+"Strength": 6666
+}
+},
+"12728": {
+"name": "of Agility",
+"per10000": {
+"Agility": 10000
+}
+},
+"12729": {
+"name": "of Intellect",
+"per10000": {
+"Intellect": 10000
+}
+},
+"12730": {
+"name": "of Spirit",
+"per10000": {
+"Spirit": 10000
+}
+},
+"12731": {
+"name": "of Stamina",
+"per10000": {
+"Stamina": 10000
+}
+},
+"12732": {
+"name": "of Strength",
+"per10000": {
+"Strength": 10000
+}
+},
+"12733": {
+"name": "of Power",
+"per10000": {
+"AttackPower": 20000,
+"RangedAttackPower": 20000
+}
+},
+"12734": {
+"name": "of Magic",
+"per10000": {
+"HealingPower": 11700,
+"SpellDamage": 11700
+}
+},
+"12735": {
+"name": "of Healing",
+"per10000": {
+"HealingPower": 22000,
+"SpellDamage": 7333
+}
+},
+"12736": {
+"name": "of Defense",
+"per10000": {
+"DefenseRating": 6667
+}
+},
+"12737": {
+"name": "of Regeneration",
+"per10000": {
+"HP5": 8000
+}
+},
+"12738": {
+"name": "of Concentration",
+"per10000": {
+"MP5": 4000
+}
+},
+"12739": {
+"name": "of Eluding",
+"per10000": {
+"Agility": 3333
+}
+},
+"12740": {
+"name": "of Arcane Protection",
+"per10000": {
+"ArcaneResistance": 6666,
+"Stamina": 6666
+}
+},
+"12741": {
+"name": "of Fire Protection",
+"per10000": {
+"FireResistance": 6666,
+"Stamina": 6666
+}
+},
+"12742": {
+"name": "of Frost Protection",
+"per10000": {
+"FrostResistance": 6666,
+"Stamina": 6666
+}
+},
+"12743": {
+"name": "of Nature Protection",
+"per10000": {
+"NatureResistance": 6666,
+"Stamina": 6666
+}
+},
+"12744": {
+"name": "of Shadow Protection",
+"per10000": {
+"ShadowResistance": 6666,
+"Stamina": 6666
+}
+},
+"12745": {
+"name": "of the Sorcerer",
+"per10000": {
+"HealingPower": 3725,
+"Intellect": 7266,
+"SpellDamage": 3725,
+"Stamina": 4106
+}
+},
+"12746": {
+"name": "of the Elder",
+"per10000": {
+"HealingPower": 3725,
+"Intellect": 7266,
+"SpellDamage": 3725,
+"Spirit": 4106
+}
+},
+"12747": {
+"name": "of the Channeler",
+"per10000": {
+"HealingPower": 3725,
+"SpellDamage": 3725,
+"Spirit": 4106,
+"Stamina": 7266
+}
+},
+"12748": {
+"name": "of the Physician",
+"per10000": {
+"HealingPower": 7024,
+"Intellect": 4106,
+"SpellDamage": 2341,
+"Stamina": 7266
+}
+},
+"12749": {
+"name": "of the Prophet",
+"per10000": {
+"HealingPower": 7024,
+"Intellect": 7266,
+"SpellDamage": 2341,
+"Spirit": 4106
+}
+},
+"12750": {
+"name": "of the Hierophant",
+"per10000": {
+"HealingPower": 7024,
+"SpellDamage": 2341,
+"Spirit": 4106,
+"Stamina": 7266
+}
+},
+"12751": {
+"name": "of the Bandit",
+"per10000": {
+"Agility": 3193,
+"AttackPower": 8212,
+"RangedAttackPower": 8212,
+"Stamina": 7266
+}
+},
+"12752": {
+"name": "of the Beast",
+"per10000": {
+"Agility": 4106,
+"Stamina": 7266,
+"Strength": 3193
+}
+},
+"12753": {
+"name": "of the Champion",
+"per10000": {
+"DefenseRating": 2128,
+"Stamina": 7266,
+"Strength": 4106
+}
+},
+"12754": {
+"name": "of the Defender",
+"per10000": {
+"DefenseRating": 2737,
+"HealingPower": 3725,
+"SpellDamage": 3725,
+"Stamina": 7266
+}
+},
+"12755": {
+"name": "of the Knight",
+"per10000": {
+"HealingPower": 3725,
+"SpellDamage": 3725,
+"Stamina": 7366,
+"Strength": 4106
+}
+},
+"12756": {
+"name": "of Arcane Wrath",
+"per10000": {
+"ArcaneDamage": 14300
+}
+},
+"12757": {
+"name": "of Fiery Wrath",
+"per10000": {
+"FireDamage": 14300
+}
+},
+"12758": {
+"name": "of Frozen Wrath",
+"per10000": {
+"FrostDamage": 14300
+}
+},
+"12759": {
+"name": "of Holy Wrath",
+"per10000": {
+"HolyDamage": 14300
+}
+},
+"12760": {
+"name": "of Nature's Wrath",
+"per10000": {
+"NatureDamage": 14300
+}
+},
+"12761": {
+"name": "of Shadow Wrath",
+"per10000": {
+"ShadowDamage": 14300
+}
+},
+"12905": {
+"name": "of the Sorcerer",
+"per10000": {
+"HealingPower": 20000,
+"Intellect": 7601,
+"SpellDamage": 20000,
+"Stamina": 5066
+}
+},
+"12906": {
+"name": "of the Sorcerer",
+"per10000": {
+"HealingPower": 47500,
+"Intellect": 7601,
+"SpellDamage": 47500,
+"Stamina": 5066
+}
+},
+"12907": {
+"name": "of the Elder",
+"per10000": {
+"HealingPower": 20000,
+"Intellect": 7601,
+"SpellDamage": 20000,
+"Spirit": 5066
+}
+},
+"12908": {
+"name": "of the Elder",
+"per10000": {
+"HealingPower": 47500,
+"Intellect": 7601,
+"SpellDamage": 47500,
+"Spirit": 5066
+}
+},
+"12909": {
+"name": "of the Channeler",
+"per10000": {
+"HealingPower": 20000,
+"SpellDamage": 20000,
+"Spirit": 5066,
+"Stamina": 7601
+}
+},
+"12910": {
+"name": "of the Channeler",
+"per10000": {
+"HealingPower": 47500,
+"SpellDamage": 47500,
+"Spirit": 5066,
+"Stamina": 7601
+}
+},
+"12911": {
+"name": "of the Physician",
+"per10000": {
+"HealingPower": 37600,
+"Intellect": 5066,
+"SpellDamage": 12533,
+"Stamina": 7601
+}
+},
+"12912": {
+"name": "of the Physician",
+"per10000": {
+"HealingPower": 89300,
+"Intellect": 5066,
+"SpellDamage": 29767,
+"Stamina": 7601
+}
+},
+"12913": {
+"name": "of the Prophet",
+"per10000": {
+"HealingPower": 89300,
+"Intellect": 7601,
+"SpellDamage": 29767,
+"Spirit": 5066
+}
+},
+"12914": {
+"name": "of the Prophet",
+"per10000": {
+"HealingPower": 37600,
+"Intellect": 7601,
+"SpellDamage": 12533,
+"Spirit": 5066
+}
+},
+"12915": {
+"name": "of the Hierophant",
+"per10000": {
+"HealingPower": 37600,
+"SpellDamage": 12533,
+"Spirit": 5066,
+"Stamina": 7601
+}
+},
+"12916": {
+"name": "of the Hierophant",
+"per10000": {
+"HealingPower": 89300,
+"SpellDamage": 29767,
+"Spirit": 5066,
+"Stamina": 7601
+}
+},
+"12917": {
+"name": "of Magic",
+"per10000": {
+"HealingPower": 47500,
+"Intellect": 10000,
+"SpellDamage": 47500
+}
+},
+"12918": {
+"name": "of Magic",
+"per10000": {
+"HealingPower": 20000,
+"Intellect": 10000,
+"SpellDamage": 20000
+}
+},
+"12919": {
+"name": "of Healing",
+"per10000": {
+"HealingPower": 37600,
+"Intellect": 10000,
+"SpellDamage": 12533
+}
+},
+"12920": {
+"name": "of Healing",
+"per10000": {
+"HealingPower": 89300,
+"Intellect": 10000,
+"SpellDamage": 29767
+}
+},
+"12945": {
+"name": "of the Eagle",
+"per10000": {
+"Intellect": 4800,
+"Stamina": 4800
+}
+},
+"12946": {
+"name": "of the Whale",
+"per10000": {
+"Spirit": 4800,
+"Stamina": 4800
+}
+},
+"12947": {
+"name": "of the Owl",
+"per10000": {
+"Intellect": 4800,
+"Spirit": 4800
+}
+},
+"12948": {
+"name": "of the Monkey",
+"per10000": {
+"Agility": 4800,
+"Stamina": 4800
+}
+},
+"12949": {
+"name": "of the Bear",
+"per10000": {
+"Stamina": 4800,
+"Strength": 4800
+}
+},
+"12950": {
+"name": "of the Gorilla",
+"per10000": {
+"Intellect": 4800,
+"Strength": 4800
+}
+},
+"12951": {
+"name": "of the Falcon",
+"per10000": {
+"Agility": 4800,
+"Intellect": 4800
+}
+},
+"12952": {
+"name": "of the Boar",
+"per10000": {
+"Spirit": 4800,
+"Strength": 4800
+}
+},
+"12953": {
+"name": "of the Wolf",
+"per10000": {
+"Agility": 4800,
+"Spirit": 4800
+}
+},
+"12954": {
+"name": "of the Tiger",
+"per10000": {
+"Agility": 4800,
+"Strength": 4800
+}
+},
+"12955": {
+"name": "of Intellect",
+"per10000": {
+"Intellect": 7200
+}
+},
+"12956": {
+"name": "of Agility",
+"per10000": {
+"Agility": 7200
+}
+},
+"12957": {
+"name": "of Spirit",
+"per10000": {
+"Spirit": 7200
+}
+},
+"12958": {
+"name": "of Stamina",
+"per10000": {
+"Stamina": 7200
+}
+},
+"12959": {
+"name": "of Strength",
+"per10000": {
+"Strength": 7200
+}
+},
+"12960": {
+"name": "of Power",
+"per10000": {
+"AttackPower": 14400,
+"RangedAttackPower": 14400
+}
+},
+"12961": {
+"name": "of Magic",
+"per10000": {
+"HealingPower": 8424,
+"SpellDamage": 8424
+}
+},
+"12962": {
+"name": "of Healing",
+"per10000": {
+"HealingPower": 15840,
+"SpellDamage": 5280
+}
+},
+"12963": {
+"name": "of Arcane Resistance",
+"per10000": {
+"ArcaneResistance": 4800,
+"Stamina": 4800
+}
+},
+"12964": {
+"name": "of Fire Protection",
+"per10000": {
+"FireResistance": 4800,
+"Stamina": 4800
+}
+},
+"12965": {
+"name": "of Frost Protection",
+"per10000": {
+"FrostResistance": 4800,
+"Stamina": 4800
+}
+},
+"12966": {
+"name": "of Nature Protection",
+"per10000": {
+"NatureResistance": 4800,
+"Stamina": 4800
+}
+},
+"12967": {
+"name": "of Shadow Protection",
+"per10000": {
+"ShadowResistance": 4800,
+"Stamina": 4800
+}
+},
+"12968": {
+"name": "of Holy Wrath",
+"per10000": {
+"HolyDamage": 10296
+}
+},
+"12969": {
+"name": "of the Physician",
+"per10000": {
+"HealingPower": 4383,
+"Intellect": 2562,
+"SpellDamage": 1461,
+"Stamina": 4534
+}
+},
+"12970": {
+"name": "of the Prophet",
+"per10000": {
+"HealingPower": 4383,
+"Intellect": 4534,
+"SpellDamage": 1461,
+"Spirit": 2562
+}
+},
+"12971": {
+"name": "of the Hierophant",
+"per10000": {
+"HealingPower": 4383,
+"SpellDamage": 1461,
+"Spirit": 2562,
+"Stamina": 4534
+}
+},
+"12972": {
+"name": "of the Beast",
+"per10000": {
+"Agility": 2562,
+"Stamina": 4534,
+"Strength": 1992
+}
+},
+"12973": {
+"name": "of the Knight",
+"per10000": {
+"HealingPower": 2324,
+"SpellDamage": 2324,
+"Stamina": 4534,
+"Strength": 2562
+}
+},
+"12974": {
+"name": "of Defense",
+"per10000": {
+"DefenseRating": 4800
+}
+},
+"12975": {
+"name": "of the Champion",
+"per10000": {
+"DefenseRating": 1328,
+"Stamina": 4534,
+"Strength": 2562
+}
+},
+"12976": {
+"name": "of the Defender",
+"per10000": {
+"DefenseRating": 1708,
+"HealingPower": 2324,
+"SpellDamage": 2324,
+"Stamina": 4534
+}
+},
+"12977": {
+"name": "of Arcane Wrath",
+"per10000": {
+"ArcaneDamage": 10296
+}
+},
+"12978": {
+"name": "of Fiery Wrath",
+"per10000": {
+"FireDamage": 10296
+}
+},
+"12979": {
+"name": "of Frozen Wrath",
+"per10000": {
+"FrostDamage": 10296
+}
+},
+"12980": {
+"name": "of Shadow Wrath",
+"per10000": {
+"ShadowDamage": 10296
+}
+},
+"12981": {
+"name": "of the Sorcerer",
+"per10000": {
+"HealingPower": 2324,
+"Intellect": 4534,
+"SpellDamage": 2324,
+"Stamina": 2562
+}
+},
+"12982": {
+"name": "of the Elder",
+"per10000": {
+"HealingPower": 2324,
+"Intellect": 4534,
+"SpellDamage": 2324,
+"Spirit": 2562
+}
+},
+"12983": {
+"name": "of the Channeler",
+"per10000": {
+"HealingPower": 2324,
+"SpellDamage": 2324,
+"Spirit": 2562,
+"Stamina": 4534
+}
+},
+"12984": {
+"name": "of Nature's Wrath",
+"per10000": {
+"NatureDamage": 10296
+}
+},
+"12985": {
+"name": "of the Bandit",
+"per10000": {
+"Agility": 1992,
+"AttackPower": 5124,
+"RangedAttackPower": 5124,
+"Stamina": 4534
+}
+},
+"12986": {
+"name": "of Frost Resistance",
+"per10000": {
+"FrostResistance": 4400
+}
+},
+"12987": {
+"name": "of Nature Resistance",
+"per10000": {
+"NatureResistance": 4400
+}
+},
+"12988": {
+"name": "of Shadow Resistance",
+"per10000": {
+"ShadowResistance": 4400
+}
+},
+"12989": {
+"name": "of Fire Resistance",
+"per10000": {
+"FireResistance": 4400
+}
+},
+"12992": {
+"name": "of Arcane Resistance",
+"per10000": {
+"ArcaneResistance": 6666
+}
+},
+"12993": {
+"name": "of Frost Resistance",
+"per10000": {
+"FrostResistance": 6666
+}
+},
+"12994": {
+"name": "of Nature Resistance",
+"per10000": {
+"NatureResistance": 6666
+}
+},
+"12995": {
+"name": "of Shadow Resistance",
+"per10000": {
+"ShadowResistance": 6666
+}
+},
+"12996": {
+"name": "of Fire Resistance",
+"per10000": {
+"FireResistance": 6666
+}
+},
+"12997": {
+"name": "of Arcane Resistance",
+"per10000": {
+"ArcaneResistance": 3800
+}
+},
+"12998": {
+"name": "of Frost Resistance",
+"per10000": {
+"FrostResistance": 3800
+}
+},
+"12999": {
+"name": "of Nature Resistance",
+"per10000": {
+"NatureResistance": 3800
+}
+},
+"13000": {
+"name": "of Shadow Resistance",
+"per10000": {
+"ShadowResistance": 3800
+}
+},
+"13001": {
+"name": "of Fire Resistance",
+"per10000": {
+"FireResistance": 3800
+}
+},
+"13002": {
+"name": "of Arcane Resistance",
+"per10000": {
+"ArcaneResistance": 7500
+}
+},
+"13003": {
+"name": "of Frost Resistance",
+"per10000": {
+"FrostResistance": 7500
+}
+},
+"13004": {
+"name": "of Nature Resistance",
+"per10000": {
+"NatureResistance": 7500
+}
+},
+"13005": {
+"name": "of Shadow Resistance",
+"per10000": {
+"ShadowResistance": 7500
+}
+},
+"13006": {
+"name": "of Fire Resistance",
+"per10000": {
+"FireResistance": 7500
+}
+},
+"13007": {
+"name": "of Arcane Resistance",
+"per10000": {
+"ArcaneResistance": 8500
+}
+},
+"13008": {
+"name": "of Frost Resistance",
+"per10000": {
+"FrostResistance": 8500
+}
+},
+"13009": {
+"name": "of Shadow Resistance",
+"per10000": {
+"ShadowResistance": 8500
+}
+},
+"13010": {
+"name": "of Nature Resistance",
+"per10000": {
+"NatureResistance": 8500
+}
+},
+"13011": {
+"name": "of Fire Resistance",
+"per10000": {
+"FireResistance": 8500
+}
+},
+"13012": {
+"name": "of the Eagle",
+"per10000": {
+"Intellect": 5666,
+"Stamina": 5666
+}
+},
+"13013": {
+"name": "of the Whale",
+"per10000": {
+"Spirit": 5666,
+"Stamina": 5666
+}
+},
+"13014": {
+"name": "of the Monkey",
+"per10000": {
+"Agility": 5666,
+"Stamina": 5666
+}
+},
+"13015": {
+"name": "of the Bear",
+"per10000": {
+"Stamina": 5666,
+"Strength": 5666
+}
+},
+"13016": {
+"name": "of the Boar",
+"per10000": {
+"Spirit": 5666,
+"Strength": 5666
+}
+},
+"13017": {
+"name": "of the Wolf",
+"per10000": {
+"Agility": 5666,
+"Spirit": 5666
+}
+},
+"13018": {
+"name": "of the Tiger",
+"per10000": {
+"Agility": 5666,
+"Strength": 5666
+}
+},
+"13019": {
+"name": "of Agility",
+"per10000": {
+"Agility": 8500
+}
+},
+"13020": {
+"name": "of Stamina",
+"per10000": {
+"Stamina": 8500
+}
+},
+"13021": {
+"name": "of Strength",
+"per10000": {
+"Strength": 8500
+}
+},
+"13022": {
+"name": "of Power",
+"per10000": {
+"AttackPower": 17000,
+"RangedAttackPower": 17000
+}
+},
+"13023": {
+"name": "of the Beast",
+"per10000": {
+"Agility": 3024,
+"Stamina": 5352,
+"Strength": 2352
+}
+},
+"13024": {
+"name": "of the Bandit",
+"per10000": {
+"Agility": 2352,
+"AttackPower": 6049,
+"RangedAttackPower": 6049,
+"Stamina": 5352
+}
+},
+"13025": {
+"name": "of Holy Wrath",
+"per10000": {
+"HolyDamage": 12155
+}
+},
+"13026": {
+"name": "of the Champion",
+"per10000": {
+"DefenseRating": 1568,
+"Stamina": 5352,
+"Strength": 3024
+}
+},
+"13027": {
+"name": "of the Defender",
+"per10000": {
+"DefenseRating": 2016,
+"HealingPower": 2744,
+"SpellDamage": 2744,
+"Stamina": 5352
+}
+},
+"13028": {
+"name": "of the Eagle",
+"per10000": {
+"Intellect": 5000,
+"Stamina": 5000
+}
+},
+"13029": {
+"name": "of the Whale",
+"per10000": {
+"Spirit": 5000,
+"Stamina": 5000
+}
+},
+"13030": {
+"name": "of the Monkey",
+"per10000": {
+"Agility": 5000,
+"Stamina": 5000
+}
+},
+"13031": {
+"name": "of the Bear",
+"per10000": {
+"Stamina": 5000,
+"Strength": 5000
+}
+},
+"13032": {
+"name": "of the Boar",
+"per10000": {
+"Spirit": 5000,
+"Strength": 5000
+}
+},
+"13033": {
+"name": "of the Wolf",
+"per10000": {
+"Agility": 5000,
+"Spirit": 5000
+}
+},
+"13034": {
+"name": "of the Tiger",
+"per10000": {
+"Agility": 5000,
+"Strength": 5000
+}
+},
+"13035": {
+"name": "of Agility",
+"per10000": {
+"Agility": 7500
+}
+},
+"13036": {
+"name": "of Stamina",
+"per10000": {
+"Stamina": 7500
+}
+},
+"13037": {
+"name": "of Strength",
+"per10000": {
+"Strength": 7500
+}
+},
+"13038": {
+"name": "of Power",
+"per10000": {
+"AttackPower": 15000,
+"RangedAttackPower": 15000
+}
+},
+"13039": {
+"name": "of the Beast",
+"per10000": {
+"Agility": 2669,
+"Stamina": 4723,
+"Strength": 2075
+}
+},
+"13040": {
+"name": "of the Bandit",
+"per10000": {
+"Agility": 2075,
+"AttackPower": 5338,
+"RangedAttackPower": 5338,
+"Stamina": 4723
+}
+},
+"13041": {
+"name": "of Holy Wrath",
+"per10000": {
+"HolyDamage": 10725
+}
+},
+"13044": {
+"name": "of the Owl",
+"per10000": {
+"Intellect": 5000,
+"Spirit": 5000
+}
+},
+"13045": {
+"name": "of Intellect",
+"per10000": {
+"Intellect": 7500
+}
+},
+"13046": {
+"name": "of Spirit",
+"per10000": {
+"Spirit": 7500
+}
+},
+"13047": {
+"name": "of the Physician",
+"per10000": {
+"HealingPower": 4566,
+"Intellect": 2669,
+"SpellDamage": 1522,
+"Stamina": 4723
+}
+},
+"13048": {
+"name": "of the Prophet",
+"per10000": {
+"HealingPower": 4566,
+"Intellect": 4723,
+"SpellDamage": 1522,
+"Spirit": 2669
+}
+},
+"13049": {
+"name": "of the Hierophant",
+"per10000": {
+"HealingPower": 4569,
+"SpellDamage": 1522,
+"Spirit": 2669,
+"Stamina": 4723
+}
+},
+"13050": {
+"name": "of the Sorcerer",
+"per10000": {
+"HealingPower": 2421,
+"Intellect": 4723,
+"SpellDamage": 2421,
+"Stamina": 2669
+}
+},
+"13051": {
+"name": "of the Elder",
+"per10000": {
+"HealingPower": 2421,
+"Intellect": 4723,
+"SpellDamage": 2421,
+"Spirit": 2669
+}
+},
+"13052": {
+"name": "of the Channeler",
+"per10000": {
+"HealingPower": 2421,
+"SpellDamage": 2421,
+"Spirit": 2669,
+"Stamina": 4723
+}
+},
+"13053": {
+"name": "of Magic",
+"per10000": {
+"HealingPower": 8775,
+"SpellDamage": 8775
+}
+},
+"13054": {
+"name": "of Healing",
+"per10000": {
+"HealingPower": 16500,
+"SpellDamage": 5500
+}
+},
+"13055": {
+"name": "of Magic",
+"per10000": {
+"HealingPower": 9945,
+"SpellDamage": 9945
+}
+},
+"13056": {
+"name": "of Healing",
+"per10000": {
+"HealingPower": 18700,
+"SpellDamage": 6233
+}
+},
+"13057": {
+"name": "of Arcane Wrath",
+"per10000": {
+"ArcaneDamage": 12155
+}
+},
+"13058": {
+"name": "of Fiery Wrath",
+"per10000": {
+"FireDamage": 12155
+}
+},
+"13059": {
+"name": "of Frozen Wrath",
+"per10000": {
+"FrostDamage": 12155
+}
+},
+"13060": {
+"name": "of Holy Wrath",
+"per10000": {
+"HolyDamage": 12155
+}
+},
+"13061": {
+"name": "of Nature's Wrath",
+"per10000": {
+"NatureDamage": 12155
+}
+},
+"13062": {
+"name": "of Shadow Wrath",
+"per10000": {
+"ShadowDamage": 12155
+}
+},
+"13063": {
+"name": "of Regeneration",
+"per10000": {
+"HP5": 6800
+}
+},
+"13064": {
+"name": "of Concentration",
+"per10000": {
+"MP5": 3400
+}
+},
+"13084": {
+"name": "of Arcane Wrath",
+"per10000": {
+"ArcaneDamage": 10725
+}
+},
+"13085": {
+"name": "of Fiery Wrath",
+"per10000": {
+"FireDamage": 10725
+}
+},
+"13086": {
+"name": "of Frozen Wrath",
+"per10000": {
+"FrostDamage": 10725
+}
+},
+"13087": {
+"name": "of Nature's Wrath",
+"per10000": {
+"NatureDamage": 10725
+}
+},
+"13088": {
+"name": "of Shadow Wrath",
+"per10000": {
+"ShadowDamage": 10725
+}
+},
+"13089": {
+"name": "of the Owl",
+"per10000": {
+"Intellect": 5666,
+"Spirit": 5666
+}
+},
+"13090": {
+"name": "of Spirit",
+"per10000": {
+"Spirit": 8500
+}
+},
+"13091": {
+"name": "of Intellect",
+"per10000": {
+"Intellect": 8500
+}
+},
+"13092": {
+"name": "of the Sorcerer",
+"per10000": {
+"HealingPower": 2744,
+"Intellect": 5352,
+"SpellDamage": 2744,
+"Stamina": 3024
+}
+},
+"13093": {
+"name": "of the Elder",
+"per10000": {
+"HealingPower": 2744,
+"Intellect": 5352,
+"SpellDamage": 2744,
+"Spirit": 3024
+}
+},
+"13094": {
+"name": "of the Channeler",
+"per10000": {
+"HealingPower": 2744,
+"SpellDamage": 2744,
+"Spirit": 3024,
+"Stamina": 5352
+}
+},
+"13095": {
+"name": "of the Prophet",
+"per10000": {
+"HealingPower": 5175,
+"Intellect": 5352,
+"SpellDamage": 1725,
+"Spirit": 3024
+}
+},
+"13096": {
+"name": "of the Physician",
+"per10000": {
+"HealingPower": 5175,
+"Intellect": 3024,
+"SpellDamage": 1725,
+"Stamina": 5352
+}
+},
+"13097": {
+"name": "of the Hierophant",
+"per10000": {
+"HealingPower": 5175,
+"SpellDamage": 1725,
+"Spirit": 3024,
+"Stamina": 5352
+}
+},
+"13098": {
+"name": "of Arcane Resistance",
+"per10000": {
+"ArcaneResistance": 4400
+}
+},
+"13099": {
+"name": "of the Gorilla",
+"per10000": {
+"Intellect": 5666,
+"Strength": 5666
+}
+},
+"13100": {
+"name": "of the Falcon",
+"per10000": {
+"Agility": 5666,
+"Intellect": 5666
+}
+},
+"13101": {
+"name": "of Magic",
+"per10000": {
+"HealingPower": 47500,
+"Intellect": 8500,
+"SpellDamage": 47500
+}
+},
+"13102": {
+"name": "of Healing",
+"per10000": {
+"HealingPower": 89300,
+"Intellect": 8500,
+"SpellDamage": 29767
+}
+},
+"13103": {
+"name": "of Defense",
+"per10000": {
+"DefenseRating": 5667
+}
+},
+"13104": {
+"name": "of the Sorcerer",
+"per10000": {
+"HealingPower": 47500,
+"Intellect": 6460,
+"SpellDamage": 47500,
+"Stamina": 4306
+}
+},
+"13105": {
+"name": "of the Elder",
+"per10000": {
+"HealingPower": 47500,
+"Intellect": 6460,
+"SpellDamage": 47500,
+"Spirit": 4306
+}
+},
+"13106": {
+"name": "of the Channeler",
+"per10000": {
+"HealingPower": 47500,
+"SpellDamage": 47500,
+"Spirit": 4306,
+"Stamina": 6460
+}
+},
+"13107": {
+"name": "of the Physician",
+"per10000": {
+"HealingPower": 89300,
+"Intellect": 4306,
+"SpellDamage": 29767,
+"Stamina": 6460
+}
+},
+"13108": {
+"name": "of the Prophet",
+"per10000": {
+"HealingPower": 89300,
+"Intellect": 6460,
+"SpellDamage": 29767,
+"Spirit": 4306
+}
+},
+"13109": {
+"name": "of the Hierophant",
+"per10000": {
+"HealingPower": 89300,
+"SpellDamage": 29767,
+"Spirit": 4306,
+"Stamina": 5666
+}
+},
+"13138": {
+"name": "of the Eagle",
+"per10000": {
+"Intellect": 5200,
+"Stamina": 5200
+}
+},
+"13139": {
+"name": "of the Whale",
+"per10000": {
+"Spirit": 5200,
+"Stamina": 5200
+}
+},
+"13140": {
+"name": "of the Owl",
+"per10000": {
+"Intellect": 5200,
+"Spirit": 5200
+}
+},
+"13141": {
+"name": "of the Monkey",
+"per10000": {
+"Agility": 5200,
+"Stamina": 5200
+}
+},
+"13142": {
+"name": "of the Bear",
+"per10000": {
+"Stamina": 5200,
+"Strength": 5200
+}
+},
+"13143": {
+"name": "of the Falcon",
+"per10000": {
+"Agility": 5200,
+"Intellect": 5200
+}
+},
+"13144": {
+"name": "of the Gorilla",
+"per10000": {
+"Intellect": 5200,
+"Strength": 5200
+}
+},
+"13145": {
+"name": "of the Boar",
+"per10000": {
+"Spirit": 5200,
+"Strength": 5200
+}
+},
+"13146": {
+"name": "of the Wolf",
+"per10000": {
+"Agility": 5200,
+"Spirit": 5200
+}
+},
+"13147": {
+"name": "of the Tiger",
+"per10000": {
+"Agility": 5200,
+"Strength": 5200
+}
+},
+"13148": {
+"name": "of Agility",
+"per10000": {
+"Agility": 7800
+}
+},
+"13149": {
+"name": "of Intellect",
+"per10000": {
+"Intellect": 7800
+}
+},
+"13150": {
+"name": "of Spirit",
+"per10000": {
+"Spirit": 7800
+}
+},
+"13151": {
+"name": "of Stamina",
+"per10000": {
+"Stamina": 7800
+}
+},
+"13152": {
+"name": "of Strength",
+"per10000": {
+"Strength": 7800
+}
+},
+"13153": {
+"name": "of Power",
+"per10000": {
+"AttackPower": 15600,
+"RangedAttackPower": 15600
+}
+},
+"13154": {
+"name": "of Magic",
+"per10000": {
+"HealingPower": 9126,
+"SpellDamage": 9126
+}
+},
+"13155": {
+"name": "of Healing",
+"per10000": {
+"HealingPower": 17160,
+"SpellDamage": 5720
+}
+},
+"13156": {
+"name": "of Defense",
+"per10000": {
+"DefenseRating": 5200
+}
+},
+"13157": {
+"name": "of Arcane Resistance",
+"per10000": {
+"ArcaneResistance": 5200,
+"Stamina": 5200
+}
+},
+"13158": {
+"name": "of Fire Protection",
+"per10000": {
+"FireResistance": 5200,
+"Stamina": 5200
+}
+},
+"13159": {
+"name": "of Frost Protection",
+"per10000": {
+"FrostResistance": 5200,
+"Stamina": 5200
+}
+},
+"13160": {
+"name": "of Nature Protection",
+"per10000": {
+"NatureResistance": 5200,
+"Stamina": 5200
+}
+},
+"13161": {
+"name": "of Shadow Protection",
+"per10000": {
+"ShadowResistance": 5200,
+"Stamina": 5200
+}
+},
+"13162": {
+"name": "of Arcane Wrath",
+"per10000": {
+"ArcaneDamage": 11154
+}
+},
+"13163": {
+"name": "of Nature's Wrath",
+"per10000": {
+"NatureDamage": 11154
+}
+},
+"13164": {
+"name": "of the Sorcerer",
+"per10000": {
+"HealingPower": 2518,
+"Intellect": 4912,
+"SpellDamage": 2518,
+"Stamina": 2775
+}
+},
+"13165": {
+"name": "of the Elder",
+"per10000": {
+"HealingPower": 2518,
+"Intellect": 4912,
+"SpellDamage": 2518,
+"Spirit": 2775
+}
+},
+"13166": {
+"name": "of the Channeler",
+"per10000": {
+"HealingPower": 2518,
+"SpellDamage": 2518,
+"Spirit": 2775,
+"Stamina": 4912
+}
+},
+"13167": {
+"name": "of the Physician",
+"per10000": {
+"HealingPower": 4748,
+"Intellect": 2775,
+"SpellDamage": 1582,
+"Stamina": 4912
+}
+},
+"13168": {
+"name": "of the Prophet",
+"per10000": {
+"HealingPower": 4748,
+"Intellect": 4912,
+"SpellDamage": 1582,
+"Spirit": 2775
+}
+},
+"13169": {
+"name": "of the Hierophant",
+"per10000": {
+"HealingPower": 4748,
+"SpellDamage": 1582,
+"Spirit": 2775,
+"Stamina": 4912
+}
+},
+"13170": {
+"name": "of the Bandit",
+"per10000": {
+"Agility": 2158,
+"AttackPower": 5551,
+"RangedAttackPower": 5551,
+"Stamina": 4912
+}
+},
+"13171": {
+"name": "of the Beast",
+"per10000": {
+"Agility": 2775,
+"Stamina": 4912,
+"Strength": 2158
+}
+},
+"13172": {
+"name": "of the Champion",
+"per10000": {
+"DefenseRating": 1439,
+"Stamina": 4912,
+"Strength": 2775
+}
+},
+"13177": {
+"name": "of Arcane Protection",
+"per10000": {
+"ArcaneResistance": 5666,
+"Stamina": 5666
+}
+},
+"13178": {
+"name": "of Fire Protection",
+"per10000": {
+"FireResistance": 5666,
+"Stamina": 5666
+}
+},
+"13179": {
+"name": "of Frost Protection",
+"per10000": {
+"FrostResistance": 5666,
+"Stamina": 5666
+}
+},
+"13180": {
+"name": "of Nature Protection",
+"per10000": {
+"NatureResistance": 5666,
+"Stamina": 5666
+}
+},
+"13181": {
+"name": "of Shadow Protection",
+"per10000": {
+"ShadowResistance": 5666,
+"Stamina": 5666
+}
+},
+"13182": {
+"name": "of the Knight",
+"per10000": {
+"HealingPower": 2744,
+"SpellDamage": 2744,
+"Stamina": 5352,
+"Strength": 3024
+}
+},
+"13188": {
+"name": "of the Eagle",
+"per10000": {
+"Intellect": 3666,
+"Stamina": 3666
+}
+},
+"13189": {
+"name": "of the Whale",
+"per10000": {
+"Spirit": 3666,
+"Stamina": 3666
+}
+},
+"13190": {
+"name": "of the Monkey",
+"per10000": {
+"Agility": 3666,
+"Stamina": 3666
+}
+},
+"13191": {
+"name": "of the Bear",
+"per10000": {
+"Stamina": 3666,
+"Strength": 3666
+}
+},
+"13192": {
+"name": "of the Gorilla",
+"per10000": {
+"Intellect": 3666,
+"Strength": 3666
+}
+},
+"13193": {
+"name": "of the Boar",
+"per10000": {
+"Spirit": 3666,
+"Strength": 3666
+}
+},
+"13194": {
+"name": "of the Tiger",
+"per10000": {
+"Agility": 3666,
+"Strength": 3666
+}
+},
+"13195": {
+"name": "of the Beast",
+"per10000": {
+"Agility": 1957,
+"Stamina": 3463,
+"Strength": 1522
+}
+},
+"13196": {
+"name": "of the Knight",
+"per10000": {
+"HealingPower": 1775,
+"SpellDamage": 1775,
+"Stamina": 3463,
+"Strength": 1957
+}
+},
+"13197": {
+"name": "of Defense",
+"per10000": {
+"DefenseRating": 3667
+}
+},
+"13198": {
+"name": "of the Champion",
+"per10000": {
+"DefenseRating": 1014,
+"Stamina": 3463,
+"Strength": 1957
+}
+},
+"13199": {
+"name": "of the Defender",
+"per10000": {
+"DefenseRating": 1304,
+"HealingPower": 1775,
+"SpellDamage": 1775,
+"Stamina": 3463
+}
+},
+"13200": {
+"name": "of the Eagle",
+"per10000": {
+"Intellect": 3000,
+"Stamina": 3000
+}
+},
+"13201": {
+"name": "of the Whale",
+"per10000": {
+"Spirit": 3000,
+"Stamina": 3000
+}
+},
+"13202": {
+"name": "of the Owl",
+"per10000": {
+"Intellect": 3000,
+"Spirit": 3000
+}
+},
+"13203": {
+"name": "of Intellect",
+"per10000": {
+"Intellect": 4500
+}
+},
+"13204": {
+"name": "of Spirit",
+"per10000": {
+"Spirit": 4500
+}
+},
+"13205": {
+"name": "of Eluding",
+"per10000": {
+"Agility": 1666
+}
+},
+"13777": {
+"name": "of the Gorilla",
+"per10000": {
+"Intellect": 5000,
+"Strength": 5000
+}
+},
+"13778": {
+"name": "of the Falcon",
+"per10000": {
+"Agility": 5000,
+"Intellect": 5000
+}
+},
+"13779": {
+"name": "of Fire Protection",
+"per10000": {
+"FireResistance": 5000,
+"Stamina": 5000
+}
+},
+"13780": {
+"name": "of Frost Protection",
+"per10000": {
+"FrostResistance": 5000,
+"Stamina": 5000
+}
+},
+"13781": {
+"name": "of Nature Protection",
+"per10000": {
+"NatureResistance": 5000,
+"Stamina": 5000
+}
+},
+"13782": {
+"name": "of Shadow Protection",
+"per10000": {
+"ShadowResistance": 5000,
+"Stamina": 5000
+}
+},
+"13783": {
+"name": "of Nature's Wrath",
+"per10000": {
+"NatureDamage": 10714
+}
+},
+"13784": {
+"name": "of the Knight",
+"per10000": {
+"HealingPower": 2421,
+"SpellDamage": 2421,
+"Stamina": 4723,
+"Strength": 2669
+}
+}
+}
