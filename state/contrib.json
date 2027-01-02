@@ -20,6 +20,7 @@
   "883c76ccd02f2529af2faf13854a949fd0352191d4756aa9f588a60524cb71a3": "2026-12-28T18:17Z",
   "8dd21b96f9a57dfe737bfa3d4625e1712d3c48f4c3fc8e6febbecc011ddec867": "2026-12-28T22:32Z",
   "9a396b47ca97c1125a936555931b6e86cf6acff76b05ee71e4ac26556fe04e69": "2027-01-01T09:31Z",
+  "9b1d9a8c72fddaff7fee17ae0530293d895d3fda400a286a2a1822849987ccd2": "2027-01-02T09:12Z",
   "b59de9af6c7ab06b4b181020f0ccdac27868b3518c3a57ec2f6e905a25944108": "2026-12-28T09:31Z",
   "b716d8368a84458e896f45fb52365e52d174d16bd8cbeab029dca6d64e0e9327": "2026-12-30T04:31Z",
   "c30f0ad53b51d62ebbb28444c9e6e4ab0c77743365d47e82c7c1846166279201": "2026-12-28T22:05Z",
@@ -32,13 +33,13 @@
  },
  "who": {
   "owner": {
-   "files": 53,
-   "last": "2027-01-02T08:50Z",
+   "files": 54,
+   "last": "2027-01-02T09:12Z",
    "refused": {
-    "bad row": 26
+    "bad row": 27
    },
    "rows": 106542,
-   "snapshots": 2275
+   "snapshots": 2370
   }
  }
 }

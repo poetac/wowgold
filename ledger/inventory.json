@@ -1,6 +1,6 @@
 {
  "addon_version": "0.16.3",
- "addon_written": 1798879765.0,
+ "addon_written": 1798881045.0,
  "chars": {
   "Edgarr": {
    "ach": {
@@ -2464,16 +2464,18 @@
      }
     }
    },
-   "achAt": 1798878221.0,
+   "achAt": 1798879772.0,
    "auctions": {
     "at": 1798878866,
     "list": []
    },
    "bags": {
-    "at": 1798879744,
+    "at": 1798880949,
     "bound": {
      "11864": 1,
      "12262": 1,
+     "15788": 1,
+     "15790": 1,
      "211527": 1,
      "21325": 1,
      "275903": 1,
@@ -2481,7 +2483,7 @@
      "6948": 1,
      "8524": 1
     },
-    "free": 53,
+    "free": 51,
     "items": {
      "11018": 3,
      "11185": 6,
@@ -2494,6 +2496,8 @@
      "13452": 12,
      "13933": 15,
      "14256": 2,
+     "15788": 1,
+     "15790": 1,
      "17056": 13,
      "20750": 2,
      "21151": 9,
@@ -2611,7 +2615,7 @@
      "quantity": 6
     }
    },
-   "currencyAt": 1798878221.0,
+   "currencyAt": 1798879772.0,
    "done": {
     "count": 805,
     "ids": [
@@ -3422,7 +3426,7 @@
      99582
     ]
    },
-   "doneAt": 1798879765.0,
+   "doneAt": 1798881045.0,
    "dungeonQuests": [
     709,
     914,
@@ -3732,7 +3736,7 @@
      "name": "Shen'dralas"
     }
    },
-   "exploredAt": 1798878221.0,
+   "exploredAt": 1798879772.0,
    "faction": "Horde",
    "flights": [
     "bloodvenom post, felwood",
@@ -3767,7 +3771,7 @@
     "valormok, azshara",
     "zoram'gar outpost, ashenvale"
    ],
-   "flightsAt": 1798879765.0,
+   "flightsAt": 1798881045.0,
    "gear": {
     "1": {
      "dur": 50,
@@ -3911,7 +3915,7 @@
      "quality": 3
     }
    },
-   "gearAt": 1798879588.0,
+   "gearAt": 1798881008.0,
    "guide": {
     "group": "RestedXP Forever Dungeon Guide (H)",
     "name": "56-57 Blackrock Depths",
@@ -3929,9 +3933,9 @@
     },
     "unspent": 0
    },
-   "legacyAt": 1798878221.0,
+   "legacyAt": 1798879772.0,
    "level": 56,
-   "levelAt": 1798879533.0,
+   "levelAt": 1798879767.0,
    "levelLog": {
     "11": {
      "f": 36828.0,
@@ -4670,15 +4674,15 @@
    },
    "levelLogAt": 1798878212.0,
    "lockouts": [],
-   "lockoutsAt": 1798879765.0,
+   "lockoutsAt": 1798881045.0,
    "mail": {
-    "at": 1798879026,
+    "at": 1798881040,
     "expires": {},
     "items": {},
     "money": 0
    },
-   "money": 78266,
-   "moneyAt": 1798879598,
+   "money": 76034,
+   "moneyAt": 1798880519,
    "name": "Edgarr",
    "perks": {
     "1187": {
@@ -4700,12 +4704,12 @@
      "ranks": {}
     }
    },
-   "perksAt": 1798878223.0,
+   "perksAt": 1798879774.0,
    "played": {
-    "level": 4146,
-    "total": 933179
+    "level": 5698,
+    "total": 934731
    },
-   "playedAt": 1798878217.0,
+   "playedAt": 1798879768.0,
    "professions": [
     {
      "max": 300,
@@ -4733,7 +4737,7 @@
      "rank": 289
     }
    ],
-   "profsAt": 1798879765.0,
+   "profsAt": 1798881045.0,
    "pvp": {
     "days": {
      "2026-12-27": {
@@ -4790,11 +4794,138 @@
      "hk": 1
     }
    },
-   "pvpAt": 1798879765.0,
+   "pvpAt": 1798881045.0,
    "questlog": {
-    "count": 16,
+    "count": 24,
     "max": 40,
     "quests": [
+     {
+      "id": 91952,
+      "level": 55,
+      "objectives": [],
+      "ready": true,
+      "title": "The Source of the Corruption",
+      "zone": "Felwood"
+     },
+     {
+      "id": 97490,
+      "level": 60,
+      "objectives": [
+       {
+        "done": false,
+        "text": "0/1 Hailspite Frostmoss"
+       }
+      ],
+      "ready": false,
+      "tag": "Elite",
+      "title": "Halt the Hail",
+      "zone": "Mount Hyjal"
+     },
+     {
+      "id": 92020,
+      "level": 55,
+      "objectives": [
+       {
+        "done": true,
+        "text": "Take Hol'anyee's Big Book of Big Lizards to a druid at the summit of Mount Hyjal."
+       }
+      ],
+      "ready": true,
+      "title": "Hol'anyee's Big Book of Big Lizards",
+      "zone": "Un'Goro Crater"
+     },
+     {
+      "id": 6030,
+      "level": 52,
+      "objectives": [
+       {
+        "done": true,
+        "text": "Deliver the book, \"Studies in Spirit Speaking\", to Duke Nicholas Zverenhoff at Light's Hope Chapel, Eastern Plaguelands."
+       }
+      ],
+      "ready": true,
+      "title": "Duke Nicholas Zverenhoff",
+      "zone": "Winterspring"
+     },
+     {
+      "id": 6029,
+      "level": 52,
+      "objectives": [
+       {
+        "done": true,
+        "text": "Deliver the Everlook Report to Argent Officer Garush at the Bulwark, Western Plaguelands."
+       }
+      ],
+      "ready": true,
+      "title": "The Everlook Report",
+      "zone": "Winterspring"
+     },
+     {
+      "id": 3783,
+      "level": 56,
+      "objectives": [
+       {
+        "done": false,
+        "have": 0,
+        "need": 10,
+        "text": "0/10 Thick Yeti Fur"
+       }
+      ],
+      "ready": false,
+      "title": "Are We There, Yeti?",
+      "zone": "Winterspring"
+     },
+     {
+      "id": 5054,
+      "level": 56,
+      "objectives": [
+       {
+        "done": false,
+        "text": "0/1 Ursius slain"
+       }
+      ],
+      "ready": false,
+      "tag": "Elite",
+      "title": "Ursius of the Shardtooth",
+      "zone": "Winterspring"
+     },
+     {
+      "id": 969,
+      "level": 60,
+      "objectives": [
+       {
+        "done": false,
+        "have": 0,
+        "need": 10,
+        "text": "0/10 Frostmaul Shards"
+       }
+      ],
+      "ready": false,
+      "tag": "Elite",
+      "title": "Luck Be With You",
+      "zone": "Winterspring"
+     },
+     {
+      "id": 92859,
+      "level": 60,
+      "objectives": [
+       {
+        "done": false,
+        "have": 0,
+        "need": 5,
+        "text": "0/5 Chillwind Chimaera Fur"
+       },
+       {
+        "done": false,
+        "have": 0,
+        "need": 5,
+        "text": "0/5 Winterspring Owl Feather"
+       }
+      ],
+      "ready": false,
+      "title": "Shroud of the Winter Wilds",
+      "zone": "Winterspring"
+     },
      {
       "id": 92343,
       "level": 55,
@@ -5000,12 +5131,12 @@
       "zone": "Dire Maul"
      },
      {
-      "id": 91952,
+      "id": 5601,
       "level": 55,
       "objectives": [],
       "ready": true,
-      "title": "The Source of the Corruption",
-      "zone": "Felwood"
+      "title": "Sister Pamela",
+      "zone": "Eastern Plaguelands"
      },
      {
       "id": 7723,
@@ -5021,23 +5152,10 @@
       "ready": true,
       "title": "Curse These Fat Fingers",
       "zone": "Searing Gorge"
-     },
-     {
-      "id": 92020,
-      "level": 55,
-      "objectives": [
-       {
-        "done": true,
-        "text": "Take Hol'anyee's Big Book of Big Lizards to a druid at the summit of Mount Hyjal."
-       }
-      ],
-      "ready": true,
-      "title": "Hol'anyee's Big Book of Big Lizards",
-      "zone": "Un'Goro Crater"
      }
     ]
    },
-   "questlogAt": 1798879753.0,
+   "questlogAt": 1798881004.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -5275,8 +5393,8 @@
      "value": -23900
     }
    },
-   "repsAt": 1798879532,
-   "savedAt": 1798879765.0,
+   "repsAt": 1798879767,
+   "savedAt": 1798881045.0,
    "sheetApi": {
     "ach": "GetAchievementInfo 111",
     "currency": "C_CurrencyInfo",
@@ -5293,16 +5411,16 @@
     "talents": "C_Traits by talent group"
    },
    "stats": {
-    "agi": 22,
-    "armor": 674,
-    "crit": 15.17,
+    "agi": 21,
+    "armor": 672,
+    "crit": 14.86,
     "haste": 15,
     "heal": 524,
-    "hp": 3442,
-    "int": 239,
-    "mana": 4600,
-    "regen": 50.73,
-    "regen_casting": 27.16,
+    "hp": 2452,
+    "int": 222,
+    "mana": 4345,
+    "regen": 43.6,
+    "regen_casting": 23.6,
     "spell_power": {
      "arcane": 264,
      "fire": 264,
@@ -5311,11 +5429,11 @@
      "nature": 264,
      "shadow": 264
     },
-    "spi": 327,
-    "sta": 147,
-    "str": 35
+    "spi": 270,
+    "sta": 81,
+    "str": 33
    },
-   "statsAt": 1798879765.0,
+   "statsAt": 1798881045.0,
    "talents": {
     "active": 2,
     "free": 0,
@@ -5444,7 +5562,7 @@
      }
     ]
    },
-   "talentsAt": 1798878223.0,
+   "talentsAt": 1798879774.0,
    "trainers": {
     "Josef Gregorian": {
      "api": "classic",
@@ -5839,14 +5957,14 @@
    },
    "where": {
     "hearth": "Camp Taurajo",
-    "map": 1449,
+    "map": 1452,
     "resting": false,
-    "subzone": "Marshal's Refuge",
-    "zone": "Un'Goro Crater"
+    "subzone": "Everlook",
+    "zone": "Winterspring"
    },
-   "whereAt": 1798879765.0,
+   "whereAt": 1798881045.0,
    "xp": 32196,
-   "xpAt": 1798879533,
+   "xpAt": 1798879767,
    "xpMax": 187900,
    "xpRested": 75162
   },
@@ -6296,7 +6414,7 @@
      "rank": 5
     }
    ],
-   "profsAt": 1798879765.0,
+   "profsAt": 1798881045.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -6386,7 +6504,7 @@
     }
    },
    "repsAt": 1798131468,
-   "savedAt": 1798879765.0,
+   "savedAt": 1798881045.0,
    "sheetApi": {
     "currency": "C_CurrencyInfo",
     "gear": "GetInventoryItemLink+C_TooltipInfo",
@@ -6455,6 +6573,7 @@
   "Hammerfall, Arathi>Undercity, Tirisfal": 259,
   "Kargath, Badlands>Flame Crest, Burning Steppes": 87,
   "Marshal's Refuge, Un'Goro Crater>Gadgetzan, Tanaris": 113,
+  "Marshal's Refuge, Un'Goro Crater>Orgrimmar, Durotar": 462,
   "Marshal's Refuge, Un'Goro Crater>Thunder Bluff, Mulgore": 417,
   "Orgrimmar, Durotar>Bloodvenom Post, Felwood": 252,
   "Orgrimmar, Durotar>Brackenwall Village, Dustwallow Marsh": 229,
@@ -6514,6 +6633,6 @@
   "Zoram'gar Outpost, Ashenvale>Freewind Post, Thousand Needles": 412,
   "Zoram'gar Outpost, Ashenvale>Thunder Bluff, Mulgore": 410
  },
- "flight_times_at": 1798879765.0,
- "updated": "2027-01-02T09:05:55.637416+00:00"
+ "flight_times_at": 1798881045.0,
+ "updated": "2027-01-02T09:12:21.776945+00:00"
 }
