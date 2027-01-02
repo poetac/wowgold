@@ -124,8 +124,10 @@ def source_text(r: dict, side: str | None = None, limit: int = 3) -> str:
             who = s.get("npc") or s.get("from") or ""
             t = f"{k}: {who}" + (f", {s['zone']}" if s.get("zone") else "")
             if "chance" in s:
-                n = s.get("measured_kills") or s.get("measured_windows")
-                t += f" ({100 * s['chance']:.0f}% over {n} {'kills' if s.get('measured_kills') else 'loots'})"
+                n = s.get("measured_kills") or s.get("measured_windows") or 0
+                c = 100 * s["chance"]
+                t += (f" ({c:.0f}%" if c >= 10 else f" ({c:.1f}%") \
+                    + f" over {n} {'kills' if s.get('measured_kills') else 'loots'}" + (", rough" if n < ROUGH_N else "") + ")"
         elif k == "quest":
             t = f"quest: {s.get('quest')}" + (f" (level {s['quest_level']}" if s.get("quest_level") else " (") \
                 + (f", {s['reward']}" if s.get("reward") else "") + ")"
@@ -164,6 +166,50 @@ def source_text(r: dict, side: str | None = None, limit: int = 3) -> str:
         o.append("auction house (binds when equipped)")
     more = len(o) - limit
     return "; ".join(o[:limit]) + (f"; +{more} more" if more > 0 else "") if o else "no source known"
+
+
+ROUGH_N = 30          # a drop chance measured over fewer kills or loot windows than this is shown as rough
+RARE = 0.05           # drops below this chance are flagged
+DROPS = ("dungeon", "raid", "drop", "world drop")
+# battleground quartermasters (Warsong Gulch, Arathi Basin, Alterac Valley) and their reputations
+BG_VENDORS = {"Kelm Hargunth", "Illiyana Moonblaze", "Samuel Hawke", "Rutherford Twing", "Grunnda Wolfheart",
+              "Gaelden Hammersmith", "Jekyll Flandring", "Thanthaldis Snowgleam", "Smith Regzar", "Primalist Thurloga",
+              "Quartermaster Jaffrey Noreliqe", "Quartermaster Maclure", "Brogus Thunderbrew", "Sergeant Major Clate",
+              "Lieutenant Haggerdin", "Lieutenant Stouthandle"}
+BG_REPS = {"The League of Arathor", "The Defilers", "Stormpike Guard", "Frostwolf Clan", "Silverwing Sentinels",
+           "Warsong Outriders"}
+T05_NPCS = {"Mokvar", "Deliana"}   # the Tier 0.5 upgrade quests: listed as their vendor in the data, with no price
+
+
+def flags(r: dict, spec: str | None = None, side: str | None = None) -> list[str]:
+    """What to know before chasing a piece: an effect the score leaves out, a rare or unmeasured drop, a battleground
+    vendor, a recipe nobody has found, a price not recorded."""
+    o = []
+    if spec:
+        un = (spec_data(spec).get("unscored") or {}).get(str(r["id"]))
+        if un:
+            o.append("effect not scored: " + "; ".join(t[:80] for t in un))
+    src = [s for s in r.get("sources") or [] if not side or s.get("side") in (None, side)]
+    kinds = {s["kind"] for s in src}
+    if src and kinds <= set(DROPS) and r.get("bind") not in ("BoE", "BoU"):
+        ch = [n["chance"] for n in r.get("notes") or [] if n.get("chance") is not None] \
+            or [s["chance"] for s in src if s.get("chance") is not None]   # a checked rate (notes.json) wins
+        if not ch:
+            o.append("drop rate not measured")
+        elif max(ch) < RARE:
+            o.append(f"rare drop ({100 * max(ch):.1f}%)")
+    if any(s["kind"] == "vendor" and s.get("npc") in BG_VENDORS for s in src) or (r.get("needs_rep") or [None])[0] in BG_REPS:
+        o.append("battleground reputation (no battlegrounds in Hardcore)")
+    if any(s["kind"] == "vendor" and s.get("npc") in T05_NPCS for s in src):
+        o.append("Tier 0.5 upgrade quest chain, not a plain purchase (about 496g by our endgame notes)")
+    elif kinds == {"vendor"} and not any(s.get("copper_by_standing") or s.get("costs_items") for s in src):
+        o.append("vendor price not recorded")
+    cr = [s for s in src if s["kind"] == "crafted"]
+    if cr and kinds == {"crafted"} and not any(
+            s.get("trainer") or (s.get("recipe_source") not in (None, "unknown"))
+            or any(x.get("found") for x in s.get("recipes") or []) for s in cr):
+        o.append("recipe source not recorded: check it can be learned before counting on it")
+    return o
 
 
 def available(r: dict, side: str | None) -> bool:
@@ -207,9 +253,9 @@ def loadout(spec: str, level: int, side: str = "Horde") -> dict[str, Any]:
         for key, score, how in lo["pick"].get(slot, []):
             r, name = piece(key)
             rows.append(dict(slot=slot, key=key, name=name, score=score, how=how, stats=stat_text(r),
-                             source=source_text(r, side), needs=needs(r)))
+                             source=source_text(r, side), needs=needs(r), flags=flags(r, spec, side)))
     return dict(spec=spec, label=d["label"], level=level, side=side, ref=d["ref"], rows=rows, total=lo["total"],
-                sets=lo["sets"])
+                sets=lo["sets"], active_sets=lo.get("active_sets", lo["sets"]))
 
 
 KINDS = ("auction house", "crafted", "quest", "vendor", "reputation", "dungeon", "world drop", "drop", "raid", "pvp")
@@ -238,7 +284,7 @@ def slot_list(spec: str, level: int, slot: str, side: str | None = "Horde", kind
         if not available(r, side):
             continue
         out.append(dict(key=x[0], name=name, score=x[1], how=x[2], stats=stat_text(r), source=source_text(r, side),
-                        needs=needs(r), req=r.get("req"), q=r.get("q")))
+                        needs=needs(r), req=r.get("req"), q=r.get("q"), flags=flags(r, spec, side)))
         if len(out) >= top:
             break
     return out

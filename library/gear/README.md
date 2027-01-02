@@ -45,16 +45,29 @@ Protection. Each build's talents and rotation at each level are the Dec 26 harne
 - **Score** = each stat x its worth (hit and expertise counted up to the cap; spell penetration up to 10) + weapon
   damage per second x its worth, in points of the build's reference stat. `how` says more:
   - `sim`: the piece was simulated on its own at that level (weapons of damage builds, effect pieces);
-  - `fx+sim`: its stats plus its effect as simulated (Chance on hit, Equip and Use effects of damage builds);
+  - `fx+sim`: its stats plus its effect as simulated (Chance on hit, Equip and Use effects of damage builds; caster
+    weapons' spell procs against a plain weapon of the same hand, second pass of Jan 2);
+  - `fx-none`: it has an effect, and the effect is worth nothing measurable in a boss fight for this build: the
+    simulator ran it and found no gain, or it is crowd-control resistance, movement, a profession, stealth, a PvP spell,
+    or a proc this role never triggers (a healer's melee procs, a damage dealer's "when struck");
+  - `fx-est`: its effect estimated by a formula (healers: mana from an on-use or a proc as MP5 over a 5-minute fight,
+    direct healing as healing power at 1/3.5 per second of casting, one cast every 2 s; tanks: an absorb or self heal
+    as HP5 over the fight). Research/gear-library/scripts/effects.py holds every rule;
   - `est`: a weapon the direct runs did not cover, scored by the weights calibrated on the simulated weapons of the
     same slot and level (30 of the 10,000 top-3 weapon places);
   - `use-avg`: healers and tanks: an on-use stat buff averaged over its cooldown;
-  - `''`: stats only; `fx`: has an effect the score leaves out; `vs`: a bonus against one creature type, left out.
+  - `vs`: its effect works against one creature type only; `biome`: only in some zone types (raid dependent);
+  - `''`: stats only; `fx`: **has an effect the score leaves out**. `wowgold bis` prints `! effect not scored: ...`
+    under any such pick, and `+open` after another label means part of its effect is still left out.
 - **Percent bonuses** the item data keeps apart (Eye of the Beast's 1% spell crit, Blackhand's Breadth, Marksman Bands)
   are counted as ratings: 14 crit rating = 1%, 10 hit = 1% (Forever's own conversion).
-- **Set bonuses**: the loadout adds a set when its bonus pays for the pieces it displaces; only bonuses that are plain
-  stats count (280 of the 609: stats, attack power, spell damage, mp5, hit, crit, haste, defense). The rest (procs,
-  cooldown cuts, class spell changes) are listed with the set and not scored.
+- **Set bonuses**: the loadout adds a set when its bonus pays for the pieces it displaces, and reports every bonus its
+  final pieces reach. Plain-stat bonuses are counted from their text (hit, crit and expertise with decimals, healing,
+  block). For damage builds, every set the simulator implements with a bonus beyond stats (procs, spell changes:
+  88 sets) was simulated: k pieces of the set against the same pieces' bare stats, for each bonus count k, at each
+  level step the set is worn (`scripts/fx3.py`). Healer set procs with a stated chance (the Tier 0 "5% chance to
+  energize for 200 mana") are estimated as above. Bonuses that do nothing in a boss fight (crowd control, movement,
+  PvP spell cooldowns, resistances) count 0; the rest are printed as `! not scored`.
 - **Available at level L**: the piece's required level; for a quest reward with none, the quest's level; otherwise
   item level minus 5. Proficiencies follow Forever's trainers as players recorded them (EG Link `trainers`): Dual
   Wield at 10 for rogues and 20 for warriors and hunters, Mail and Plate at 40.
@@ -70,16 +83,28 @@ Protection. Each build's talents and rotation at each level are the Dec 26 harne
   one mace read on an older build.
 - **Against the simulator's published gear sets** (56 pre-raid and raid sets for every class): see
   `research/gear-library/verify-2027-01-02.md` for each piece's place in our list.
-- **Priest Holy at 60** agrees with research/priest/bis-60.md (Dec 26) slot for slot but the trinkets.
+- **Priest Holy at 60** agrees with research/priest/bis-60.md (Dec 26) slot for slot but the trinkets, which are now
+  Burst of Knowledge and Mindtap Talisman as in research/priest/trinkets.md (Dec 29) once their mana is estimated.
+  At 55-59 the Tier 0 Devout set (its 5-piece mana proc, estimated) and Robes of Insight (on-use mana cut, estimated)
+  win places; both rest on the estimate's one-cast-every-2-seconds rule.
 
 ## Weak spots (say so when using it)
-- **Healer and tank scores** use simple fights: effects of healer and tank pieces are not simulated (on-use stat buffs
-  are averaged); Paladin Holy leans on mana stats.
-- **Set bonuses** that are not plain stats (most tier bonuses) are not valued; Tier 0.5 and Tier 1 class bonuses can
-  change a pick.
+- **Healer and tank effects** are estimated, not simulated (`fx-est`; the healing model is a linear program, not a
+  combat log). Estimates of similar size can swap places: at 60 Burst of Knowledge (40.9) and Mindtap Talisman (38.5)
+  are within the estimate's error. Tank weapon procs (damage for threat, "when struck" armor or heals) and
+  class-specific relic and set effects for healers (a spell's cost, cast time or crit) are still left out and flagged.
+- **Set bonuses** the simulator does not implement, and tier bonuses that change a class spell for healers and tanks,
+  are not valued; they are printed with the set.
+- **Flags** (`!` lines, `⚠` in the .md files): a rare drop (under 5%), a drop with no measured rate, a battleground
+  quartermaster (no battlegrounds in Hardcore), a crafted piece whose recipe source nobody recorded (Stormcloth Vest; also patterns such as Devilsaur Leggings whose drop our data does not hold), the
+  Tier 0.5 chain (listed in the data as a vendor with no price), a vendor price not recorded. Drop chances measured
+  over fewer than 30 kills or loot windows say "rough": Heart of the Fiend reads 43% over 14 loot windows where
+  Wowhead Forever shows 19%.
 - **Level 60** is one fight per build; raid-specific bonuses (biome stats, creature-type stats) are listed, not scored.
   The priest's per-raid picks are in research/priest/bis-60.md.
-- **Drop chances** exist for 610 drops; most raid drops have none yet.
+- **Drop chances** exist for 610 drops; most raid drops have none yet. The boss named for a shared encounter can be
+  its partner (Embrace of the Lycan: Chief Ukorz here, Ruuzlu on Wowhead; Hurley's Tankard: Guzzler here, Hurley
+  Blackbreath on Wowhead).
 - **Item data** is the simulator's extraction of client 1.60.1.71619 with hotfixes to Dec 25, 2026. A later hotfix to
   an item's stats shows only after a rebuild (research/gear-library/README.md, "Rebuild").
 - **Phase 2** items (PvP rank sets from Forever's next phase, Ashbringer ...) are in items.json.gz with `phase: 2`

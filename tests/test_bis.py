@@ -44,3 +44,26 @@ def test_item_facts():
     torch = bis.find_items("Torch of Light")[0]
     assert torch["notes"] and "raid trash" in torch["notes"][0]["note"]
     assert any(s["kind"] == "crafted" for s in torch["sources"])
+
+
+def test_flags_say_what_to_check_first():
+    # an on-use mana trinket is estimated (not left out), and its unmeasured drop rate is flagged
+    rows = bis.slot_list("priest_holy", 60, "Trinket", "Horde", top=10)
+    mind = next(r for r in rows if r["name"] == "Mindtap Talisman")
+    assert mind["how"] == "fx-est" and "drop rate not measured" in mind["flags"]
+    # battleground quartermasters are flagged (no battlegrounds in Hardcore)
+    band = next(r for r in bis.find_items("Protector's Band"))
+    assert any("battleground" in f for f in bis.flags(band))
+    # a crafted piece whose pattern nobody has found
+    vest = bis.find_items("Stormcloth Vest")[0]
+    assert any("recipe source not recorded" in f for f in bis.flags(vest))
+
+
+def test_loadout_reports_every_set_bonus_and_unscored_effects():
+    for spec in ("priest_holy", "warlock_destro", "warrior_prot"):
+        d = bis.spec_data(spec)
+        assert isinstance(d.get("unscored"), dict)
+        lo = bis.loadout(spec, 60)
+        assert "active_sets" in lo and all("flags" in r for r in lo["rows"])
+        for s in lo["active_sets"]:
+            assert all(isinstance(p, list) and len(p) == 2 for p in s[4])

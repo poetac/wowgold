@@ -668,6 +668,8 @@ def cmd_bis(a) -> int:
             for n, r in enumerate(rows, 1):
                 print(f"{n:2}. {r['score']:6.1f} {r['how']:8} {r['name']} (req {r['req'] or '-'}): {r['stats']}")
                 print(f"              {r['source']}" + (f" [{r['needs']}]" if r['needs'] else ""))
+                for f in r["flags"]:
+                    print(f"              ! {f}")
             return 0
         lo = bis.loadout(spec, a.level, side or "Horde")
         if a.json:
@@ -677,9 +679,14 @@ def cmd_bis(a) -> int:
         for r in lo["rows"]:
             print(f"  {r['slot']:13} {r['score']:6.1f} {r['name']}: {r['stats']}")
             print(f"  {'':13}        {r['source']}" + (f" [{r['needs']}]" if r['needs'] else ""))
-        for s in lo["sets"]:
-            print(f"  set bonus counted: {s[1]} ({s[2]} pieces, +{s[3]} points)"
-                  + (f"; not counted: {'; '.join(s[4])}" if s[4] else ""))
+            for f in r["flags"]:
+                print(f"  {'':13}        ! {f}")
+        for s in lo["active_sets"]:
+            parts = s[4]
+            kept = [p[0] if isinstance(p, list) else p for p in parts if not isinstance(p, list) or p[1] in ("open", "vs", "biome")]
+            how = "simulated" if any(isinstance(p, list) and p[1] == "sim" for p in parts) else "counted"
+            print(f"  set bonus {how}: {s[1]} ({s[2]} pieces, +{s[3]} points)"
+                  + (f"; ! not scored: {'; '.join(k[:70] for k in kept)}" if kept else ""))
         return 0
     except ValueError as exc:
         print(exc)

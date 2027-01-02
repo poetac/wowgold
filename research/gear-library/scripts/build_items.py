@@ -250,6 +250,10 @@ def main():
         for qid, how in reward_of.get(iid, []):
             if qid not in named:
                 q = quests[qid]; src.append(dict(kind='quest', quest=q.get('title'), quest_id=qid, quest_level=q.get('level'), min_level=q.get('minLevel'), reward=how, seen_live=True)); named.add(qid)
+        uniq = []
+        for d in src:   # the same vendor or drop can be listed more than once in the extraction
+            if d not in uniq: uniq.append(d)
+        src = uniq
         if src: r['sources'] = src
         if iid in tscan:
             ts = tscan[iid]; r['live_tooltip'] = dict(build=ts['build'], stats=ts.get('stats'), ilvl=ts.get('itemLevel'), min_level=ts.get('minLevel'))

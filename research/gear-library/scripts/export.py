@@ -20,7 +20,8 @@ for spec in bis.specs():
       f"Scores are {d['ref']} points at that level (the Forever simulator's stat worths, Dec 26, 2026). Every source counts: "
       "drops, quests, crafting, reputation, vendors, PvP and the auction house. Horde side; `wowgold bis "
       f"{spec.replace('_',' ')} --level N --side alliance` for the other. What each slot's list and each number mean: "
-      "library/gear/README.md.\n"]
+      "library/gear/README.md. ⚠ marks a piece to check first: an effect the score leaves out, a rare or unmeasured drop, a "
+      "battleground vendor, a recipe nobody has found (`wowgold bis ... --level N` prints the reason).\n"]
     prev={}
     for L in range(d['start'],61):
         lo=bis.loadout(spec,L,'Horde'); cur={}
@@ -34,10 +35,14 @@ for spec in bis.specs():
             o.append(f"\n## Level {L}: whole set (total {lo['total']})\n\n| Slot | Piece | Score | How to get it |\n|---|---|---:|---|")
             for s in KEYS:
                 for x in cur.get(s,[]):
-                    o.append(f"| {s} | {x['name']} | {x['score']} | {x['source'][:110]}{' ['+x['needs']+']' if x['needs'] else ''} |")
-            for st in lo['sets']: o.append(f"\nSet bonus counted: {st[1]}, {st[2]} pieces (+{st[3]})")
+                    fl=(' ⚠ '+'; '.join(x['flags'])) if x['flags'] else ''
+                    o.append(f"| {s} | {x['name']} | {x['score']} | {x['source'][:110]}{' ['+x['needs']+']' if x['needs'] else ''}{fl} |")
+            for st in lo['active_sets']:
+                op=[p[0][:70] for p in st[4] if isinstance(p,list) and p[1] in('open','vs','biome')]
+                sim=any(isinstance(p,list) and p[1]=='sim' for p in st[4])
+                o.append(f"\nSet bonus {'simulated' if sim else 'counted'}: {st[1]}, {st[2]} pieces (+{st[3]})"+(f"; ⚠ not scored: {'; '.join(op)}" if op else ""))
         elif ch:
-            o.append(f"\n**Level {L}** (total {lo['total']}): " + "; ".join(f"{s}: {' + '.join(x['name'] for x in cur.get(s,[]))} ({cur[s][0]['source'][:70]})" for s in ch if cur.get(s)))
+            o.append(f"\n**Level {L}** (total {lo['total']}): " + "; ".join(f"{s}: {' + '.join(x['name']+(' ⚠' if x['flags'] else '') for x in cur.get(s,[]))} ({cur[s][0]['source'][:70]})" for s in ch if cur.get(s)))
         prev=cur
-    open(f'{LIBD}/bis/{spec}.md','w').write('\n'.join(o)+'\n')
+    open(f'{LIBD}/bis/{spec}.md','w',encoding='utf-8').write('\n'.join(o)+'\n')
 print(len(bis.specs()),'builds exported')

@@ -57,7 +57,9 @@ section of CLAUDE.md, "The plan as of Dec 28, 2026".
 
 ## Open pull requests (keep this list true)
 - **Gear library** (Jan 2): `library/gear/` + `wowgold bis`, best gear from every source for 25 builds at every level. Docs,
-  data and a read-only command (no addon, bets or gold): under the 24-hour veto, window ends Jan 3, ~midnight Phoenix.
+  data and a read-only command (no addon, bets or gold): under the 24-hour veto. A second pass the same night (set bonuses
+  and caster procs simulated, healer and tank effects estimated, flags on rare drops and battleground vendors) restarted
+  the window: it ends Jan 3, ~1:30 am Phoenix.
 - **Forecast v3 live** (PR 267, Jan 2, `research/studies/2027-01-02-forecast-v3-live.md`): v3 with fallback only on
   HARMS, on his card of Jan 2. Merges when CI is green; recheck on the Jan 12 scoring day.
 None open (Jan 1, 9 am Phoenix). 261 (the Dec 28 research update and the name-check fix) merged Jan 1 after its

@@ -10,7 +10,8 @@ import numpy as np, gear as G, lvl
 from direct import W,CLS,mod,arrange,dwl,ok
 import rank as RK
 from multiprocessing import Pool
-import pseudo as PS, setbonus as SB
+import pseudo as PS, setbonus as SB, effects as EFX
+IMPL=set(json.load(open('/home/user/lvl/impl.json')))   # items whose effect the simulator implements
 SETS=json.load(open('/home/user/wowgold/library/gear/sets.json'))
 SETOF={p:sid for sid,v in SETS.items() for p in (v.get('pieces') or [])}
 M0=RK.M.copy()
@@ -43,21 +44,72 @@ REQ=np.array([r['req'] for r in R]); RK.REQ=REQ
 KIND=[kindsof(r['id']) for r in R]
 SINGLE=['Head','Neck','Shoulder','Back','Chest','Wrist','Hands','Waist','Legs','Feet']
 UNIQ={r['id']:bool(r.get('unique')) for r in LIB}
-def bonus_value(sid,k,spec,wl):
+def est_value(est,w):
+    """An estimate from effects.classify in points: stats by the weights, mana as MP5 over the fight, healing as healing power
+    (a direct heal gains 1/3.5 of healing power per second of casting), absorbs and self heals as HP5 over the fight."""
+    v=0; F=EFX.FIGHT_S
+    for a,x in (est.get('stats') or {}).items():
+        if a in lvl.S: v+=w[lvl.S[a]]*x
+    if est.get('mana'): v+=est['mana']/F*5*w[lvl.S['MP5']]
+    if est.get('heal'): v+=est['heal']/(F/3.5)*w[lvl.S['HealingPower']]
+    if est.get('absorb'): v+=est['absorb']/F*5*w[lvl.S['HP5']]
+    return v
+def fx_kinds(iid,spec,role):
+    """[(kind, text)] for a piece's effects, and the summed estimate of the 'est' ones."""
+    r=LI.get(iid) or {}; ks=[]; est={}
+    for e in r.get('effects',[]):
+        t=e.get('text') or ''
+        if not t or t==r.get('name'): continue
+        k,d=EFX.classify(t,spec,role,e.get('on'),e.get('cd_s'))
+        if k=='est' and d.get('absorb') and role=='tank' and False: pass
+        ks.append((k,t))
+        if k=='est':
+            for a,b in d.items():
+                if a=='stats':
+                    q=est.setdefault('stats',{})
+                    for s_,v_ in b.items(): q[s_]=q.get(s_,0)+v_
+                else: est[a]=est.get(a,0)+b
+    if r.get('biome_stats'): ks.append(('biome','zone stats: '+', '.join(x['biome'] for x in r['biome_stats'])))
+    return ks,est
+SETSIM={}
+def setsim(spec,L,sid,k,steps):
+    """Simulated set bonus (fx3.py) at the nearest simulated step at or above L, else below; None if not simulated."""
+    d=SETSIM.setdefault(spec,{})
+    def at(s):
+        if s not in d:
+            p=f'/home/user/lvl/out/fx3/{spec}_{s}.json'; j=json.load(open(p)) if os.path.exists(p) else {}
+            fl=max(1.5,1.5*(j.get('sd') or 0))   # below the noise of the seed-to-seed spread: no measurable bonus
+            d[s]={a:{c:(x if abs(x)>fl else 0.0) for c,x in b.items()} for a,b in (j.get('sets') or {}).items()}
+        return (d[s].get(sid) or {}).get(str(k))
+    hi=[s for s in steps if s>=L]; lo=[s for s in steps if s<=L]
+    for s in ([min(hi)] if hi else [])+([max(lo)] if lo else []):
+        x=at(s)
+        if x is not None: return x
+    return None
+def bonus_value(sid,k,spec,wl,L=None,role=None,steps=()):
+    """Value of a set's bonuses up to k pieces: simulated where fx3.py ran it, else plain stats and estimates. parts: the
+    bonuses not counted, as [text, kind] (kind from effects.classify: util, vs, biome, resist, open)."""
+    role=role or ROLE.get(spec,'dps')
+    if role=='dps' and L is not None:
+        x=setsim(spec,L,sid,k,steps)
+        if x is not None:
+            return x,[[b['text'],'sim'] for b in SETS[sid]['bonuses'] if b['count']<=k and EFX.classify(b['text'],spec,role)[0] not in('stat',)]
     v=0; parts=[]
     for b in SETS[sid]['bonuses']:
         if b['count']>k: continue
-        st=SB.stats(b['text'],spec)
-        if st is None: parts.append(b['text']); continue
-        v+=sum(wl[lvl.S[a]]*x for a,x in st.items() if a in lvl.S)
+        kd,d=EFX.classify(b['text'],spec,role)
+        if kd=='stat': v+=sum(wl[lvl.S[a]]*x for a,x in d.items() if a in lvl.S)
+        elif kd=='est' and est_value(d,wl): v+=est_value(d,wl); parts.append([b['text'],'est'])
+        else: parts.append([b['text'],kd])
     return v,parts
+ROLE={}
 def side_ok(iid,side):
     r=LI.get(iid) or {}
     if r.get('faction') and r['faction']!=side: return False
     src=r.get('sources') or []
     if not src: return True
     return any(s.get('side') in (None,side) for s in src) or r.get('bind') in('BoE','BoU')
-def loadout(spec,res,arr,wl,L,side=None):
+def loadout(spec,res,arr,wl,L,side=None,steps=()):
     """The best whole set at level L from the lists: one piece a slot, two rings and two trinkets (different items), the
     best weapon arrangement, then set bonuses that pay for the pieces they displace (greedy, stats bonuses only)."""
     cand={}
@@ -109,7 +161,7 @@ def loadout(spec,res,arr,wl,L,side=None):
             order=sorted(slots.items(),key=lambda kv:kv[1][0])
             for kk in sorted({b['count'] for b in S_['bonuses']}):
                 if kk>len(order): break
-                bv,_=bonus_value(sid,kk,spec,wl)
+                bv,_=bonus_value(sid,kk,spec,wl,L,steps=steps)
                 g=bv-sum(x[1][0] for x in order[:kk])
                 if g>0.5 and (opt is None or g>opt[0]): opt=(g,sid,kk,order[:kk],bv)
         if not opt: break
@@ -121,11 +173,23 @@ def loadout(spec,res,arr,wl,L,side=None):
                 pick[lab]=cur
             else: pick[lab]=[x]
             locked.add(lab)
-        used_sets.append([sid,SETS[sid]['name'],kk,round(bv,1),bonus_value(sid,kk,spec,wl)[1]])
-    return dict(pick=pick,total=round(total()+sum(u[3] for u in used_sets),1),without_sets=round(base,1),sets=used_sets)
+        used_sets.append([sid,SETS[sid]['name'],kk,round(bv,1),bonus_value(sid,kk,spec,wl,L,steps=steps)[1]])
+    # every bonus the final pieces reach, chosen or not
+    cnt={}
+    for v in pick.values():
+        for x in v:
+            sid=SETOF.get(int(x[0].split(':')[0]))
+            if sid: cnt[sid]=cnt.get(sid,0)+1
+    active=[]
+    for sid,c in sorted(cnt.items()):
+        ks=[b['count'] for b in SETS[sid]['bonuses'] if b['count']<=c]
+        if not ks: continue
+        bv,parts=bonus_value(sid,max(ks),spec,wl,L,steps=steps)
+        active.append([sid,SETS[sid]['name'],c,round(bv,1),parts])
+    return dict(pick=pick,total=round(total()+sum(a[3] for a in active),1),without_sets=round(base,1),sets=used_sets,active_sets=active)
 def ranks(spec):
     os.makedirs('/home/user/lvl/out/rankall',exist_ok=True)
-    cls=CLS[spec.split('_')[0]]; steps=sorted(map(int,W[spec])); role=mod(spec).SPECS[spec]['role']
+    cls=CLS[spec.split('_')[0]]; steps=sorted(map(int,W[spec])); role=mod(spec).SPECS[spec]['role']; ROLE[spec]=role; unscored={}
     RK.M=M0.copy()
     for n,r in enumerate(R):
         for k,v in PS.extra(r.get('pseudo'),spec).items(): RK.M[n,lvl.S[k]]+=v
@@ -151,6 +215,10 @@ def ranks(spec):
                 it=lvl.items()[int(i)].get('itemEffects') or []; cd=max([((e.get('onUse') or {}).get('cooldownMs') or 0)/1000 for e in it] or [0])
                 if cd and any('onUse' not in e for e in it): x*=min(1,d['dur']/cd)
                 o.setdefault(int(i),x)
+        p=f'/home/user/lvl/out/fx3w/{spec}_{s}.json'
+        if os.path.exists(p):
+            d=json.load(open(p)); f0=RK.fxf(spec,s); q=(d['K']/f0['K']) if f0 and f0.get('K') else 1
+            for i,x in (d.get('eff') or {}).items(): o.setdefault(int(i),x*q)
         return o
     EF={s:eff2(spec,s) for s in steps}
     arr=arrange(spec); start=1 if steps[0]<=15 else steps[0]
@@ -168,7 +236,7 @@ def ranks(spec):
     out={}
     for L in range(start,61):
         lo=max([s for s in steps if s<=L] or [steps[0]]); hi=min(s for s in steps if s>=L) if L<=steps[-1] else steps[-1]
-        f=0 if hi==lo else (L-lo)/(hi-lo); base=S[lo][0]*(1-f)+S[hi][0]*f; dw=dwl(spec,L); res={}
+        f=0 if hi==lo else (L-lo)/(hi-lo); base=S[lo][0]*(1-f)+S[hi][0]*f; dw=dwl(spec,L); res={}; wl=WV[lo]*(1-f)+WV[hi]*f
         for lab,ns in list(slotidx.items())+list(wtest.items()):
             weap=lab in wtest; ns=[n for n in ns if REQ[n]<=L and G.usable(R[n],cls,L,dw)]
             if lab=='Off hand' and dw is not False and not dw: continue
@@ -191,17 +259,31 @@ def ranks(spec):
                 else: b,a=1.0,0.0
             for n in ns:
                 k=RK.KEY[n]
+                iid=R[n]['id']
                 if direct:
                     if k in d: sc[n]=d[k]; how[n]='sim'
                     else: sc[n]=a+b*formula[n]; how[n]='est'+('+fx' if RK.FX[n] else '')
+                    if RK.FX[n] and iid not in IMPL:
+                        op=[t for kd,t in fx_kinds(iid,spec,role)[0] if kd in('open','use')]
+                        if op: unscored[iid]=op
                     continue
                 v=formula[n]; e=''
                 if RK.FX[n]:
-                    x=EF[hi].get(R[n]['id'],0) if not weap else 0
+                    x=EF[hi].get(iid,0); ks,est=fx_kinds(iid,spec,role); op=[t for kd,t in ks if kd=='open' or (kd=='use' and (weap or role=='dps' and iid not in IMPL or role!='dps' and not use_avg(iid,wl)))]
                     if x: v+=x; e='fx+sim'
-                    elif role!='dps' and not weap and use_avg(R[n]['id'],WV[lo]):
-                        v+=use_avg(R[n]['id'],WV[lo]*(1-f)+WV[hi]*f); e='use-avg'
-                    else: e='vs' if RK.VSONLY[n] else 'fx'
+                    else:
+                        ua=use_avg(iid,wl) if role!='dps' and not weap else 0
+                        ev=est_value(est,wl) if est else 0
+                        v+=ua+ev
+                        if est and not ev: op+=[t for kd,t in ks if kd=='est']
+                        if ua or ev: e='use-avg' if not ev else 'fx-est'
+                        elif role=='dps' and iid in IMPL: e='fx-none'; op=[]
+                        elif op: e='fx'
+                        elif any(kd=='vs' for kd,_ in ks) or RK.VSONLY[n]: e='vs'
+                        elif any(kd=='biome' for kd,_ in ks): e='biome'
+                        else: e='fx-none'
+                        if op and e!='fx': e+='+open'
+                        if op: unscored[iid]=op
                 sc[n]=v; how[n]=e
             def top(sel,N):
                 b={}
@@ -224,10 +306,9 @@ def ranks(spec):
             res[lab]=dict(top=t,by_source=bys,skill=top(skill,3))
             sp=[n for n in plain if R[n]['id'] in SETOF]
             if sp: res[lab]['set_pieces']=top(sp,60)
-        wl=WV[lo]*(1-f)+WV[hi]*f
-        res['_loadout']={sd:loadout(spec,res,arr,wl,L,sd) for sd in ('Horde','Alliance')}
+        res['_loadout']={sd:loadout(spec,res,arr,wl,L,sd,steps) for sd in ('Horde','Alliance')}
         out[L]=res
-    json.dump(dict(role=role,label=mod(spec).SPECS[spec]['label'],cls=cls,ref=mod(spec).SPECS[spec]['ref'],start=start,levels=out),open(f'/home/user/lvl/out/rankall/{spec}.json','w'))
+    json.dump(dict(role=role,label=mod(spec).SPECS[spec]['label'],cls=cls,ref=mod(spec).SPECS[spec]['ref'],start=start,levels=out,unscored={str(k):v for k,v in sorted(unscored.items())}),open(f'/home/user/lvl/out/rankall/{spec}.json','w'))
     return spec
 if __name__=='__main__':
     J=[s for s in W if len(sys.argv)<2 or re.search(sys.argv[1],s)]
