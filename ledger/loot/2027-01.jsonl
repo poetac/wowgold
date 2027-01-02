@@ -92,3 +92,10 @@
 {"c": "Edgarr", "items": [], "key": "4dff75a983e8c95d", "lvl": 55, "src": "other", "sub": "The Slithering Scar", "t": 1798797036, "zone": "Un'Goro Crater"}
 {"c": "Edgarr", "items": [{"i": 6300, "q": 1}], "key": "aa9cd27ff94829a2", "lvl": 55, "npc": 6553, "src": "creature", "sub": "The Slithering Scar", "t": 1798797062, "zone": "Un'Goro Crater"}
 {"c": "Edgarr", "items": [{"i": 6302, "q": 1}], "key": "c51a0e35d9797866", "lvl": 56, "npc": 6553, "src": "creature", "sub": "The Slithering Scar", "t": 1798797089, "zone": "Un'Goro Crater"}
+{"c": "Edgarr", "items": [{"i": 11112, "q": 1}], "key": "c3fc96846f91a0a1", "lvl": 56, "src": "container", "sub": "Terror Run", "t": 1798877193, "zone": "Un'Goro Crater"}
+{"c": "Edgarr", "items": [{"i": 11315, "q": 1}], "key": "afcb461957e2ca68", "lvl": 56, "src": "container", "sub": "Terror Run", "t": 1798877231, "zone": "Un'Goro Crater"}
+{"c": "Edgarr", "items": [{"i": 11018, "q": 3}], "key": "b6bd913168e2e94f", "lvl": 56, "src": "container", "sub": "Terror Run", "t": 1798877250, "zone": "Un'Goro Crater"}
+{"c": "Edgarr", "items": [{"i": 11185, "q": 2}], "key": "53c69c22e1f4ddb0", "lvl": 56, "src": "container", "sub": "Terror Run", "t": 1798877260, "zone": "Un'Goro Crater"}
+{"c": "Edgarr", "items": [{"i": 11315, "q": 1}], "key": "306304b9dd65fca5", "lvl": 56, "src": "container", "sub": "Terror Run", "t": 1798877271, "zone": "Un'Goro Crater"}
+{"c": "Edgarr", "items": [{"i": 11185, "q": 2}], "key": "0cf803bde0507ce9", "lvl": 56, "src": "container", "sub": "Golakka Hot Springs", "t": 1798877349, "zone": "Un'Goro Crater"}
+{"c": "Edgarr", "items": [{"i": 11185, "q": 2}], "key": "274bb8dcf86ed087", "lvl": 56, "src": "container", "sub": "Golakka Hot Springs", "t": 1798877359, "zone": "Un'Goro Crater"}

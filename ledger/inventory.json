@@ -1,6 +1,6 @@
 {
  "addon_version": "0.16.3",
- "addon_written": 1798797609.0,
+ "addon_written": 1798878212.0,
  "chars": {
   "Edgarr": {
    "ach": {
@@ -2377,18 +2377,12 @@
      "854": {
       "cat": 14778,
       "criteria": [
-       3,
+       5,
        7
       ],
       "done": false,
       "mine": false,
       "missing": [
-       {
-        "name": "Terror Run"
-       },
-       {
-        "name": "The Slithering Scar"
-       },
        {
         "name": "Golakka Hot Springs"
        },
@@ -2473,44 +2467,36 @@
      }
     }
    },
-   "achAt": 1798795866.0,
+   "achAt": 1798874597.0,
    "auctions": {
-    "at": 1798797575,
+    "at": 1798875781,
     "list": []
    },
    "bags": {
-    "at": 1798797606,
+    "at": 1798877733,
     "bound": {
-     "11113": 1,
-     "11131": 1,
-     "11315": 13,
+     "11315": 15,
      "11320": 1,
      "11477": 8,
+     "11482": 1,
      "11511": 1,
-     "11830": 5,
-     "11834": 3,
-     "11837": 1,
      "12262": 1,
-     "15722": 1,
      "211527": 1,
      "21325": 1,
      "275903": 1,
      "281371": 1,
      "6948": 1,
-     "8523": 1,
-     "9323": 1
+     "8523": 1
     },
-    "free": 48,
+    "free": 52,
     "items": {
-     "11113": 1,
-     "11131": 1,
-     "11315": 13,
+     "11018": 3,
+     "11185": 6,
+     "11315": 15,
      "11320": 1,
      "11477": 8,
+     "11482": 1,
      "11511": 1,
-     "11830": 5,
-     "11834": 3,
-     "11837": 1,
      "12262": 1,
      "13443": 5,
      "13444": 5,
@@ -2519,9 +2505,8 @@
      "13452": 12,
      "13933": 15,
      "14256": 2,
-     "15722": 1,
      "17056": 13,
-     "20747": 1,
+     "20750": 2,
      "21151": 9,
      "211527": 1,
      "21325": 1,
@@ -2531,23 +2516,21 @@
      "250341": 19,
      "267341": 20,
      "275903": 1,
-     "279967": 19,
+     "279967": 18,
      "279978": 10,
      "279981": 18,
      "281371": 1,
      "5634": 5,
      "6948": 1,
-     "8078": 17,
      "8523": 1,
      "8766": 40,
      "9179": 11,
-     "9264": 2,
-     "9323": 1
+     "9264": 2
     },
     "slots": 90
    },
    "bank": {
-    "at": 1798731366,
+    "at": 1798874867,
     "bound": {
      "10830": 3,
      "11020": 1,
@@ -2592,8 +2575,8 @@
      "19022": 1,
      "20558": 1,
      "20742": 1,
-     "20747": 8,
-     "20750": 3,
+     "20747": 9,
+     "20750": 5,
      "21151": 14,
      "21215": 1,
      "21235": 5,
@@ -2638,9 +2621,9 @@
      "quantity": 6
     }
    },
-   "currencyAt": 1798797110.0,
+   "currencyAt": 1798874597.0,
    "done": {
-    "count": 797,
+    "count": 803,
     "ids": [
      2,
      8,
@@ -3016,6 +2999,8 @@
      3784,
      3786,
      3821,
+     3881,
+     3883,
      3884,
      3901,
      3902,
@@ -3029,13 +3014,17 @@
      4244,
      4284,
      4285,
+     4287,
+     4288,
      4289,
      4290,
      4296,
+     4321,
      4324,
      4449,
      4451,
      4494,
+     4496,
      4505,
      4542,
      4601,
@@ -3441,7 +3430,7 @@
      99582
     ]
    },
-   "doneAt": 1798796397.0,
+   "doneAt": 1798878212.0,
    "dungeonQuests": [
     709,
     914,
@@ -3695,7 +3684,7 @@
      "name": "Felwood"
     },
     "1449": {
-     "areas": 5,
+     "areas": 6,
      "name": "Un'Goro Crater"
     },
     "1450": {
@@ -3751,7 +3740,7 @@
      "name": "Shen'dralas"
     }
    },
-   "exploredAt": 1798796846.0,
+   "exploredAt": 1798877324.0,
    "faction": "Horde",
    "flights": [
     "Bloodvenom Post, Felwood",
@@ -3786,10 +3775,10 @@
     "Valormok, Azshara",
     "Zoram'gar Outpost, Ashenvale"
    ],
-   "flightsAt": 1798797609.0,
+   "flightsAt": 1798878212.0,
    "gear": {
     "1": {
-     "dur": 40,
+     "dur": 50,
      "dur_max": 50,
      "healing": 37,
      "ilvl": 56,
@@ -3798,7 +3787,7 @@
      "quality": 3
     },
     "10": {
-     "dur": 25,
+     "dur": 30,
      "dur_max": 30,
      "enchant": 8492,
      "healing": 15,
@@ -3841,7 +3830,7 @@
      "quality": 2
     },
     "16": {
-     "dur": 59,
+     "dur": 65,
      "dur_max": 65,
      "healing": 116,
      "ilvl": 54,
@@ -3856,7 +3845,7 @@
      "quality": 3
     },
     "18": {
-     "dur": 50,
+     "dur": 55,
      "dur_max": 55,
      "healing": 3,
      "ilvl": 57,
@@ -3872,7 +3861,7 @@
      "quality": 3
     },
     "3": {
-     "dur": 36,
+     "dur": 43,
      "dur_max": 45,
      "healing": 26,
      "ilvl": 57,
@@ -3881,7 +3870,7 @@
      "quality": 2
     },
     "5": {
-     "dur": 52,
+     "dur": 70,
      "dur_max": 70,
      "enchant": 8489,
      "healing": 40,
@@ -3891,7 +3880,7 @@
      "quality": 2
     },
     "6": {
-     "dur": 25,
+     "dur": 29,
      "dur_max": 30,
      "healing": 11,
      "ilvl": 58,
@@ -3900,7 +3889,7 @@
      "quality": 3
     },
     "7": {
-     "dur": 45,
+     "dur": 55,
      "dur_max": 55,
      "enchant": 8489,
      "healing": 37,
@@ -3910,7 +3899,7 @@
      "quality": 2
     },
     "8": {
-     "dur": 28,
+     "dur": 35,
      "dur_max": 35,
      "enchant": 8492,
      "healing": 42,
@@ -3920,7 +3909,7 @@
      "quality": 2
     },
     "9": {
-     "dur": 26,
+     "dur": 30,
      "dur_max": 30,
      "enchant": 907,
      "healing": 11,
@@ -3930,13 +3919,13 @@
      "quality": 3
     }
    },
-   "gearAt": 1798797595.0,
+   "gearAt": 1798877944.0,
    "guide": {
-    "group": "RestedXP Forever Guide (H)",
-    "name": "54-55 Un'Goro Crater",
-    "step": 30
+    "group": "RestedXP Forever Dungeon Guide (H)",
+    "name": "56-57 Blackrock Depths",
+    "step": 5
    },
-   "guideAt": 1798797609.0,
+   "guideAt": 1798878212.0,
    "legacy": {
     "earned": 7,
     "max": 65,
@@ -3948,9 +3937,9 @@
     },
     "unspent": 0
    },
-   "legacyAt": 1798797125.0,
+   "legacyAt": 1798874597.0,
    "level": 56,
-   "levelAt": 1798797110.0,
+   "levelAt": 1798877732.0,
    "levelLog": {
     "11": {
      "f": 36828.0,
@@ -4678,23 +4667,26 @@
     "56": {
      "f": null,
      "mob": {},
-     "quest": {},
+     "quest": {
+      "Tanaris": 5407,
+      "Un'Goro Crater": 19336
+     },
      "s": 929033.0,
      "wf": null,
      "ws": 1798797060.0
     }
    },
-   "levelLogAt": 1798797609.0,
+   "levelLogAt": 1798878212.0,
    "lockouts": [],
-   "lockoutsAt": 1798797609.0,
+   "lockoutsAt": 1798878212.0,
    "mail": {
-    "at": 1798797605,
+    "at": 1798875797,
     "expires": {},
     "items": {},
     "money": 0
    },
-   "money": 45518,
-   "moneyAt": 1798797592,
+   "money": 79570,
+   "moneyAt": 1798877936,
    "name": "Edgarr",
    "perks": {
     "1187": {
@@ -4716,12 +4708,12 @@
      "ranks": {}
     }
    },
-   "perksAt": 1798797125.0,
+   "perksAt": 1798874599.0,
    "played": {
-    "level": 22,
-    "total": 929055
+    "level": 522,
+    "total": 929555
    },
-   "playedAt": 1798797110.0,
+   "playedAt": 1798874592.0,
    "professions": [
     {
      "max": 300,
@@ -4749,7 +4741,7 @@
      "rank": 289
     }
    ],
-   "profsAt": 1798797609.0,
+   "profsAt": 1798878212.0,
    "pvp": {
     "days": {
      "2026-12-27": {
@@ -4775,9 +4767,13 @@
      "2027-01-01": {
       "hk": 1,
       "kb": 1
+     },
+     "2027-01-02": {
+      "hk": 0,
+      "kb": 0
      }
     },
-    "highest_rank": 96,
+    "highest_rank": 0,
     "honor": 41,
     "kills": [
      {
@@ -4788,7 +4784,7 @@
       "zone": "Un'Goro Crater"
      }
     ],
-    "lifetime_hk": 0,
+    "lifetime_hk": 8,
     "rank": 0,
     "rank_next": 750,
     "rank_points": 25,
@@ -4799,12 +4795,12 @@
     },
     "yesterday": {
      "dk": 0,
-     "hk": 0
+     "hk": 1
     }
    },
-   "pvpAt": 1798797609.0,
+   "pvpAt": 1798878212.0,
    "questlog": {
-    "count": 39,
+    "count": 18,
     "max": 40,
     "quests": [
      {
@@ -4984,21 +4980,6 @@
       "zone": "Blackrock Spire"
      },
      {
-      "id": 4061,
-      "level": 54,
-      "objectives": [
-       {
-        "done": false,
-        "have": 0,
-        "need": 10,
-        "text": "0/10 Fractured Elemental Shard"
-       }
-      ],
-      "ready": false,
-      "title": "The Rise of the Machines",
-      "zone": "Burning Steppes"
-     },
-     {
       "id": 7489,
       "level": 57,
       "objectives": [
@@ -5050,27 +5031,6 @@
       "zone": "Orgrimmar"
      },
      {
-      "id": 7729,
-      "level": 48,
-      "objectives": [
-       {
-        "done": false,
-        "have": 1,
-        "need": 15,
-        "text": "1/15 Dark Iron Taskmaster slain"
-       },
-       {
-        "done": false,
-        "have": 4,
-        "need": 15,
-        "text": "4/15 Dark Iron Slaver slain"
-       }
-      ],
-      "ready": false,
-      "title": "JOB OPPORTUNITY: Culling the Competition",
-      "zone": "Searing Gorge"
-     },
-     {
       "id": 7723,
       "level": 49,
       "objectives": [
@@ -5083,34 +5043,6 @@
       ],
       "ready": true,
       "title": "Curse These Fat Fingers",
-      "zone": "Searing Gorge"
-     },
-     {
-      "id": 3452,
-      "level": 50,
-      "objectives": [
-       {
-        "done": false,
-        "text": "0/1 Symbol of Ragnaros"
-       }
-      ],
-      "ready": false,
-      "tag": "Elite",
-      "title": "The Flame's Casing",
-      "zone": "Searing Gorge"
-     },
-     {
-      "id": 7701,
-      "level": 50,
-      "objectives": [
-       {
-        "done": false,
-        "text": "0/1 Head of Overseer Maltorius"
-       }
-      ],
-      "ready": false,
-      "tag": "Elite",
-      "title": "WANTED: Overseer Maltorius",
       "zone": "Searing Gorge"
      },
      {
@@ -5129,196 +5061,6 @@
       "zone": "Tanaris"
      },
      {
-      "id": 4496,
-      "level": 53,
-      "objectives": [
-       {
-        "done": true,
-        "text": "1/1 Gorishi Scent Gland"
-       },
-       {
-        "done": false,
-        "have": 0,
-        "need": 5,
-        "text": "0/5 Un'Goro Soil"
-       }
-      ],
-      "ready": false,
-      "title": "Bungle in the Jungle",
-      "zone": "Tanaris"
-     },
-     {
-      "id": 4504,
-      "level": 54,
-      "objectives": [
-       {
-        "done": false,
-        "have": 3,
-        "need": 12,
-        "text": "3/12 Super Sticky Tar"
-       }
-      ],
-      "ready": false,
-      "title": "Super Sticky",
-      "zone": "Tanaris"
-     },
-     {
-      "id": 2937,
-      "level": 55,
-      "objectives": [
-       {
-        "done": false,
-        "text": "0/1 Shadra's Venom"
-       }
-      ],
-      "ready": false,
-      "tag": "Elite",
-      "title": "Summoning Shadra",
-      "zone": "The Hinterlands"
-     },
-     {
-      "id": 3882,
-      "level": 51,
-      "objectives": [
-       {
-        "done": false,
-        "have": 0,
-        "need": 8,
-        "text": "0/8 Dinosaur Bone"
-       }
-      ],
-      "ready": false,
-      "title": "Roll the Bones",
-      "zone": "Un'Goro Crater"
-     },
-     {
-      "id": 4503,
-      "level": 51,
-      "objectives": [
-       {
-        "done": false,
-        "have": 5,
-        "need": 8,
-        "text": "5/8 Webbed Diemetradon Scale"
-       },
-       {
-        "done": false,
-        "have": 0,
-        "need": 8,
-        "text": "0/8 Webbed Pterrordax Scale"
-       }
-      ],
-      "ready": false,
-      "title": "Shizzle's Flyer",
-      "zone": "Un'Goro Crater"
-     },
-     {
-      "id": 3883,
-      "level": 52,
-      "objectives": [
-       {
-        "done": true,
-        "text": "1/1 Hive Wall Sample"
-       }
-      ],
-      "ready": true,
-      "title": "Alien Ecology",
-      "zone": "Un'Goro Crater"
-     },
-     {
-      "failed": true,
-      "id": 4245,
-      "level": 53,
-      "objectives": [
-       {
-        "done": false,
-        "text": "Protect A-Me 01 until you reach Karna Remtravel"
-       }
-      ],
-      "ready": false,
-      "title": "Chasing A-Me 01",
-      "zone": "Un'Goro Crater"
-     },
-     {
-      "id": 3881,
-      "level": 53,
-      "objectives": [
-       {
-        "done": true,
-        "text": "1/1 Crate of Foodstuffs"
-       },
-       {
-        "done": false,
-        "text": "0/1 Research Equipment"
-       }
-      ],
-      "ready": false,
-      "title": "Expedition Salvation",
-      "zone": "Un'Goro Crater"
-     },
-     {
-      "id": 4287,
-      "level": 53,
-      "objectives": [
-       {
-        "done": false,
-        "text": "Discover and examine the Eastern Crystal Pylon"
-       }
-      ],
-      "ready": true,
-      "title": "The Eastern Pylon",
-      "zone": "Un'Goro Crater"
-     },
-     {
-      "id": 4291,
-      "level": 53,
-      "objectives": [
-       {
-        "done": false,
-        "have": 0,
-        "need": 2,
-        "text": "0/2 Ravasaur Pheromone Gland"
-       }
-      ],
-      "ready": false,
-      "title": "The Scent of Lar'korwi",
-      "zone": "Un'Goro Crater"
-     },
-     {
-      "id": 4288,
-      "level": 53,
-      "objectives": [
-       {
-        "done": false,
-        "text": "Discover and examine the Western Crystal Pylon"
-       }
-      ],
-      "ready": false,
-      "title": "The Western Pylon",
-      "zone": "Un'Goro Crater"
-     },
-     {
-      "id": 4501,
-      "level": 55,
-      "objectives": [
-       {
-        "done": false,
-        "have": 0,
-        "need": 10,
-        "text": "0/10 Pterrordax slain"
-       },
-       {
-        "done": false,
-        "have": 0,
-        "need": 15,
-        "text": "0/15 Frenzied Pterrordax slain"
-       }
-      ],
-      "ready": false,
-      "title": "Beware of Pterrordax",
-      "zone": "Un'Goro Crater"
-     },
-     {
       "id": 92020,
       "level": 55,
       "objectives": [
@@ -5330,79 +5072,10 @@
       "ready": true,
       "title": "Hol'anyee's Big Book of Big Lizards",
       "zone": "Un'Goro Crater"
-     },
-     {
-      "id": 4492,
-      "level": 55,
-      "objectives": [
-       {
-        "done": true,
-        "text": "Find Ringo at Fire Plume Ridge."
-       }
-      ],
-      "ready": true,
-      "title": "Lost!",
-      "zone": "Un'Goro Crater"
-     },
-     {
-      "id": 4301,
-      "level": 55,
-      "objectives": [
-       {
-        "done": false,
-        "text": "0/1 U'cha's Pelt"
-       }
-      ],
-      "ready": false,
-      "title": "The Mighty U'cha",
-      "zone": "Un'Goro Crater"
-     },
-     {
-      "id": 87492,
-      "level": 55,
-      "objectives": [
-       {
-        "done": false,
-        "text": "0/1 Damaged Blue Crystal"
-       }
-      ],
-      "ready": false,
-      "title": "Uncanny Crystal",
-      "zone": "Un'Goro Crater"
-     },
-     {
-      "id": 4502,
-      "level": 55,
-      "objectives": [
-       {
-        "done": false,
-        "have": 0,
-        "need": 9,
-        "text": "0/9 Un'Goro Ash"
-       }
-      ],
-      "ready": false,
-      "title": "Volcanic Activity",
-      "zone": "Un'Goro Crater"
-     },
-     {
-      "id": 4294,
-      "level": 56,
-      "objectives": [
-       {
-        "done": false,
-        "have": 0,
-        "need": 5,
-        "text": "0/5 Pure Un'Goro Sample"
-       }
-      ],
-      "ready": false,
-      "title": "... and a Batch of Ooze",
-      "zone": "Undercity"
      }
     ]
    },
-   "questlogAt": 1798797406.0,
+   "questlogAt": 1798878141.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -5525,7 +5198,7 @@
      "min": 9000,
      "name": "Booty Bay",
      "standing": 6,
-     "value": 9195
+     "value": 9245
     },
     "2587": {
      "max": 3000,
@@ -5553,21 +5226,21 @@
      "min": 3000,
      "name": "Powderfuse",
      "standing": 5,
-     "value": 8571
+     "value": 8621
     },
     "369": {
      "max": 21000,
      "min": 9000,
      "name": "Gadgetzan",
      "standing": 6,
-     "value": 9214
+     "value": 9314
     },
     "470": {
      "max": 9000,
      "min": 3000,
      "name": "Ratchet",
      "standing": 5,
-     "value": 8889
+     "value": 8939
     },
     "529": {
      "max": 3000,
@@ -5595,7 +5268,7 @@
      "min": 3000,
      "name": "Everlook",
      "standing": 5,
-     "value": 7429
+     "value": 7479
     },
     "59": {
      "max": 3000,
@@ -5640,8 +5313,8 @@
      "value": -23900
     }
    },
-   "repsAt": 1798797110,
-   "savedAt": 1798797609.0,
+   "repsAt": 1798876537,
+   "savedAt": 1798878212.0,
    "sheetApi": {
     "ach": "GetAchievementInfo 111",
     "currency": "C_CurrencyInfo",
@@ -5654,33 +5327,33 @@
     "perks": "C_Traits 3 trees",
     "pvp": "GetPVPSessionStats",
     "questlog": "C_QuestLog.GetInfo",
-    "stats": "zero",
+    "stats": "UnitStat",
     "talents": "C_Traits by talent group"
    },
    "stats": {
-    "agi": 21,
-    "armor": 1842,
-    "crit": 5.36,
-    "haste": 0,
-    "heal": 444,
-    "hp": 2992,
-    "int": 249,
-    "mana": 4750,
-    "regen": 92.6,
-    "regen_casting": 92.6,
+    "agi": 22,
+    "armor": 674,
+    "crit": 15.17,
+    "haste": 15,
+    "heal": 524,
+    "hp": 3442,
+    "int": 239,
+    "mana": 4600,
+    "regen": 50.73,
+    "regen_casting": 27.16,
     "spell_power": {
-     "arcane": 184,
-     "fire": 184,
-     "frost": 184,
-     "holy": 184,
-     "nature": 184,
-     "shadow": 224
+     "arcane": 264,
+     "fire": 264,
+     "frost": 264,
+     "holy": 264,
+     "nature": 264,
+     "shadow": 264
     },
-    "spi": 678,
-    "sta": 137,
-    "str": 33
+    "spi": 327,
+    "sta": 147,
+    "str": 35
    },
-   "statsAt": 1798797093.0,
+   "statsAt": 1798878212.0,
    "talents": {
     "active": 2,
     "free": 0,
@@ -5809,7 +5482,7 @@
      }
     ]
    },
-   "talentsAt": 1798797125.0,
+   "talentsAt": 1798874599.0,
    "trainers": {
     "Josef Gregorian": {
      "api": "classic",
@@ -6204,16 +5877,16 @@
    },
    "where": {
     "hearth": "Camp Taurajo",
-    "map": null,
+    "map": 1445,
     "resting": false,
-    "subzone": null,
-    "zone": "Thunder Bluff"
+    "subzone": "The Great Sea",
+    "zone": "Dustwallow Marsh"
    },
-   "whereAt": 1798797609.0,
-   "xp": 74,
-   "xpAt": 1798797110,
+   "whereAt": 1798878212.0,
+   "xp": 25347,
+   "xpAt": 1798877732,
    "xpMax": 187900,
-   "xpRested": 44022
+   "xpRested": 74888
   },
   "Glas": {
    "auctions": {
@@ -6661,7 +6334,7 @@
      "rank": 5
     }
    ],
-   "profsAt": 1798797609.0,
+   "profsAt": 1798878212.0,
    "race": "Scourge",
    "realm": "",
    "recipes": {
@@ -6751,7 +6424,7 @@
     }
    },
    "repsAt": 1798131468,
-   "savedAt": 1798797609.0,
+   "savedAt": 1798878212.0,
    "sheetApi": {
     "currency": "C_CurrencyInfo",
     "gear": "GetInventoryItemLink+C_TooltipInfo",
@@ -6857,7 +6530,7 @@
   "Thunder Bluff, Mulgore>Cenarion Hold, Silithus": 382,
   "Thunder Bluff, Mulgore>Crossroads, The Barrens": 158,
   "Thunder Bluff, Mulgore>Freewind Post, Thousand Needles": 204,
-  "Thunder Bluff, Mulgore>Gadgetzan, Tanaris": 290,
+  "Thunder Bluff, Mulgore>Gadgetzan, Tanaris": 289,
   "Thunder Bluff, Mulgore>Marshal's Refuge, Un'Goro Crater": 397,
   "Thunder Bluff, Mulgore>Moonglade": 532,
   "Thunder Bluff, Mulgore>Orgrimmar, Durotar": 207,
@@ -6879,6 +6552,6 @@
   "Zoram'gar Outpost, Ashenvale>Freewind Post, Thousand Needles": 412,
   "Zoram'gar Outpost, Ashenvale>Thunder Bluff, Mulgore": 410
  },
- "flight_times_at": 1798797609.0,
- "updated": "2027-01-02T08:20:40.904287+00:00"
+ "flight_times_at": 1798878212.0,
+ "updated": "2027-01-02T08:25:21.144602+00:00"
 }

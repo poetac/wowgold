@@ -21263,3 +21263,4 @@
 {"fetched": "2027-01-02", "id": 281599, "missing": true}
 {"fetched": "2027-01-02", "id": 2088, "missing": true}
 {"fetched": "2027-01-02", "id": 285103, "missing": true}
+{"binding": "ON_EQUIP", "buy": null, "class": "Armor", "class_id": 4, "equippable": true, "id": 273949, "inv_type": "INVTYPE_HAND", "level": 60, "name": "Handguards of Glory", "quality": "EPIC", "req_level": 60, "sell": 23324, "source": "client", "stack": 1, "stackable": false, "subclass": "Plate", "subclass_id": 4}
